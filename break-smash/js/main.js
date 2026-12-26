@@ -65,6 +65,8 @@ const fing=new Map();const readT=()=>{const on={};for(const k of fing.values())i
 const at=e=>document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset?.k)?.dataset.k||null;
 touch.addEventListener('pointerdown',e=>{e.preventDefault();e.target.releasePointerCapture?.(e.pointerId);fing.set(e.pointerId,at(e));readT();Sound.init()});addEventListener('pointermove',e=>{if(fing.has(e.pointerId)){fing.set(e.pointerId,at(e));readT()}});for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(fing.delete(e.pointerId))readT()});
 addEventListener('contextmenu',e=>e.preventDefault());
+/* iPhone ignores user-scalable=no: stop pinch and double tap zoom here. Pointer events and menu taps keep working */
+{const no=e=>{if(e.cancelable)e.preventDefault()},o={passive:false};for(const n of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(n,no,o);for(const n of ['touchstart','touchmove'])document.addEventListener(n,e=>{if(e.touches.length>1)no(e)},o);for(const n of ['touchstart','touchend'])for(const el of [touch,$('#view')])el.addEventListener(n,no,o)}
 const read=()=>{const i=G.inp,o=T.on||{};i.s=((key.r||o.r)?1:0)-((key.l||o.l)?1:0);i.g=(key.g||o.g)?1:0;i.b=(key.b||o.b)?1:0;i.h=(key.h||o.h)?1:0;i.n=(key.n||o.n)?1:0;if(i.n)i.g=1;const p=navigator.getGamepads?.()[0];if(p){if(Math.abs(p.axes[0])>.15)i.s=p.axes[0];i.g=Math.max(i.g,p.buttons[7]?.value||0);i.b=Math.max(i.b,p.buttons[6]?.value||0);if(p.buttons[0]?.pressed)i.n=1;if(p.buttons[1]?.pressed)i.h=1}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();Sound.suspend()}else Sound.resume()});addEventListener('blur',()=>{for(const k in key)key[k]=0});addEventListener('resize',()=>R?.size());
 
