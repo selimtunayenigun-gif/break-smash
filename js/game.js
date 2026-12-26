@@ -145,7 +145,7 @@ export class Game{
     if(Math.abs(bx.x-P.x)+Math.abs(bx.z-P.z)>13)return;const bv=Bb?Bb.v:V(Math.sin(t.yaw)*t.v+(t.b?0:t.latV),0,Math.cos(t.yaw)*t.v),o=overlap({x:P.x,z:P.z,yaw:P.yaw,hw:c.half.x,hl:c.half.z},bx,P.vx-bv.x,P.vz-bv.z);if(!o)return;
     /* only a corner met: the cars slide off each other a little */if(o.side<.6&&Math.abs(o.sx)+Math.abs(o.sz)>0){const f=(.6-Math.max(0,o.side))*1.1,x=o.nx+o.sx*f,z=o.nz+o.sz*f,l=Math.hypot(x,z);o.nx=x/l;o.nz=z/l}
     const mb=t.m,ma=P.spec.m*1.5,rx=o.x-P.x,rz=o.z-P.z,vx=P.vx+P.r*rz-bv.x,vz=P.vz-P.r*rx-bv.z,vn=vx*o.nx+vz*o.nz,sh=mb/(ma+mb);
-    const dep=Math.min(o.d,2.4);P.x+=o.nx*dep*sh;P.z+=o.nz*dep*sh;if(Bb){Bb.p.x-=o.nx*dep*(1-sh);Bb.p.z-=o.nz*dep*(1-sh);Bb.sleep=0}else t.lat-=o.nx*dep*(1-sh);
+    const dep=Math.min(o.d,2.4);let ax=o.nx*dep*sh,az=o.nz*dep*sh;/* never a leap sideways: what is too much for the player is left to the other car */{const cx=Math.cos(P.yaw),cz=-Math.sin(P.yaw),l=ax*cx+az*cz,e=l-clamp(l,-.2,.2);ax-=cx*e;az-=cz*e}P.x+=ax;P.z+=az;if(Bb){Bb.p.x-=o.nx*dep-ax;Bb.p.z-=o.nz*dep-az;Bb.sleep=0}else t.lat-=o.nx*dep-ax;
     if(vn>=0)return;const cl=-vn,j=1.18*cl/(1/ma+1/mb),at=V(o.x,P.y+.62,o.z),n=V(o.nx,0,o.nz),rl=Math.hypot(vx,vz)||1,dir=V(o.nx*.6-vx/rl*.4,0,o.nz*.6-vz/rl*.4).normalize(),slide=Math.abs(vx*o.nz-vz*o.nx),/* door along door at speed bends metal as well */hv=Math.max(cl,slide>4?Math.min(11,cl+slide*.3):0);if(slide>3&&cl<5){const h=c.body.worldToLocal(at.clone());c.wear(h,.42,.10+slide*.010);t.s.wear(t.s.root.worldToLocal(at.clone()),.5,.12+slide*.008);if(R()<.5)this.fx.sparks(at,this.vel(),3,4);this.scr=Math.max(this.scr,.7)}
     /* a lorry hardly moves: then the car itself has to stop, or it would drive on inside the lorry */const dv=Math.max(j/ma*.48,cl*1.03-j/mb*(Bb||cl>=1.6?1.12:1));P.vx+=o.nx*dv;P.vz+=o.nz*dv;P.r=clamp(P.r+(rz*o.nx-rx*o.nz)*j/ma*.10,-3.2,3.2);P.vp+=(-(o.nx*Math.sin(P.yaw)+o.nz*Math.cos(P.yaw)))*Math.min(1.1,cl*.035);P.vr+=(o.nx*Math.cos(P.yaw)-o.nz*Math.sin(P.yaw))*Math.min(1.2,cl*.045);
     if(hv<1.6){if(Bb){Bb.v.x-=o.nx*j/mb;Bb.v.z-=o.nz*j/mb}else t.latV-=o.nx*cl;return}const push=V(-o.nx*j/mb*1.12,0,-o.nz*j/mb*1.12);
@@ -198,6 +198,8 @@ export class Game{
       if(i.brk){i.gone=true;ch=true;this.fx.shards(V(i.x,i.y+.7,i.z),B.v.clone().multiplyScalar(.6),14,'#7a5c3e',.16,5);B.v.multiplyScalar(.93);continue}
       const vn=B.v.x*o.nx+B.v.z*o.nz;B.p.x-=o.nx*Math.min(o.d,.5);B.p.z-=o.nz*Math.min(o.d,.5);if(vn>0){B.v.x-=o.nx*vn*1.25;B.v.z-=o.nz*vn*1.25;if(vn>4&&w.t&&w.t.cool<=0){w.t.cool=.25;const at=V(o.x,i.y+.7,o.z);w.s.root.updateWorldMatrix(true,false);w.s.smash(w.s.root.worldToLocal(at.clone()),V(-o.nx,0,-o.nz).applyQuaternion(w.s.root.quaternion.clone().invert()),vn,1,.6);w.t.dirty=true;Sound.crash(clamp(vn/28,.1,.5))}}}}
     if(ch)W.instances(this.z);
+    /* a wreck that was pushed back by another one must not end up inside the player: the pile holds the car */
+    if(!this.body&&!this.mon)for(const t of this.T){if(!t.b||Math.abs(t.b.p.z-this.z)>8)continue;const B=this.boxOf(t),m=this.myBox();if(B.lo>m.hi-.15||B.hi<m.lo+.15)continue;const o=overlap(m,B);if(o&&o.d>.05){const cx=Math.cos(this.yaw),cz=-Math.sin(this.yaw),d=Math.min(o.d,1.2);let x=o.nx*d,z=o.nz*d;const l=x*cx+z*cz,e=l-clamp(l,-.1,.1);x-=cx*e;z-=cz*e;this.x+=x;this.z+=z;t.b.p.x-=o.nx*o.d-x;t.b.p.z-=o.nz*o.d-z}}
     for(const q of cars){const t=q.t;if(t.b){t.lat=t.x-W.cx(t.z);t.latV=0}else this.stand(t,dt)}
   }
   /* wreck against wreck: push apart, share the speed */
@@ -302,7 +304,7 @@ export class Game{
       if(this.dead){this.deadT+=dt;const r=this.body;if((r.v.lengthSq()<1.4&&this.deadT>1.6)||this.deadT>6)this.finish('dead')}
     }
     this.place3d(dt);this.emitters(dt);W.stream(this.z,false);this.fx.update(dt,W,this.cam,FX.rain?G.uRain.value:0,this.light);this.look(real);
-    W.update(dt,this.cam,this.ghost);const sp=Math.hypot(this.vx,this.vz),g=[0,9,17,26,36,99];let gi=1;while(sp>g[gi])gi++;const rpm=.18+.82*clamp((sp-g[gi-1]*.55)/(g[gi]-g[gi-1]*.55),0,1);
+    W.update(dt,this.cam,this.ghost);const sp=Math.min(98,Math.hypot(this.vx,this.vz)),g=[0,9,17,26,36,99];let gi=1;while(sp>g[gi])gi++;const rpm=.18+.82*clamp((sp-g[gi-1]*.55)/(g[gi]-g[gi-1]*.55),0,1);
     if(this.state!=='menu')Sound.drive({rpm:this.inp.g&&this.state==='count'?.6:rpm,gas:this.inp.g,live:!this.dead&&c.eng>0,sick:1-c.eng/100,v:sp,ground:this.ground>0,rough:W.kind==='otoban'?.5:1,skid:this.skid,hard:W.kind==='otoban',rain:G.uRain.value,water:clamp(this.wd*2,0,1)*clamp(sp/12,0,1),scrape:this.scr,fire:this.fire?1:0})
   }
   wheelsBad(){return this.car.wheelsLeft()<3||this.car.eng<8}

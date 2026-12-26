@@ -3,7 +3,7 @@ let C=null,out,eng=null,noiseB,on=true;
 const mk=()=>{const n=C.sampleRate*2,b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b};
 /* ---------- background radio: quiet, and quieter still for a moment when something crashes ---------- */
 export const SONGS=[['hurdalik','Hurdalık','rock'],['sokak','Sokak Lambası','rap'],['camkirigi','Cam Kırığı','pop'],['lastik','Lastik Yakan','rap'],['tamgaz','Tam Gaz','rock'],['sanayi','Sanayi','rap'],['yazyolu','Yaz Yolu','pop']];
-const LV=[0,.10,.20];
+const LV=[0,.27,.45];
 export const Music={
   el:null,g:null,lv:1,kind:'all',now:null,bag:[],held:false,on:null,ctx:null,low:1,
   wire(c){this.ctx=c;if(this.lv)this.play()},
@@ -30,7 +30,7 @@ export const Sound={
     eng={o,g,f,wind:loop('bandpass',500,.4),road:loop('lowpass',240,.6),skid:loop('bandpass',900,1.4),rain:loop('highpass',3200,.3),water:loop('bandpass',700,.5),scrape:loop('bandpass',2300,3),fire:loop('lowpass',380,.8)}},
   suspend(){Music.hold(true);C?.suspend?.().catch(()=>{})},resume(){C?.resume?.().catch(()=>{});Music.hold(false)},
   /* every frame */
-  drive(o){if(!eng)return;const t=C.currentTime,s=(p,v,k=.06)=>p.setTargetAtTime(v,t,k);const r=o.rpm;const hz=26+r*88;const mis=o.sick>.4&&Math.random()<o.sick*.25?.6:1;s(eng.o[0].frequency,hz*mis,.03);s(eng.o[1].frequency,hz*.5*mis,.03);s(eng.o[2].frequency,hz*1.503*mis,.03);s(eng.f.frequency,260+r*1500+o.gas*900);s(eng.g.gain,o.live?(.10+.11*o.gas+.05*r)*mis:0,.05);
+  drive(o){if(!eng||!isFinite(o.rpm+o.v))return;const t=C.currentTime,s=(p,v,k=.06)=>p.setTargetAtTime(v,t,k);const r=o.rpm;const hz=26+r*88;const mis=o.sick>.4&&Math.random()<o.sick*.25?.6:1;s(eng.o[0].frequency,hz*mis,.03);s(eng.o[1].frequency,hz*.5*mis,.03);s(eng.o[2].frequency,hz*1.503*mis,.03);s(eng.f.frequency,260+r*1500+o.gas*900);s(eng.g.gain,o.live?(.10+.11*o.gas+.05*r)*mis:0,.05);
     s(eng.wind.k.gain,Math.min(.16,o.v*o.v*.00010));s(eng.road.k.gain,o.ground?Math.min(.4,o.v*.010)*o.rough:0);s(eng.skid.k.gain,o.skid*.16);s(eng.skid.h.frequency,o.hard?1050:420);s(eng.rain.k.gain,o.rain*.055);s(eng.water.k.gain,o.water*.4);s(eng.scrape.k.gain,o.scrape*.22);s(eng.fire.k.gain,o.fire*.3)},
   quiet(){if(eng)for(const k of [eng.g,...['wind','road','skid','rain','water','scrape','fire'].map(x=>eng[x].k)])k.gain.setTargetAtTime(0,C.currentTime,.1)},
   noise(type,f0,f1,T,g,q=.7,delay=0){if(!C||!on)return;const t=C.currentTime+delay,s=C.createBufferSource(),h=C.createBiquadFilter(),k=C.createGain();s.buffer=noiseB;h.type=type;h.Q.value=q;h.frequency.setValueAtTime(f0,t);h.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+T);k.gain.setValueAtTime(g,t);k.gain.exponentialRampToValueAtTime(.0008,t+T);s.connect(h);h.connect(k);k.connect(out);s.start(t,Math.random()*1.5);s.stop(t+T+.02)},
