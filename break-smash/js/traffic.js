@@ -46,19 +46,19 @@ function bus(w){
 /* far cars: points that share a small cell become one, about a fifth of the triangles is left */
 function thin(p,cell=.105){const map=new Map(),n=p.pos.length/3,to=new Uint32Array(n),A=[];for(let i=0;i<n;i++){const k=Math.round(p.pos[i*3]/cell)+','+Math.round(p.pos[i*3+1]/cell)+','+Math.round(p.pos[i*3+2]/cell)+','+p.pro[i*4+3]+','+Math.round(p.nor[i*3]*.8)+Math.round(p.nor[i*3+1]*.8)+Math.round(p.nor[i*3+2]*.8);let j=map.get(k);if(j===undefined){j=A.length;map.set(k,j);A.push([0,0,0,0,0,0,0,0,0,0,0,0,p.pro[i*4+3],0])}to[i]=j;const a=A[j];for(let e=0;e<3;e++){a[e]+=p.pos[i*3+e];a[3+e]+=p.nor[i*3+e];a[6+e]+=p.col[i*3+e];a[9+e]+=p.pro[i*4+e]}a[13]++}
   const m=A.length,o={pos:new Float32Array(m*3),nor:new Float32Array(m*3),col:new Float32Array(m*3),pro:new Float32Array(m*4)};A.forEach((a,j)=>{const l=Math.hypot(a[3],a[4],a[5])||1;for(let e=0;e<3;e++){o.pos[j*3+e]=a[e]/a[13];o.nor[j*3+e]=a[3+e]/l;o.col[j*3+e]=a[6+e]/a[13];o.pro[j*4+e]=a[9+e]/a[13]}o.pro[j*4+3]=a[12]});const ix=[];for(let i=0;i<p.idx.length;i+=3){const a=to[p.idx[i]],b=to[p.idx[i+1]],c=to[p.idx[i+2]];if(a!==b&&b!==c&&a!==c)ix.push(a,b,c)}o.idx=Uint32Array.from(ix);return o}
-const kept={};
+const kept={},ready=d=>{d.far=geometry(thin(d.flat));return d};
 /* melons in the back of the pickup */
 function melons(){const l=[];for(let i=0;i<34;i++){const b=new T.SphereGeometry(.17,12,8),x=-.54+(i%6)*.215+(i%2)*.03,z=-.72-Math.floor(i/6)%4*.27,y=1.0+(i>=24?.17:0),n=b.attributes.position.count,c=lin(i%3?'#2d5a22':'#3f7430');b.translate(x,y,z);const col=new Float32Array(n*3),pro=new Float32Array(n*4);for(let k=0;k<n;k++){const u=Math.sin(k*2.1)*.12+1;col.set([c.r*u,c.g*u,c.b*u],k*3);pro.set([.4,0,.9,19],k*4)}l.push({pos:Float32Array.from(b.attributes.position.array),nor:Float32Array.from(b.attributes.normal.array),col,pro,idx:Uint32Array.from(b.index.array)})}return join(l)}
 export async function loadTraffic(id){
   if(kept[id])return kept[id];
-  if(id==='kamyon'||id==='otobus'){const h=await loadCar('halk');return kept[id]=(id==='kamyon'?truck:bus)(h)}
+  if(id==='kamyon'||id==='otobus'){const h=await loadCar('halk');return kept[id]=ready((id==='kamyon'?truck:bus)(h))}
   const k=id==='karpuz'?'kasa':id,d=await loadCar(k),W=d.M.wh,wh=[];for(const f of ['F','R'])for(const s of [1,-1])wh.push(xform(d.wlod,W[f][1]*(d.M.tw||1)*s,W[f][1],W[f][1],s*d.M.track,W[f][1],W[f][0]));
-  const load=id==='karpuz'?melons():null;return kept[id]={...d,load,flat:join([d.lod,load,...wh])};
+  const load=id==='karpuz'?melons():null;return kept[id]=ready({...d,load,flat:join([d.lod,load,...wh])});
 }
 /* far away one light shell; close by, or as soon as it is touched, the full car */
 export class Traffic{
   constructor(d,paint,o={}){
-    this.d=d;this.o=o;this.paint=paint;this.root=new T.Group();this.mat=vehicleMaterial({paint,coat:!!o.coat,rust:o.rust||0});this.u=this.mat.userData.u;d.far??=geometry(thin(d.flat));this.low=null;this.far=new T.Mesh(d.far,this.mat);this.far.castShadow=true;this.root.add(this.far);const M=d.M;this.half=new T.Vector3(M.W,M.H/2,(M.L[1]-M.L[0])/2);this.mid=M.H/2;this.full=null;this.gone=0;
+    this.d=d;this.o=o;this.paint=paint;this.root=new T.Group();this.mat=vehicleMaterial({paint,coat:!!o.coat,rust:o.rust||0});this.u=this.mat.userData.u;this.low=null;this.far=new T.Mesh(d.far,this.mat);this.far.castShadow=true;this.root.add(this.far);const M=d.M;this.half=new T.Vector3(M.W,M.H/2,(M.L[1]-M.L[0])/2);this.mid=M.H/2;this.full=null;this.gone=0;
   }
   near(){if(this.low||this.full)return;this.low=new Shell(this.d.flat,this.mat);this.root.add(this.low.mesh);this.far.visible=false}
   /* something very heavy stands on it: x,z in the car's space */

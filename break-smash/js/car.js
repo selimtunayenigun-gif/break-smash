@@ -15,7 +15,7 @@ const RIM=['steel','five','twin','mesh','deep','turbine','blade','star','offroad
 const NAMES={hood:'Kaput',bumpF:'Ön tampon',bumpR:'Arka tampon',lid:'Bagaj',door:'Kapı',fend:'Çamurluk',roof:'Tavan yükü',ex:'Egzoz',spare:'Stepne'};
 
 /* a tiny noise for crumpling */
-const hs=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
+const hs=(x,y,z)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1274126177)|0;n=Math.imul(n^(n>>>13),1103515245);return ((n^(n>>>16))>>>0)/4294967296};
 export function noise3(x,y,z){const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);let f=x-i,g=y-j,h=z-k;f=f*f*(3-2*f);g=g*g*(3-2*g);h=h*h*(3-2*h);
   return mix(mix(mix(hs(i,j,k),hs(i+1,j,k),f),mix(hs(i,j+1,k),hs(i+1,j+1,k),f),g),mix(mix(hs(i,j,k+1),hs(i+1,j,k+1),f),mix(hs(i,j+1,k+1),hs(i+1,j+1,k+1),f),g),h)}
 
