@@ -7,6 +7,7 @@ export const CHAP=[
 ];
 export const LEVELS=CHAP.flatMap((c,i)=>c.lv.map((l,j)=>({...l,kind:c.k,chap:i,j,id:c.k+j})));
 export const CHAL=[
+  {id:'can',t:'canavar',car:'monster',jam:1,n:'Trafik Canavarı',d:'Yol kilit, altında monster truck. Bir dakikada 80 arabayı ezip geç.',kind:'otoban',s:'gun',time:60,need:80,den:1,prize:[7500]},
   {id:'y1',t:'yaris',n:'Toprak Derbisi',d:'4 rakip, 1500 metre. Geç ya da ez.',kind:'toprak',s:'altin',goal:1500,riv:4,den:.6,prize:[4000,2000,1000]},
   {id:'y2',t:'yaris',n:'Çamur Kupası',d:'5 rakip, 1600 metre, sıfır tutuş.',kind:'camur',s:'kapali',goal:1600,riv:5,den:.6,prize:[6000,3000,1500]},
   {id:'y3',t:'yaris',n:'Gece Otobanı',d:'5 rakip, 2500 metre, ıslak asfalt.',kind:'otoban',s:'gece',goal:2500,riv:5,den:.8,prize:[9000,4500,2000]},

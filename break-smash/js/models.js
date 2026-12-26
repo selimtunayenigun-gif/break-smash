@@ -39,12 +39,12 @@ export function xform(p,sx,sy,sz,ox=0,oy=0,oz=0){const o={...p,pos:p.pos.slice()
   for(let i=0;i<o.pos.length;i+=3){o.pos[i]=o.pos[i]*sx+ox;o.pos[i+1]=o.pos[i+1]*sy+oy;o.pos[i+2]=o.pos[i+2]*sz+oz;if(sx<0)o.nor[i]*=-1;if(sy<0)o.nor[i+1]*=-1;if(sz<0)o.nor[i+2]*=-1}return o}
 export function geometry(p){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p.pos,3));g.setAttribute('normal',new T.BufferAttribute(p.nor,3));g.setAttribute('color',new T.BufferAttribute(p.col,3));g.setAttribute('aPro',new T.BufferAttribute(p.pro,4));
-  if(p.dmg)g.setAttribute('aDmg',new T.BufferAttribute(p.dmg,1));
+  if(p.wear)g.setAttribute('aWear',new T.BufferAttribute(p.wear,2));if(p.dmg)g.setAttribute('aDmg',new T.BufferAttribute(p.dmg,1));
   g.setIndex(new T.BufferAttribute(p.pos.length/3<65536?Uint16Array.from(p.idx):p.idx,1));g.computeBoundingSphere();return g;
 }
 /* box with the same attributes, for engine blocks, seats and frames */
-export function box(w,h,d,x,y,z,color,ro=.7,me=0,ry=0){
-  const b=new T.BoxGeometry(w,h,d,3,2,3);if(ry)b.rotateX(ry);b.translate(x,y,z);const n=b.attributes.position.count,c=lin(color),col=new Float32Array(n*3),pro=new Float32Array(n*4);
+export function box(w,h,d,x,y,z,color,ro=.7,me=0,ry=0,seg=3){
+  const b=new T.BoxGeometry(w,h,d,seg,Math.min(2,seg),seg);if(ry)b.rotateX(ry);b.translate(x,y,z);const n=b.attributes.position.count,c=lin(color),col=new Float32Array(n*3),pro=new Float32Array(n*4);
   for(let i=0;i<n;i++){col.set([c.r,c.g,c.b],i*3);pro.set([ro,me,.75,19],i*4)}
   return {pos:Float32Array.from(b.attributes.position.array),nor:Float32Array.from(b.attributes.normal.array),col,pro,idx:Uint32Array.from(b.index.array)};
 }
