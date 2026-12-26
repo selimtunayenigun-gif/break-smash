@@ -29,12 +29,12 @@ const nz=(x,z)=>Math.sin(x*3.1+Math.sin(z*1.7)*1.3)*.5+Math.sin(z*4.3+x*1.1)*.3+
 const RO=[.010,.020,.060,.045,.022];
 export function ride(c,dt,wet=1){
   const S=c.S,T=c.T||fit(c).T,sub=2,h=dt/sub,slowK=c.slowT>0?.72:1,small=c.shrinkT>0,big=c.growT>0,off=c.kind===2||c.kind===3;
-  const mu=(c.id==='dag'&&off?.86:MU[c.kind]??1)*wet,g0=G0*S.g*(small?1.12:1),aid=c.aid;
+  const mu=(c.id==='dag'&&off?.86:MU[c.kind]??1)*wet,g0=G0*S.g*(small?1.06:1),aid=c.aid;
   c.thr+=clamp(c.gas-c.thr,-dt*9,dt*6);c.brk+=clamp(c.brake-c.brk,-dt*14,dt*10);
   const nit=c.nOn&&c.nitro>0&&c.hold<=0;if(nit)c.nitro=Math.max(0,c.nitro-dt*S.burn);c.nit=nit;if(c.boost>0)c.boost-=dt;const push=nit||c.boost>0;
   let sn=Math.sin(c.yaw),cs=Math.cos(c.yaw),vf=c.vx*sn+c.vz*cs,vs=-c.vx*cs+c.vz*sn;const V0=Math.hypot(vf,vs);
   if(c.hold>0){   // waiting for the start: engine free, clutch down
-    c.vx*=1-8*dt;c.vz*=1-8*dt;c.yr*=1-8*dt;const w=c.thr>.05?.62*c.thr+.10:.12;c.rpm+=(w-c.rpm)*(1-Math.exp(-dt*(w>c.rpm?5.5:3)));c.spool=lerp(c.spool,c.thr*.5,dt*2);c.del=lerp(c.del,c.steer*.45,1-Math.exp(-dt*12));body(c,dt,-c.rpm*1.5*c.thr,0);c.skid=c.sq=0;c.spin=0;return}
+    c.vx*=1-8*dt;c.vz*=1-8*dt;c.yr*=1-8*dt;c.rpm=c.auto?lerp(c.rpm,c.thr>.05?.55:.12,1-Math.exp(-dt*4)):clamp(c.rpm+dt*(c.gas?.60:-.85),.12,.985+Math.random()*.02);c.spool=lerp(c.spool,c.thr*.5,dt*2);c.del=lerp(c.del,c.steer*.45,1-Math.exp(-dt*12));body(c,dt,-c.rpm*1.5*c.thr,0);c.skid=c.sq=0;c.spin=0;return}
   /* gears */
   c.cru=c.thr<.35&&c.brk<.1?(c.cru||0)+dt:0;const n=T.n,x0=Math.abs(vf)/T.vg[c.gear];c.shC-=dt;if(c.shT>0)c.shT-=dt;
   if(n>1&&c.shC<=0&&vf>-1){
@@ -43,16 +43,17 @@ export function ride(c,dt,wet=1){
   }
   const x=Math.abs(vf)/T.vg[c.gear],cl=c.gear===0&&n>1?Math.max(x,.46*c.thr):x,rt=clamp(cl*(1+c.spin*.55)+(c.shT>0&&c.brk>.2?.10:0),n===1?.02:.115,1.02);c.rpm+=(rt-c.rpm)*(1-Math.exp(-dt*(c.shT>0?16:26)));
   const wasS=c.spool;c.spool+=(c.thr*sstep(.18,.5,c.rpm)-c.spool)*(1-Math.exp(-dt*(c.gas?3.4:7)));if(T.tq==='tb'&&wasS>.62&&c.gas<.5&&c.cut<=0){c.cut=.9;c.ev.push('bov')}c.cut-=dt;
-  const lim=c.rpm>=1.0?.25:1;let eng=T.ag[c.gear]*torque(T.tq,Math.max(cl,c.rpm*.6))*(T.tq==='tb'?lerp(.74,1.02,c.spool):1)*c.thr*(c.shT>0?0:1)*lim*slowK*(small?1.15:1)*(c.mul>1?c.mul:1);
-  if(push)eng=eng*1.32+5.2*(1-sstep(1.12,1.30,V0/S.v));
-  const drag=(T.dk/(push?1.5:1)/(slowK*slowK)/(c.mul*c.mul))*V0*V0+.35+(off?V0*.16:0),eb=(1-c.thr)*(.9+3.0*x)*Math.sqrt(T.ag[c.gear]/T.ag[0])*(c.shT>0?.3:1);
+  const lim=c.rpm>=1.0?.25:1;let eng=T.ag[c.gear]*torque(T.tq,Math.max(cl,c.rpm*.6))*(T.tq==='tb'?lerp(.74,1.02,c.spool):1)*c.thr*(c.shT>0?0:1)*lim*slowK*(small?1.07:1)*(c.mul>1?c.mul:1);
+  if(push)eng=eng*1.27+4.2*(1-sstep(1.12,1.30,V0/S.v));const dra=c.dr||0;eng*=1+.14*dra;
+  const drag=(1-.30*dra)*(T.dk/(push?1.42:1)/(slowK*slowK)/(c.mul*c.mul))*V0*V0+.35+(off?V0*.16:0),eb=(1-c.thr)*(.9+3.0*x)*Math.sqrt(T.ag[c.gear]/T.ag[0])*(c.shT>0?.3:1);
   /* load on the axles: braking leans on the front, power on the rear, crests make everything light */
   c.lt+=(c.ax/G0-c.lt)*(1-Math.exp(-dt*10));const aero=T.dn*(V0/50)*(V0/50),nf=clamp(T.wf-c.lt*T.h*1.45,.16,.88),nr=1-nf,cz=c.cz,sens=1-.05*Math.min(1,Math.abs(c.ay)/G0);
   const CF=g0*mu*sens*(nf*cz+aero*.45),CR=g0*mu*sens*(nr*cz+aero*.55)*(T.bal+(T.dr==='f'||c.drift?0:.07*aid));
   const st=c.steer,av0=Math.abs(vf);
   /* a slide on purpose: brake tapped while on the gas and turning, or a hard flick of the brake */
-  if(!c.drift&&av0>12&&vf>0&&c.brake&&!c.wb&&Math.abs(st)>.26&&(c.gas>.4||Math.abs(st)>.88)){c.drift=true;c.driftT=0;c.dd=Math.sign(st);c.hbT=.34;c.ev.push('drift')}
-  if(!c.drift&&av0>14&&Math.abs(c.beta)>.30&&c.thr>.4){c.drift=true;c.driftT=0;c.dd=-Math.sign(c.beta);c.ev.push('drift')}
+  const rec=c.hitT>0?clamp(c.hitT/.25,0,1):0;if(c.hitT>0)c.hitT-=dt;
+  if(!rec&&!c.drift&&av0>12&&vf>0&&c.brake&&!c.wb&&Math.abs(st)>.26&&(c.gas>.4||Math.abs(st)>.88)){c.drift=true;c.driftT=0;c.dd=Math.sign(st);c.hbT=.34;c.ev.push('drift')}
+  if(!rec&&!c.drift&&av0>14&&Math.abs(c.beta)>.30&&c.thr>.4){c.drift=true;c.driftT=0;c.dd=-Math.sign(c.beta);c.ev.push('drift')}
   c.wb=c.brake>0;if(c.hbT>0)c.hbT-=dt;const hb=c.hbT>0;
   let axS=0,ayS=0,sF=0,sR=0;const vin=V0;
   for(let i=0;i<sub;i++){
@@ -76,6 +77,8 @@ export function ride(c,dt,wet=1){
     // helping hands: keep a slide at the angle the driver asks for, calm a slide nobody asked for
     if(c.drift){const on=sstep(-.12,.30,st*c.dd)*(.35+.65*Math.max(c.thr,c.brk)),tg=-(c.dd*(.30+.26*S.d)*on+st*.36)*(T.dr==='f'?.72:1),path=lat*Math.cos(beta)/Math.max(8,av);my=my*.35+(beta-tg)*(26+16*(1-on))-(c.yr-path)*(7.5+3*(1-on))}
     else if(aid&&av>7&&vf>0){const yt=st*g0*mu*.96/av,ex=Math.abs(c.yr)-Math.abs(yt)*1.2-.10;if(ex>0||Math.abs(beta)>.13)my+=(yt-c.yr)*(5.5+14*sstep(.10,.30,Math.abs(beta)))*aid}
+    /* after a knock the car finds its line again at once: the nose swings to where the car goes and the wheel means what it always means */
+    if(rec&&vf>-2){const w=rec*sstep(1.5,5,av),yt=Math.sign(st)*g0*mu*.95*mag(Math.abs(st)*1.12)/Math.max(9,av),n=Math.atan2(vs,Math.max(1.5,vf));c.yaw-=clamp(n*(1-Math.exp(-h*13)),-7*h,7*h)*w;c.yr+=(yt-c.yr)*(1-Math.exp(-h*22))*w;my*=1-w;sn=Math.sin(c.yaw);cs=Math.cos(c.yaw)}
     // slow driving is pure geometry
     const k=1-sstep(2.2,6,av),yk=vf*Math.tan(d)/T.L;c.yr+=my*h*(1-k);if(k>0){c.yr+=(yk-c.yr)*k*(1-Math.exp(-h*30));}
     let nvx=c.vx+(lon*sn-lat*cs)*h,nvz=c.vz+(lon*cs+lat*sn)*h;if(k>0){const s2=-nvx*cs+nvz*sn,e=s2*k*(1-Math.exp(-h*24));nvx+=e*cs;nvz-=e*sn}

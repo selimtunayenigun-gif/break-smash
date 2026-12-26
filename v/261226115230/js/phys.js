@@ -6,16 +6,16 @@ const GR=25,g0={},h0={};
 export class Car{
   constructor(id,cfg,meta){this.id=id;this.cfg=cfg;this.meta=meta;this.S=stats(id,cfg);this.L=meta.L[1]-meta.L[0];this.W=meta.W*2;
     Object.assign(this,{x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,yr:0,pitch:0,roll:0,size:1,sizeT:1,growT:0,shrinkT:0,slowT:0,shieldT:0,boost:0,nitro:35,nOn:false,air:false,airT:0,spinR:0,spinP:0,flipR:0,flipP:0,drift:false,slip:0,driftT:0,hp:100,dead:0,ghost:0,steer:0,gas:0,brake:0,ri:0,lap:0,prog:0,wp:0,susp:[0,0,0,0],lean:0,dive:0,hv:0,hvv:0,kind:0,spd:0,ev:[],mul:1,jump:null,gy:0,flips:0,vyG:0,skid:0,hold:0,tricks:0,on:null})}
-  place(land,road,s,lat){const p=road.at(s);this.x=p.x+p.rx*lat;this.z=p.z+p.rz*lat;this.y=p.o.e?p.y:land.h(this.x,this.z);this.yaw=Math.atan2(p.tx,p.tz);this.vx=this.vy=this.vz=this.yr=0;this.air=false;this.jump=null;this.roll=this.pitch=this.flipR=this.flipP=0;this.ri=road.near(this.x,this.z);this.drift=false;this.dead=0;this.hp=100;this.wp=0;this.vyG=0;this.gy=this.y;this.nx=0;this.nz=0}
+  place(land,road,s,lat){const p=road.at(s);this.x=p.x+p.rx*lat;this.z=p.z+p.rz*lat;this.y=p.o.e?p.y:land.h(this.x,this.z);this.yaw=Math.atan2(p.tx,p.tz);this.vx=this.vy=this.vz=this.yr=0;this.air=false;this.jump=null;this.roll=this.pitch=this.flipR=this.flipP=0;this.ri=road.near(this.x,this.z);this.drift=false;this.dead=0;this.hp=100;this.wp=0;this.vyG=0;this.gy=this.y;this.nx=0;this.nz=0;this.vyS=0;this.spinR=this.spinP=this.airT=this.hitT=this.wallT=this.slowT=0;this.dive=this.lean=this.hv=this.hvv=0;if(this.T)Object.assign(this,{del:0,beta:0,hbT:0,dd:0,wb:false,lt:0,sq:0,spin:0,skid:0,cz:1,ax:0,ay:0,diveV:0,leanV:0,pv:0,pp:0,pr:0,pRate:0,rRate:0,gear:0,shT:0,shC:0,aF:0,aR:0,thr:0,brk:0})}
   step(dt,W){
     const land=W.land,S=this.S;this.ev.length=0;for(const k of ['growT','shrinkT','slowT','shieldT','ghost','hold'])if(this[k]>0)this[k]=Math.max(0,this[k]-dt);
-    const want=this.growT>0?1.85:this.shrinkT>0?.5:1;this.size+=(want-this.size)*(1-Math.exp(-dt*6));
+    const want=this.growT>0?1.45:this.shrinkT>0?.6:1;this.size+=(want-this.size)*(1-Math.exp(-dt*6));
     if(this.dead>0){this.dead-=dt;this.vx*=1-dt*1.2;this.vz*=1-dt*1.2;this.x+=this.vx*dt;this.z+=this.vz*dt;this.vy-=GR*dt;this.y+=this.vy*dt;const q=land.ground(this.x,this.z,this.y+1,g0);if(this.y<q){this.y=q;this.vy=Math.abs(this.vy)>4?-this.vy*.35:0}this.flipR+=this.spinR*dt;this.flipP+=this.spinP*dt;this.spinR*=1-dt*.9;this.spinP*=1-dt*.9;return}
     const sn=Math.sin(this.yaw),cs=Math.cos(this.yaw);let vf=this.vx*sn+this.vz*cs,vs=-this.vx*cs+this.vz*sn;const slowK=this.slowT>0?.72:1,off=(this.kind===2||this.kind===3)?(this.id==='dag'?.96:.70):this.kind===1||this.kind===4?.94:1;
     if(!this.air){
       if(this.sim&&!this.ai)ride(this,dt,W.wet||1);else{
       const nit=this.nOn&&this.nitro>0&&this.hold<=0;if(nit)this.nitro=Math.max(0,this.nitro-dt*S.burn);this.nit=nit;if(this.boost>0)this.boost-=dt;
-      const bst=nit||this.boost>0,Vm=S.v*this.mul*slowK*off*(bst?1.27:1)*(this.shrinkT>0?1.05:1)*(this.growT>0?.97:1),A=S.a*(bst?1.75:1)*(this.shrinkT>0?1.2:1);
+      const bst=nit||this.boost>0,Vm=S.v*this.mul*slowK*off*(bst?1.22:1)*(this.shrinkT>0?1.03:1)*(this.growT>0?.97:1),A=S.a*(bst?1.6:1)*(this.shrinkT>0?1.1:1);
       let a=0;if(this.hold<=0){if(this.gas)a+=A*this.gas*(vf<Vm?1-Math.pow(Math.max(0,vf)/Vm,2.2):0);if(vf>Vm)a-=(vf-Vm)*1.6+1;if(this.brake){if(vf>1&&!this.drift)a-=26;else if(vf>1)a-=5;else if(!this.gas)a=vf>-9?-9:0}if(!this.gas&&!this.brake)a-=clamp(vf,-1,1)*2.6+vf*.05;}else{a=-vf*8}
       a-=GR*this.vyG*.42;   // hills
       // steering
@@ -71,7 +71,7 @@ export class Car{
     const S=land.S-1.5;if(Math.abs(this.x)>S||Math.abs(this.z)>S){const nx=this.x>S?-1:this.x<-S?1:0,nz=this.z>S?-1:this.z<-S?1:0;this.bump(nx,nz,.0,null);this.x=clamp(this.x,-S,S);this.z=clamp(this.z,-S,S)}
   }
   bump(nx,nz,d,o,end=0){
-    this.x+=nx*d;this.z+=nz*d;if(end>=0){this.wallT=.2;this.wnx=nx;this.wnz=nz}const v=this.vx*nx+this.vz*nz;if(v>=0)return;const hit=-v;this.vx-=nx*v*1.22;this.vz-=nz*v*1.22;const k=clamp(1-hit*.010,.82,1);this.vx*=k;this.vz*=k;
+    this.x+=nx*d;this.z+=nz*d;if(end>=0){this.wallT=.2;this.wnx=nx;this.wnz=nz}const v=this.vx*nx+this.vz*nz;if(v>=0)return;const hit=-v;if(hit>1.5){if(hit>4&&this.drift){this.drift=false;this.ev.push('driftEnd')}if(!this.drift)this.hitT=Math.max(this.hitT||0,.28+Math.min(.30,hit*.02))}this.vx-=nx*v*1.22;this.vz-=nz*v*1.22;const k=clamp(1-hit*.010,.82,1);this.vx*=k;this.vz*=k;
     if(end){const tx=Math.abs(nz),h=Math.sin(this.yaw)*nx+Math.cos(this.yaw)*nz;const cr=Math.sin(this.yaw)*nz-Math.cos(this.yaw)*nx;if(h*end<0)this.yaw+=clamp(cr*-end*hit*.004,-.05,.05)*(end>0?1:-1)*-1}   // nose is led along the wall
     if(hit>3){this.ev.push('bump');this.hitV=hit;this.hx=this.x-nx*this.W*.5;this.hz=this.z-nz*this.W*.5;if(hit>9&&this.shieldT<=0&&this.growT<=0)this.hp-=(hit-7)*(1.9-.35*(this.cfg.cg||0)*.5)/this.S.h}
   }
@@ -86,7 +86,8 @@ export function clash(a,b,out){
   if(!bd)return 0;const ma=a.S.m*a.size**3,mb=b.S.m*b.size**3,ta=mb/(ma+mb),tb=1-ta;a.x-=nx*bd*ta;a.z-=nz*bd*ta;b.x+=nx*bd*tb;b.z+=nz*bd*tb;
   const rv=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(rv<=0)return 0;const j=rv*1.35,ka=b.S.ram,kb=a.S.ram;a.vx-=nx*j*ta*ka;a.vz-=nz*j*ta*ka;b.vx+=nx*j*tb*kb;b.vz+=nz*j*tb*kb;
   out.x=px;out.z=pz;out.y=(a.y+b.y)/2+.6;out.v=rv;const fa=a.vx*nx+a.vz*nz,sa=Math.sin(b.yaw)*nz-Math.cos(b.yaw)*nx;b.yr+=clamp(sa*rv*.05*kb,-1.2,1.2);
+  for(const q of [a,b])if(rv>2.5&&!q.drift)q.hitT=Math.max(q.hitT||0,.22+Math.min(.28,rv*.02));
   // who hurts whom: speed into the other, protection kit, size
-  const pa=Math.max(0,a.vx*nx+a.vz*nz+j*ta*ka),pb=Math.max(0,-(b.vx*nx+b.vz*nz)+j*tb*kb);const da=rv*(pa/(pa+pb+.1))*a.S.ram*(a.size>1.3?6:1)*(a.nit?1.35:1),db=rv*(pb/(pa+pb+.1))*b.S.ram*(b.size>1.3?6:1)*(b.nit?1.35:1);
+  const pa=Math.max(0,a.vx*nx+a.vz*nz+j*ta*ka),pb=Math.max(0,-(b.vx*nx+b.vz*nz)+j*tb*kb);const da=rv*(pa/(pa+pb+.1))*a.S.ram*(a.size>1.3?1.7:1)*(a.nit?1.35:1),db=rv*(pb/(pa+pb+.1))*b.S.ram*(b.size>1.3?1.7:1)*(b.nit?1.35:1);
   if(b.shieldT<=0)b.hp-=Math.max(0,da-3)*3.4/b.S.h;if(a.shieldT<=0)a.hp-=Math.max(0,db-3)*3.4/a.S.h;return rv;
 }

@@ -20,9 +20,9 @@ export class Garage{
     this.t+=dt;if(this.free>0)this.free-=dt;else this.yaw+=dt*(this.view==='menu'?.10:.05);this.spin*=1-dt*3;this.yaw+=this.spin*dt;
     // tilting the device moves the camera around the desk
     let gx=0,gy=0;if(gyro.live){gx=clamp((gyro.angle)/22,-1.4,1.4);gy=clamp(gyro.pitch/26,-1.2,1.2)}this.gx=lerp(this.gx||0,gx,1-Math.exp(-dt*7));this.gy=lerp(this.gy||0,gy,1-Math.exp(-dt*7));
-    const V={menu:[11.2,.24,-2.2,.9],car:[10.2,.21,.55,.8],part:[9.8,.26,1.0,.8],wheel:[8.6,.13,1.2,.75],rear:[11.4,.30,1.6,1.0],top:[13.6,.62,1.6,.6]}[this.view]||[13,.27,0,1],e=V[1]+this.py+this.gy*.10,D=V[0]*this.zoom,a=.62+this.gx*.32;
+    const V={menu:[11.2,.24,-2.2,.9],car:[10.2,.21,.55,.8],part:[9.8,.26,1.0,.8],wheel:[8.6,.13,1.2,.75],rear:[11.4,.30,1.6,1.0],top:[13.6,.62,1.6,.6]}[this.view]||[13,.27,0,1],e=V[1]+this.py+this.gy*.10,nar=this.view==='menu'?1:clamp(Math.pow(2.05/this.cam.aspect,1.15),1,1.5),D=V[0]*this.zoom*nar,a=.62+this.gx*.32;
     const p=new T.Vector3(Math.sin(a)*Math.cos(e)*D,V[3]+Math.sin(e)*D,Math.cos(a)*Math.cos(e)*D),r=new T.Vector3(Math.cos(a),0,-Math.sin(a)),k=1-Math.exp(-dt*5);
-    const sh=V[2]*(this.cam.aspect/1.9);this.pos.lerp(p.addScaledVector(r,sh),k);this.look.lerp(new T.Vector3(0,V[3]*.72,0).addScaledVector(r,sh),k);
+    const sh=this.view==='menu'?V[2]*(this.cam.aspect/1.9):V[2]*clamp((this.cam.aspect-1.3)/.8,.1,1.1);this.pos.lerp(p.addScaledVector(r,sh),k);this.look.lerp(new T.Vector3(0,V[3]*.72,0).addScaledVector(r,sh),k);
     this.cam.position.copy(this.pos);this.cam.lookAt(this.look);this.cam.fov=30;this.cam.updateProjectionMatrix();this.cam.updateMatrixWorld();
     if(this.cur){const c=this.cur;c.drop=Math.max(0,c.drop-dt*3.2);c.root.rotation.y=this.yaw;const q=c.drop;c.root.position.y=.17+q*q*2.4;c.pose(.22,0,0,0,null,q>0?0:0);c.u.uTail.value=.5;c.u.uHead.value=1}
     this.glow.rotation.y=this.yaw;this.pool.update(this.cam,0,0,9999,9999);aimSun(this.st.sun,0,0,-3,20,this.env.shSize||2048);

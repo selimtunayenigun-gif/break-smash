@@ -3,18 +3,19 @@ import {ui,el,IC,hold,show} from './ui.js';
 import {drive,opt,gyro} from './input.js';
 import {POW} from './game.js';
 import {S} from './save.js';
+import {ZONE} from './modes.js';
 export class Hud{
   static keys(){return opt.mode==='keys'||!gyro.live||!!gyro.gone}
   constructor(game,on){
     this.g=game;const keys=Hud.keys();this.keys=keys;
     const n=this.n=el(`<div class="fill hud ${keys?'keys':''} ${opt.auto?'auto':''}">
       <div class="place" hidden><b></b><span></span></div><div class="goal"></div><button class="ib pz" aria-label="Menü">${IC.menu}</button><canvas class="map"></canvas><div class="nav" hidden><svg viewBox="0 0 48 48"><path d="M24 4 42 42 24 33 6 42z" fill="#fff"/></svg><span></span></div>
-      <div class="spd">${keys?'':'<div class="whl"><i></i></div>'}<div class="rev"><i></i></div><span class="gr">1</span><span class="v">0</span><small>km/sa</small></div>
+      <div class="spd">${keys?'':'<div class="whl"><i></i></div>'}<div class="rev"><u hidden></u><i></i></div><span class="gr">1</span><span class="v">0</span><small>km/sa</small></div>
       ${keys?`<button class="rb lf" aria-label="Sol">${IC.l}</button><button class="rb rt" aria-label="Sağ">${IC.r}</button>`:''}
       <button class="rb brk" aria-label="Fren">${IC.brk}</button>${opt.auto?'':`<button class="rb gas" aria-label="Gaz">${IC.gas}</button>`}<button class="rb nit" aria-label="Nitro">${IC.nit}</button><div class="pw"></div></div>`);
     n.style.setProperty('--k',S.k);show(n);const q=s=>n.querySelector(s),t=drive.touch;for(const k in t)t[k]=0;
     hold(q('.brk'),v=>t.brake=v);if(q('.gas'))hold(q('.gas'),v=>t.gas=v);hold(q('.nit'),v=>t.nitro=v);if(keys){hold(q('.lf'),v=>t.l=v);hold(q('.rt'),v=>t.r=v)}
-    q('.pz').onclick=()=>on.pause();this.place=q('.place');this.pb=q('.place b');this.ps=q('.place span');this.goalN=q('.goal');this.sp=q('.spd .v');this.gr=q('.spd .gr');this.rv=q('.rev');this.wh=q('.whl i');this.ri=q('.rev i');this.nit=q('.nit');this.pw=q('.pw');this.navN=q('.nav');this.map=q('.map');this.f=0;
+    q('.pz').onclick=()=>on.pause();this.place=q('.place');this.pb=q('.place b');this.ps=q('.place span');this.goalN=q('.goal');this.sp=q('.spd .v');this.gr=q('.spd .gr');this.rv=q('.rev');this.wh=q('.whl i');this.ri=q('.rev i');this.rz=q('.rev u');this.rz.style.left=ZONE[0]*100+'%';this.rz.style.width=(ZONE[1]-ZONE[0])*100+'%';this.nit=q('.nit');this.pw=q('.pw');this.navN=q('.nav');this.map=q('.map');this.f=0;
     const rs=game.mode==='race'?[game.route]:game.land.roads;this.path=rs.map(r=>{const p=new Path2D();for(let i=0;i<r.count;i+=3)i?p.lineTo(r.x[i],r.z[i]):p.moveTo(r.x[i],r.z[i]);if(r.loop)p.closePath();return p});this.slots();
   }
   slots(){const k=this.g.slots[0];this.pw.replaceChildren();if(!k)return;const b=el(`<button aria-label="${POW[k].n}">${IC[k]}</button>`);b.addEventListener('pointerdown',e=>{e.preventDefault();this.g.use(0)});this.pw.append(b)}
@@ -23,7 +24,7 @@ export class Hud{
   target(p){this.tg=p;this.navN.hidden=!p}
   update(){
     const g=this.g,c=g.me;this.f++;const v=Math.round(c.spd*4.3);if(v!==this._v&&this.f%3===0){this._v=v;this.sp.textContent=v}
-    const gr=c.brake&&!c.gas&&c.spd<9&&(c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw))<-.5?'R':(c.T?.n===1?'D':(c.gear||0)+1);if(gr!==this._gr){this._gr=gr;this.gr.textContent=gr}const r=Math.max(0,Math.min(1,c.rpm||0));this.ri.style.transform=`scaleX(${r.toFixed(3)})`;const rd=r>.93;if(rd!==this._rd){this._rd=rd;this.rv.classList.toggle('red',rd)}
+    const gr=c.brake&&!c.gas&&c.spd<9&&(c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw))<-.5?'R':(c.T?.n===1?'D':(c.gear||0)+1);if(gr!==this._gr){this._gr=gr;this.gr.textContent=gr}const r=Math.max(0,Math.min(1,c.rpm||0));this.ri.style.transform=`scaleX(${r.toFixed(3)})`;const ln=!g.started&&c.hold>0&&!opt.auto,ok=ln&&r>=ZONE[0]&&r<=ZONE[1];if(ln!==this._ln){this._ln=ln;this.rz.hidden=!ln;this.rv.classList.toggle('big',ln)}if(ok!==this._ok){this._ok=ok;this.rv.classList.toggle('ok',ok)}const rd=r>.93;if(rd!==this._rd){this._rd=rd;this.rv.classList.toggle('red',rd)}
     if(this.wh){const w=Math.round(drive.steer*200)/2;if(w!==this._w){this._w=w;this.wh.style.left=50+w*.5+'%'}}
     const n=Math.round(c.nitro);if(n!==this._n){this._n=n;this.nit.style.setProperty('--n',n)}
     if(this.tg){const a=Math.atan2(this.tg.x-c.x,this.tg.z-c.z)-g.cy;this.navN.firstElementChild.style.transform=`rotate(${(-a*180/Math.PI).toFixed(1)}deg)`;if(this.f%8===0)this.navN.lastElementChild.textContent=Math.round(Math.hypot(this.tg.x-c.x,this.tg.z-c.z))+' m'}

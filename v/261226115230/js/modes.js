@@ -9,8 +9,11 @@ import {route,close} from './route.js';
 import {ROUTES} from './league.js';
 import {Flow,Ghost} from './flow.js';
 import {sfx} from './sound.js';
+import {opt} from './input.js';
 export function dress(id,r,lv){const c=DEF(),p=a=>a[r()*a.length|0];c.paint=r()<.25?CARS[id].paint:p(PAINTS);c.liv=r()*6|0;c.p2=p(['#e9e5dc','#17181b','#c99a2e','#a8261c']);c.fin=r()*3|0;c.rim=r()*10|0;c.rc=p(['#b9bec4','#17181b','#b08d4a','#e9e5dc']);for(const [k,n] of [['fb',4],['rb',4],['hd',4],['sk',4],['sp',5],['ex',4]])if(r()<.3+lv*.12)c[k]=r()*n|0;c.eng=Math.min(5,lv);c.tyr=Math.min(5,lv);return c}
 export const fmt=t=>t?`${t/60|0}:${String(Math.floor(t%60)).padStart(2,'0')},${String(Math.floor(t*100%100)).padStart(2,'0')}`:'–';
+/* revs that make the start perfect, the gauge shows them while the lights are on */
+export const ZONE=[.60,.84];
 class Mode{
   constructor(app,o){this.app=app;this.o=o;this.pay=[];this.flow=new Flow()}
   async base(){
@@ -26,7 +29,7 @@ export class Race extends Mode{
   async init(){
     const g=await this.base(),o=this.o,def=ROUTES[o.r],R=route(g.land,def),i0=R.near(...def.start);this.R=R;this.s0=i0*R.ds;this.laps=o.laps||2;g.mode='race';g.route=R;g.ease=o.ease??1.6;g.bias=o.bias??0;g.goal=(o.laps||2)*R.len;if(R.id==='r')close(g.w,R);
     for(const q of o.rivals){const c=await g.addCar(q.id,q.cfg||DEF(),{name:q.name,who:q.who,ai:{skill:.98*(o.hard??1)*(.5+.5*(q.lead??.98)),pow:1,angry:q.angry,mul:1}});c.lead=q.lead??(1.0-.02*(g.cars.length-2));c.ai.fade=[.55,.85,1.1,1.3,1.4][g.cars.length-2]??1;const h=o.hard??1,[V,A,G]=o.p||[41,11.6,1];c.ai.mul=V*c.lead*h/c.S.v;c.S={...c.S,a:A*c.lead*h,g:G};/* the pace belongs to the race, so a better car really helps */if(q.who)c.mark={pete:'#d04436',kenji:'#6f93cf',diego:'#5fae7c',sloane:'#aab0b8',elif:'#3fa3a0'}[q.who]}
-    if(!o.tip)g.layItems(R.len/3);const p=R.at(this.s0);g.w.put('g_kapi',p.x,g.land.h(p.x,p.z),p.z,Math.atan2(p.tx,p.tz));for(const s of [-1,1])g.land.wall(p.x+p.rx*8.2*s,p.z+p.rz*8.2*s,.6,.6,0);
+    if(!o.tip)g.layItems(R.len/3);if(!o.tip){let k=o.id||0;for(const s of g.stuntSpots(R,R.len>1500?2:1,this.s0))g.stunt(R,s,k++%2?1:-1)}const p=R.at(this.s0);g.w.put('g_kapi',p.x,g.land.h(p.x,p.z),p.z,Math.atan2(p.tx,p.tz));for(const s of [-1,1])g.land.wall(p.x+p.rx*8.2*s,p.z+p.rz*8.2*s,.6,.6,0);
     // Jane waits next to the line
     const jx=p.x+p.rx*(p.hw+1.9)+p.tx*3,jz=p.z+p.rz*(p.hw+1.9)+p.tz*3;g.w.put(o.id===8?'jane_ayakta':'jane',jx,null,jz,Math.atan2(-p.rx-p.tx*.6,-p.rz-p.tz*.6),1,[1,1,1],[1,1,1]);
     this.ghost=new Ghost(g.scene,o.tip?'c_'+o.id:o.r);if(!o.tip||o.tip==='sure')await this.ghost.load();const best=this.ghost.best;this.old=best;g.rule=dt=>this.rule(dt);this.grid();return this;
@@ -35,13 +38,13 @@ export class Race extends Mode{
   grid(){
     const g=this.g,R=this.R,i0=R.near(...ROUTES[this.o.r].start),me=g.me,n=g.cars.length;let k=0;
     for(let i=0;i<n;i++){const c=i===n-1?me:g.cars.filter(q=>q!==me)[k++];if(!c)continue;c.place(g.land,R,this.s0-7-Math.floor(i/2)*8.5-(i%2)*3.5,i%2?R.hw[i0]*.42:-R.hw[i0]*.42);let w=c.ri-i0;if(w>R.count/2)w-=R.count;c.wp=w;c.prog=w*R.ds;c.lap=-1;c.hold=99;c.fin=0;c.nitro=45;c.slowT=c.growT=c.shrinkT=c.shieldT=c.boost=c.ghost=0;c.size=1;if(c!==me)Object.assign(c.ai,{st:0,pt:null,nt:null,non:0});else{me.ai=null;me.gear=0;me.thr=me.brk=me.spin=me.dive=me.diveV=me.lean=me.leanV=me.hv=me.hvv=0}}
-    g.slots.length=0;g.emit('slots');for(const it of g.items){it.off=0;it.o.on=true}for(const f of [...g.flying]){Object.assign(f.o,{x:f.x0,y:f.y0,z:f.z0,ry:f.ry,rx:0,rz:0});f.b.alive=true;g.w.p(f.o.k.name).set(f.o)}g.flying.length=0;
-    Object.assign(this,{time:0,dn:0,cd:3.6,lit:0,over:false,lp:0,win:false,pay:[],lapT:0,bl:0,rec:false});this.flow.v=this.flow.show=0;this.ghost.hide();this.ghost.start(0);g.started=false;g.snap=true;g.slowmo=0;g.shake=0;g.fx.flash=0;
+    for(const v of g.traffic)if(v.park){const P=v.park;Object.assign(v.o,{x:P.x,y:P.y,z:P.z,ry:P.ry,rx:0,rz:0});v.x=P.x;v.y=P.y;v.z=P.z;v.fly=0;g.w.p(v.o.k.name).set(v.o)}g.slots.length=0;g.emit('slots');for(const it of g.items){it.off=0;it.o.on=true}for(const f of [...g.flying]){Object.assign(f.o,{x:f.x0,y:f.y0,z:f.z0,ry:f.ry,rx:0,rz:0});f.b.alive=true;g.w.p(f.o.k.name).set(f.o)}g.flying.length=0;
+    Object.assign(this,{time:0,dn:0,cd:3.6,lit:0,over:false,lp:0,win:false,pay:[],lapT:0,bl:0,rec:false});this.flow.v=this.flow.show=0;this.ghost.hide();this.ghost.start(0);g.started=false;g.done=0;g.me.auto=opt.auto;g.snap=true;g.slowmo=0;g.shake=0;g.fx.flash=0;
   }
   begin(){lights(0)}
   rank(){return [...this.g.cars].sort((a,b)=>(a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:b.prog-a.prog))}
   /* start lights; true while nobody may go */
-  wait(dt){const g=this.g;if(!g.started){this.cd-=dt;const n=clamp(Math.floor((3.1-this.cd)/.75),0,4);if(n>this.lit){this.lit=n;lights(n);sfx('beep')}if(this.cd<=-.1){g.started=true;lights(-1);sfx('go');for(const c of g.cars)c.hold=0}return true}return false}
+  wait(dt){const g=this.g;if(!g.started){this.cd-=dt;const n=clamp(Math.floor((3.1-this.cd)/.75),0,4);if(n>this.lit){this.lit=n;lights(n);sfx('beep')}if(this.cd<=-.1){g.started=true;lights(-1);sfx('go');const me=g.me;if(me.gas&&!opt.auto&&me.rpm>=ZONE[0]&&me.rpm<=ZONE[1]){me.boost=1.25;me.thr=1;sfx('p_nitro',.8)}for(const c of g.cars)c.hold=0}return true}return false}
   /* wedged somewhere: back on the road without a question */
   free(dt){const g=this.g,me=g.me;this.stk=me.spd<2.2&&!!me.gas!==!!me.brake&&me.dead<=0&&!me.air?(this.stk||0)+dt:0;if(this.stk>1.5){this.stk=0;g.respawn(me)}
     const R=g.route,j=me.ri;this.bk=Math.sin(me.yaw)*R.tx[j]+Math.cos(me.yaw)*R.tz[j]<-.35&&!me.air&&!me.drift&&me.dead<=0?(this.bk||0)+dt:0;if(this.bk>1.7){this.bk=0;g.respawn(me)}}
@@ -53,7 +56,7 @@ export class Race extends Mode{
     if(!me.fin&&(this.chk=(this.chk||0)-dt)>0)return;this.chk=.1;const pos=this.pos=this.rank().indexOf(me)+1;H?.setPlace(pos,g.cars.length,`Tur ${lap}/${this.laps}`);H?.goal(fmt(this.lapT));if(me.fin)this.end(pos);
   }
   end(pos){
-    if(this.over)return;this.over=true;this.pos=pos;const g=this.g,me=g.me,o=this.o;this.win=pos<=(o.need||3);me.ai={skill:.7,pow:0,mul:.8,lane:0};this.ghost.hide();sfx(this.win?'win':'lose');
+    if(this.over)return;this.over=true;this.pos=pos;const g=this.g,me=g.me,o=this.o;this.win=pos<=(o.need||3);g.done=1.1;me.ai={skill:.7,pow:0,mul:.8,lane:0};this.ghost.hide();sfx(this.win?'win':'lose');
     const base=o.pay||1500;this.pay.push(['Yarış',Math.round(base*([1,.62,.38,.18,.1,.06][pos-1]||.05)/10)*10]);const f=Math.round(base*.35*this.flow.best/10)*10;if(f)this.pay.push(['Akış',f]);if(this.rec&&this.old)this.pay.push(['Tur rekoru',500]);this.tm=setTimeout(()=>this.app.results(this),1500);
   }
   dispose(){clearTimeout(this.tm);super.dispose()}
@@ -100,7 +103,7 @@ export class Chal extends Race{
 const JOB={taksi:{n:'Yolcuyu al',c:'#d9b44a'},kargo:{n:'Kargoyu al',c:'#b07a4a'}};
 export class Roam extends Mode{
   async init(){
-    const g=await this.base(),L=g.land,R=g.main;g.mode='roam';g.started=true;g.rubber=0;g.me.place(L,R,R.near(-100,62)*R.ds,2);g.addTraffic(12);const r=this.r=rng(41);this.spots=[];this.group=new T.Group();g.scene.add(this.group);
+    const g=await this.base(),L=g.land,R=g.main;g.mode='roam';g.started=true;g.rubber=0;g.me.place(L,R,R.near(-100,62)*R.ds,2);for(const [i,s] of g.stuntSpots(R,3,0).entries())g.stunt(R,s,i%2?1:-1);g.addTraffic(12);const r=this.r=rng(41);this.spots=[];this.group=new T.Group();g.scene.add(this.group);
     for(const k of ['taksi','kargo','taksi','kargo','taksi','kargo']){const p=this.spot();if(!p)continue;p.k=k;p.c=JOB[k].c;p.m=this.beacon(p,p.c);p.who=k==='taksi'?g.w.put(g.w.pick(g.w.city.walkers),p.px,null,p.pz,p.ry):g.w.put('p_kutu',p.px,null,p.pz,p.ry,1.4);this.spots.push(p)}
     g.on.rescue=()=>g.respawn(g.me);g.rule=dt=>this.rule(dt);g.snap=true;this.t=0;this.safeT=0;this.onHit=v=>{if(this.job&&v>6&&this.t-(this.lh||0)>.6){this.lh=this.t;this.job.dmg+=Math.min(30,v*1.4)}};return this;
   }
@@ -108,7 +111,7 @@ export class Roam extends Mode{
   begin(){this.app.hud.pins=this.spots}
   beacon(p,c){const m=new T.Mesh(BG,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{c:{value:new T.Color(c)}},vertexShader:'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;uniform vec3 c;void main(){gl_FragColor=vec4(c*1.3,.55*pow(1.-h,2.));}'}));m.position.set(p.x,p.y,p.z);m.scale.set(3.4,1.6,3.4);this.group.add(m);return m}
   rule(dt){
-    const g=this.g,me=g.me,A=this.app;this.t+=dt;this.flow.update(dt,me);if((this.safeT-=dt)<=0){this.safeT=.4;if(!me.air&&me.dead<=0&&g.land.road(me.x,me.z)<-1||me.on?.r){let b=null,bd=1e9;for(const q of g.land.roads){const i=q.near(me.x,me.z),d=Math.hypot(q.x[i]-me.x,q.z[i]-me.z);if(d<bd&&!q.o[i].gap){bd=d;b=[q,i*q.ds]}}if(b)g.safe=b}}
+    const g=this.g,me=g.me,A=this.app;this.t+=dt;this.stk=me.spd<2.2&&!!me.gas!==!!me.brake&&me.dead<=0&&!me.air?(this.stk||0)+dt:0;if(this.stk>2){this.stk=0;g.respawn(me)}this.flow.update(dt,me);if((this.safeT-=dt)<=0){this.safeT=.4;if(!me.air&&me.dead<=0&&g.land.road(me.x,me.z)<-1||me.on?.r){let b=null,bd=1e9;for(const q of g.land.roads){const i=q.near(me.x,me.z),d=Math.hypot(q.x[i]-me.x,q.z[i]-me.z);if(d<bd&&!q.o[i].gap){bd=d;b=[q,i*q.ds]}}if(b)g.safe=b}}
     const j=this.job,H=A.hud;if(j){j.left-=dt;H?.goal(`${Math.max(0,Math.ceil(j.left))} sn`);const at=Math.hypot(me.x-j.to.x,me.z-j.to.z)<6&&me.spd<9;if(at||j.left<=0||j.dmg>=100){this.job=null;this.group.remove(j.m);H?.target(null);H?.goal('');if(at&&j.dmg<100){const m=Math.round((280+j.d*.6)*(1+j.left/j.lim)*(1-j.dmg/150)/10)*10;earn(m);S.jobs++;save();sfx('coin');H?.goal(`+${money(m)} ₺`);setTimeout(()=>{if(!this.job)A.hud?.goal('')},2200)}else sfx('lose');for(const p of this.spots){p.hide=false;p.m.visible=p.who.on=true}}return}
     let n=null;for(const p of this.spots)if(Math.hypot(me.x-p.x,me.z-p.z)<4.6&&me.spd<10){n=p;break}if(n!==this.near){this.near=n;A.offer(n?{n:JOB[n.k].n,go:()=>this.take(n)}:null)}
   }

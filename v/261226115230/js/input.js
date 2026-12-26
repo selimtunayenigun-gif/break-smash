@@ -26,12 +26,14 @@ export const gyro={
      The missing part must fit between nothing and 'the whole turn was made in the plane of the screen'. Level is always zero, for every grip */
   hand(u,w,dt){const [R,U]=this.axes(),r=u[0]*R[0]+u[1]*R[1],v=u[0]*U[0]+u[1]*U[1],g=this.wheel(u),d=g-(this._g??g);this._g=g;if(v<-.25){this._x=this._xr=0;return}
     const n=-w[2]/D,e=(w[0]*U[0]+w[1]*U[1])/D*Math.max(0,u[2]),s=Math.sign(n+e),H=s*Math.hypot(Math.max(0,n*s),Math.max(0,e*s)),m=H*dt-d;let x=this._x||0;const x0=x;if(m*H>0)x+=m;
-    const c=Math.hypot(r,v),q=1-clamp((c-.015)/.02,0,1),f=-Math.atan2(r,Math.max(v,.02))/D-g;x*=Math.exp(-dt*q/(Math.abs(H)<3&&Math.abs(x)<5?.35:7));x=clamp(x,Math.min(0,f)-q*45,Math.max(0,f)+q*45);this._x=x;this._xr=(x-x0)/dt},
+    const c=Math.hypot(r,v),q=1-clamp((c-.015)/.02,0,1),f=-Math.atan2(r,Math.max(v,.02))/D-g;x*=Math.exp(-dt*q/(Math.abs(H)<3&&Math.abs(x)<5?.35:7));x=clamp(x,Math.min(0,f)-q*45,Math.max(0,f)+q*45);this._x=x;this._f=f;this._xr=(x-x0)/dt},
+  /* the picture froze for a moment and turning speed is missing: the grip is still the same, so the hidden part keeps its share */
+  gap(u){const [R,U]=this.axes(),r=u[0]*R[0]+u[1]*R[1],v=u[0]*U[0]+u[1]*U[1],g=this.wheel(u);if(v<-.25)return;const f=-Math.atan2(r,Math.max(v,.02))/D-g,k=Math.abs(this._f||0)>.4?clamp((this._x||0)/this._f,0,1):this._k0||0;this._k0=k;this._x=f*k;this._f=f;this._g=g;this._xr=0},
   tilt(u){const [,U]=this.axes();return Math.atan2(u[2],u[0]*U[0]+u[1]*U[1])/D},
   speed(){return this._good&&this._rr&&performance.now()-this._tw<120?ORDER[this._m&1](this._rr).map(q=>this._m<2?q*D:q):this._v},
   /* a new look at the sky */
   sky(u,t){
-    const n=Math.hypot(u[0],u[1],u[2]);if(n<.2)return;u=unit(u);const p=this._u,dt=(t-this._tu)/1000;
+    const n=Math.hypot(u[0],u[1],u[2]);if(n<.2)return;u=unit(u);const p=this._u,da=(t-this._tu)/1000;let dt=da;/* the sensor beats evenly, only the delivery stutters: count with its own beat */if(da<.06){if(da<.004&&this._late>0)this._late-=this._per||.0167;else this._per=this._per?this._per+(da-this._per)*.03:da;if((this._pn=(this._pn||0)+1)>40&&this._per>.004&&this._good)dt=this._per}else this._late=Math.min(da,1)
     if(p&&dt>.004&&dt<.08){
       const du=[(u[0]-p[0])/dt,(u[1]-p[1])/dt,(u[2]-p[2])/dt],m=du[0]*du[0]+du[1]*du[1]+du[2]*du[2];
       /* browsers disagree about axis order and unit of the turning speed: the reading that explains what gravity does is the right one */
@@ -40,6 +42,7 @@ export const gyro={
       this.hz+=(1/dt-this.hz)*(this.hz?.03:1);
       /* and whether the hand is already slowing down, so that a quick flick does not shoot past */
       const w=this.speed(),q=this._pw;if(this._good&&w)this.hand(u,w,dt);else this._x=this._xr=0;if(w){if(q){const f=.7;this._wd=w.map((x,i)=>{const o=this._wd?this._wd[i]:0;return o+(clamp((x-q[i])/dt,-260,260)-o)*f})}this._pw=w}}
+    else if(da>=.06&&da<1.2&&this._good){this.gap(u);this._wd=this._pw=null}
     else if(dt>.3){this._rr=this._v=this._wd=this._pw=null;this._x=this._xr=0;this._g=undefined}
     this._u=u;this._tu=t;this.events++;
     const w=u[0]>.22?1:u[0]<-.22?-1:0;if(w&&(w!==this.side||!this._ks)){if((this._sd+=clamp(dt,0,.05))>(this._ks?.45:.12)){this._sd=0;const n=w!==this.side;this._ks=true;this.side=w;this._x=0;this._g=undefined;if(n)this.onSide?.()}}else this._sd=0;
@@ -95,7 +98,7 @@ export function readDrive(dt,free=false){
   const t=drive.touch,left=K.ArrowLeft||K.KeyA||t.l,right=K.ArrowRight||K.KeyD||t.r;let g=null;
   if(opt.mode==='gyro'&&gyro.live&&!gyro.gone&&!(left||right)&&Math.abs(vs)<.02)g=gyro.steer();
   const want=(right?1:0)-(left?1:0);vs+=clamp(want-vs,-dt*(want?4.4:7),dt*(want?4.4:7));
-  drive.steer=g!==null?g:vs;drive.pitch=gyro.live?clamp(gyro.pitch/28,-1,1):((K.ArrowDown||K.KeyS)?1:0)-((K.ArrowUp||K.KeyW)?1:0);
+  drive.steer=g!==null?g:vs;drive.pitch=gyro.live&&opt.mode==='gyro'?clamp(gyro.pitch/28,-1,1):((K.ArrowDown||K.KeyS)?1:0)-((K.ArrowUp||K.KeyW)?1:0);
   const pad=navigator.getGamepads?.()[0];if(pad&&pad.connected){const x=pad.axes[0]||0;if(Math.abs(x)>.12)drive.steer=x;t.pg=pad.buttons[7]?.value||0;t.pb=pad.buttons[6]?.value||0;t.pn=pad.buttons[0]?.pressed}
   drive.brake=K.ArrowDown||K.KeyS||t.brake||t.pb?1:0;drive.gas=K.ArrowUp||K.KeyW||t.gas||t.pg||(opt.auto&&!free&&!drive.brake)?1:0;drive.nitro=!!(K.ShiftLeft||K.ShiftRight||K.Space||t.nitro||t.pn);return drive;
 }
