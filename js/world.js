@@ -135,7 +135,7 @@ export class World{
   }
   ground(kind){this.gms??={};if(!this.gms[kind]){const m=this.gms[kind]=this.gms.n?this.groundMat():this.gm;this.gms.n=1;m.defines={...m.defines,KIND:['toprak','su','camur','otoban','kar','col'].indexOf(kind)};m.needsUpdate=true}return this.gms[kind]}
   /* the next ground gets ready while the car is still far from it */
-  prep(kind,cam){this.pq??=new T.Mesh(new T.BufferGeometry(),null);const g=this.pq.geometry;if(!g.attributes.position)for(const [n,k] of [['position',3],['normal',3],['aLat',2]])g.setAttribute(n,new T.Float32BufferAttribute(new Float32Array(3*k),k));this.pq.material=this.ground(kind);this.pq.receiveShadow=true;const r=this.R;if(kind==='col')this.dun??=dunes();if(kind==='su'&&!this.wpool.length){const w=this.grid(true);w.visible=false;this.wpool.push(w)}r.r.setRenderTarget(r.scene);const p=r.r.compileAsync(this.pq,cam,this.scene);r.r.setRenderTarget(null);return p.catch(()=>{})}
+  prep(kind,cam){this.pq??=new T.Mesh(new T.BufferGeometry(),null);const g=this.pq.geometry;if(!g.attributes.position)for(const [n,k] of [['position',3],['normal',3],['aLat',2]])g.setAttribute(n,new T.Float32BufferAttribute(new Float32Array(3*k),k));this.pq.material=this.ground(kind);this.pq.receiveShadow=true;const r=this.R;if(kind==='col')this.dun??=dunes();if(kind==='su'&&!this.wpool.length){const w=this.grid(true);w.visible=false;this.wpool.push(w)}r.r.setRenderTarget(r.scene);const l=[r.r.compileAsync(this.pq,cam,this.scene)];if(kind==='su'||kind==='otoban'){const w=this.pw??=new T.Mesh(this.pq.geometry,this.wm);w.receiveShadow=true;l.push(r.r.compileAsync(w,cam,this.scene))}r.r.setRenderTarget(null);return Promise.all(l).catch(()=>{})}
   /* everything the hour and the weather decide. The free ride calls it again and again with a sky that slowly changes */
   hours(S){
     this.S=S;this.snow=S.snow||0;G.uDust.value=({toprak:.6,camur:.3,otoban:.2,col:.95}[this.kind]||0)*(1-S.w);
@@ -178,7 +178,7 @@ export class World{
       big=(t,l,z,s,ry,n,w)=>{if(this.side&&l*this.side>H+13)return;put(t,l,z,s,ry,{dy:-.06});for(const e of [-1,0,1])put('_',l+Math.cos(ry)*n*s*e,z-Math.sin(ry)*n*s*e,1,0,{solid:w*s,of:t})},
       /* only in our own lane: nobody comes the other way there. A sign tells of it, and of sharp bends */
       sign=z=>put('levha',-(H+1.25),z,1,Math.atan(this.slope(z))+Math.PI+(r()-.5)*.3,{brk:1,dy:-.05}),
-      ramp=()=>{put('rampa',-(H-2.9)+r()*.6,z0+30,1,Math.atan(this.slope(z0+30)),{ramp:1});sign(z0+4)},
+      ramp=()=>{/* never in front of a tunnel */if(this.tz?.some(c=>z0+30>c-TL-190&&z0+30<c+TL+20))return;put('rampa',-(H-2.9)+r()*.6,z0+30,1,Math.atan(this.slope(z0+30)),{ramp:1});sign(z0+4)},
       bend=()=>{if(k>2&&k%3===0&&Math.abs(this.slope(z0+75)-this.slope(z0+15))>.16)sign(z0+10+r()*10)};
     if(this.tz&&!this.K.rail)for(let i=0;i<CL/4;i++){const z=z0+i*4+2,w=this.wall(z);if(w!==null&&this.inTun(z,-1)===null)for(const s of [1,-1])put('ray',s*(w+.12),z,1,Math.atan(this.slope(z)-s*(this.wall(z+3)<w?.2:0))+(s>0?0:Math.PI))}
     if(this.kind==='otoban'){
@@ -350,7 +350,7 @@ float gR;vec3 gN;`)
 #endif
  diffuseColor.rgb=bc;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
-      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*lampPool(vW)*1.3;').replace('#include <aomap_fragment>','{float tn=1.-.95*tunIn(vW);reflectedLight.directDiffuse*=tn;reflectedLight.directSpecular*=tn;reflectedLight.indirectDiffuse*=tn;reflectedLight.indirectSpecular*=tn;}')
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*lampPool(vW)*1.3*step(vL.y,49.);').replace('#include <aomap_fragment>','{float tn=1.-.95*tunIn(vW)*step(vL.y,49.);reflectedLight.directDiffuse*=tn;reflectedLight.directSpecular*=tn;reflectedLight.indirectDiffuse*=tn;reflectedLight.indirectSpecular*=tn;}')
       .replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=1.-refl*uRoughK;');
     };return m;
   }
