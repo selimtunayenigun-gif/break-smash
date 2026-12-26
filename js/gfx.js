@@ -5,7 +5,7 @@ const V2=(x=0,y=0)=>new T.Vector2(x,y),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 
 /* the twelve effects, each can be switched off in the graphics menu */
-export const FX={noise:1,normal:1,rough:1,ao:1,gi:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1};
+export const FX={noise:1,normal:1,rough:1,ao:1,gi:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1,occ:1};
 /* what all materials know about the scene */
 export const G={uTime:{value:0},uRimC:{value:new T.Color()},uRimK:{value:1},uSun:{value:V3(.4,.6,.5)},uNight:{value:0},uRain:{value:0},uWet:{value:0},uNoiseK:{value:1},uNormK:{value:1},uRoughK:{value:1},
   uTun:{value:new T.Vector4()},uLampS:{value:0},uLampC:{value:new T.Color('#ffb867')},uRoadA:{value:new T.Vector4()},uRoadB:{value:new T.Vector4()},uHalf:{value:8},uRoom:{value:1},uSplatK:{value:1},uSide:{value:0},uSunK:{value:1},uPbr:{value:1},uSnow:{value:0},/* wind marks and cracks, baked pictures, dust on top of things */uWindK:{value:1},uBake:{value:1},uDust:{value:0},uDustC:{value:new T.Color('#b98e58')}};

@@ -32,7 +32,7 @@ export const PAINTS={'#b3121a':'Kırmızı','#e8590c':'Turuncu','#f2b705':'Sarı
 export const UP={e:{n:'Motor',d:'Hız ve çekiş'},a:{n:'Zırh',d:'Geç parçalanır'},t:{n:'Lastik',d:'Yol tutuş'},n:{n:'Nitro',d:'Uzun basar'}};
 export const upCost=(car,l)=>Math.round((700+car.price*.07)*(l+1)*(1+l*.35)/50)*50;
 const K='breaksmash.v1',D={m:0,cur:'halk',own:{halk:{e:0,a:0,t:0,n:0}},best:{},ch:{},km:0,smash:0,set:{q:-1,snd:1,fx:{}}};
-export const save=structuredClone(D);try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s)Object.assign(save,s,{set:{...D.set,...s.set}})}catch{}
+export const save=JSON.parse(JSON.stringify(D));try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s)Object.assign(save,s,{set:{...D.set,...s.set}})}catch{}
 export const store=()=>{try{localStorage.setItem(K,JSON.stringify(save))}catch{}};
 /* roads got longer: whoever had reached a goal before keeps the stars and the open levels */
 const OLD={toprak:[700,1100,1500],su:[800,1200,1600],camur:[800,1200,1700],otoban:[1200,1800,2400]};

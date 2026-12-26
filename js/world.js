@@ -13,7 +13,7 @@ export const KIND={
   camur:{n:'Çamur',half:7.5,grip:2.7,mu:0.66,drag:.10,pull:.9,rail:0,dust:'#4a3420'},
   kar:{n:'Kar',half:7.5,grip:3.3,mu:0.6,drag:.05,pull:.95,rail:0,dust:'#eef3f7'},
   otoban:{n:'Otoban',half:9,grip:8,mu:1.08,drag:.02,pull:1,rail:1,dust:'#b8b8b4'},
-  col:{n:'Çöl',half:7.5,grip:3.9,mu:0.74,drag:.055,pull:.95,rail:0,dust:'#c79a62'}
+  col:{n:'Çöl',half:7.5,grip:3.9,mu:0.74,drag:.055,pull:.95,rail:0,dust:'#bd9f78'}
 };
 /* sky: top, middle, horizon; sun: colour, strength, height, side; f: fog amount and height; r rain, w wet, n night, c clouds */
 export const SKY={
@@ -40,6 +40,7 @@ const hs=(x,y)=>{let n=(x|0)*374761393+(y|0)*668265263;n=(n^(n>>>13))*1274126177
 export const n2=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*(3-2*f);g=g*g*(3-2*g);return mix(mix(hs(i,j),hs(i+1,j),f),mix(hs(i,j+1),hs(i+1,j+1),f),g)};
 const rnd=(s)=>{let a=s*2654435761>>>0;return ()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296}};
 
+const OC=[.3,.5,.68,.82,.93];
 const LAT=(()=>{const a=[];for(let i=0;i<=14;i++)a.push(i*.65);a.push(9.9,11,12.4,14,16,18.5,21.5,25,30,36,44,54,68,86,112,150,158);return [...a.slice(1).reverse().map(v=>-v),...a]})(),CL=48,NZ=24,AHEAD=9,BACK=2;
 const SKYF=`${CLOUDF}
 uniform vec3 cT,cM,cH,cS;uniform float uCl,uNight,uTime,uBolt,uHill;uniform vec3 uSun;
@@ -54,7 +55,7 @@ vec3 sky(vec3 d,bool sun){float y=max(d.y,0.);vec3 c=mix(cH,cM,smoothstep(0.,.22
 
 export class World{
   constructor(scene,R){
-    this.scene=scene;this.R=R;this.root=new T.Group();scene.add(this.root);
+    this.scene=scene;this.R=R;this.tops={};this.oc=0;this.root=new T.Group();scene.add(this.root);
     const su=this.su={tN:G.tN,cT:{value:new T.Color()},cM:{value:new T.Color()},cH:{value:new T.Color()},cS:{value:new T.Color()},uCl:{value:0},uNight:G.uNight,uTime:G.uTime,uBolt:{value:0},uSun:G.uSun,uHill:{value:1},tAir:{value:null},uAirK:{value:1},uSunD:{value:1},uGr:{value:new T.Color()},tCld:{value:null},uCldK:{value:0}};
     this.sky=new T.Mesh(new T.SphereGeometry(1,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:su,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:`precision highp float;varying vec3 vD;uniform float uSunD;${NOISE}${SKYF}void main(){gl_FragColor=vec4(sky(normalize(vD),uSunD>.5),1.);}`}));this.sky.frustumCulled=false;this.sky.renderOrder=-10;scene.add(this.sky);
     this.envS=new T.Scene();this.envM=new T.Mesh(new T.SphereGeometry(50,40,24),new T.ShaderMaterial({side:T.BackSide,uniforms:su,vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`precision highp float;varying vec3 vD;uniform vec3 uGr;${NOISE}${SKYF}void main(){vec3 d=normalize(vD);vec3 c=d.y>-.02?sky(vec3(d.x,max(d.y,.004),d.z),false):mix(cH,uGr,.8)*.55;gl_FragColor=vec4(c,1.);}`}));this.envS.add(this.envM);this.pm=new T.PMREMGenerator(R.r);
@@ -165,7 +166,7 @@ export class World{
     for(;;){if(!this.job){let k=k0-BACK;while(k<=k0+AHEAD&&this.chunks.has(k))k++;if(k>k0+AHEAD)break;const m=this.pool.pop()||this.grid(false);m.material=this.gm;m.visible=false;this.job={k,m,s:0}}
       const J=this.job,now=all||J.k-k0<4,t=performance.now();do this.step(J);while(this.job&&(now||performance.now()-t<.8));if(!now)break}
     if(this.items.length&&this.items[0].z<(k0-BACK)*CL)this.items=this.items.filter(i=>i.z>=(k0-BACK)*CL);
-    if(Math.abs(z-this.lastI)>9||all){this.lastI=z;this.instances(z)}
+    if(Math.abs(z-this.lastI)>9||all||(this.eye&&this.eye.y>(this.lastY??0)+1)){this.lastI=z;this.instances(z)}
   }
   /* real blades beside the road, denser near it */
   grass(c,k){const N=[200,460,1100][this.R.q]*({kar:.4,col:.14}[this.kind]||1),m=c.g=this.gpool.pop()||(()=>{const g=new T.InstancedMesh(this.geo.ot,this.blade,1100);g.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3300),3);g.receiveShadow=true;g.frustumCulled=true;this.root.add(g);return g})();const r=rnd(k*77+this.seed*13+5),M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),U=new T.Vector3(0,1,0),H=this.half+(this.kind==='otoban'?4:.6),dry=['toprak','otoban','col'].includes(this.kind);let n=0;
@@ -215,15 +216,20 @@ export class World{
       if(k>4&&k%9===4&&!su)ramp();else bend();
     }
   }
+  /* is a thing covered by a hill (or by the tunnel around the camera), seen from here and from a little further on? */
+  hid(i,E){const x=i.x,zz=i.z;if(zz-E.z<this.sr+26||i.t==='_')return false;let h=this.tops[i.t];if(h===undefined){const g=this.geo[i.t];if(!g)return false;g.boundingBox||g.computeBoundingBox();h=this.tops[i.t]=Math.max(g.boundingBox.max.y,0)}h=h*i.s+i.y;
+    if(E.t!==null){const zp=E.t+TL,z1=E.z+20;if(zp-z1<4||zz<zp)return false;const w=this.half+2.5,k=(zz-z1)/(zp-z1),a=this.cx(z1),b=this.cx(zp);return Math.abs(x-(a+(b-a)*k))>w*k+w*(k-1)+6}
+    for(let e=0;e<2;e++){const z0=E.z+e*20,x0=e?this.cx(z0)+E.l:E.x,y0=Math.max(E.y,e?this.base(z0)+3.6:-99)+.9;let c=false;for(const f of OC){const px=x0+(x-x0)*f,pz=z0+(zz-z0)*f;if(this.h(px,pz)>y0+(h+.5-y0)*f+.4){c=true;break}}if(!c)return false}return true}
   instances(z){
+    {const c=this.eye||{x:this.cx(z),y:this.base(z)+3.5,z:z-6},E={x:c.x,y:c.y,z:c.z,l:c.x-this.cx(c.z),t:FX.occ?this.inTun(c.z,-8):null};this.oc^=1;this.lastY=c.y;let n=0;for(const i of this.items){if(i.o===undefined||(n++&1)===this.oc)i.o=FX.occ?this.hid(i,E):false}}
     const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3();for(const k in this.inst)this.inst[k].count=0;
-    const Rq=this.R.q,far=[0,20,32][Rq],most=[0,5,14][Rq],zs=z+this.sr*.65,rs=this.sr+12;/* near ones first */for(let pass=0;pass<2;pass++){for(const i of this.items){if(i.gone||(Math.abs(i.z-zs)<rs&&Math.abs(i.l)<rs?0:1)!==pass)continue;let t=i.t;if(!this.inst[t]||(this.inst[t+'~']&&(!Rq||Math.abs(i.z-z-14)>far||Math.abs(i.l)>(t[0]==='w'?58:30)||this.inst[t].count>=Math.min(t[0]==='t'?most:99,this.inst[t].instanceMatrix.count))))t+='~';const im=this.inst[t]||this.inst[i.t];if(!im||im.count>=im.instanceMatrix.count)continue;e.set(i.tip?i.tip:0,i.ry,0);q.setFromEuler(e);p.set(i.x,i.y,i.z);s.setScalar(i.s);im.setMatrixAt(im.count++,m.compose(p,q,s))}if(!pass)for(const k in this.inst)this.inst[k].near=this.inst[k].count}
+    const Rq=this.R.q,far=[0,20,32][Rq],most=[0,5,14][Rq],zs=z+this.sr*.65,rs=this.sr+12;/* near ones first */for(let pass=0;pass<2;pass++){for(const i of this.items){if(i.gone||i.o||(Math.abs(i.z-zs)<rs&&Math.abs(i.l)<rs?0:1)!==pass)continue;let t=i.t;if(!this.inst[t]||(this.inst[t+'~']&&(!Rq||Math.abs(i.z-z-14)>far||Math.abs(i.l)>(t[0]==='w'?58:30)||this.inst[t].count>=Math.min(t[0]==='t'?most:99,this.inst[t].instanceMatrix.count))))t+='~';const im=this.inst[t]||this.inst[i.t];if(!im||im.count>=im.instanceMatrix.count)continue;e.set(i.tip?i.tip:0,i.ry,0);q.setFromEuler(e);p.set(i.x,i.y,i.z);s.setScalar(i.s);im.setMatrixAt(im.count++,m.compose(p,q,s))}if(!pass)for(const k in this.inst)this.inst[k].near=this.inst[k].count}
     for(const k in this.inst){const im=this.inst[k],a=im.instanceMatrix;if(im.count){a.clearUpdateRanges();a.addUpdateRange(0,im.count*16);a.needsUpdate=true}im.visible=im.count>0}
   }
   update(dt,cam,focus){
     {let k=Math.floor(focus.z/CL),a=k,b=k;while(this.chunks.has(a-1))a--;while(this.chunks.has(b+1))b++;this.clip.u.uSpan.value.set(a*CL,(b+1)*CL);this.clip.move(cam.position.x,cam.position.z)}
     if(this.side||this.water!==null){this.sea.update(G.uTime.value,this.R.q<2?.055:.03);this.seaM.position.set(Math.round(cam.position.x/3)*3,SEAY,Math.round(cam.position.z/3)*3)}
-    this.sky.position.copy(cam.position);const S=this.sun,t=focus;const sx=this.sr*2/this.sun.shadow.mapSize.x,px=Math.round((t.x)/sx)*sx,pz=Math.round((t.z+this.sr*.65)/sx)*sx;S.target.position.set(px,t.y,pz);S.position.copy(S.target.position).addScaledVector(G.uSun.value.y<.2?new T.Vector3(G.uSun.value.x,.2,G.uSun.value.z).normalize():G.uSun.value,110);
+    this.eye=cam.position;this.sky.position.copy(cam.position);const S=this.sun,t=focus;const sx=this.sr*2/this.sun.shadow.mapSize.x,px=Math.round((t.x)/sx)*sx,pz=Math.round((t.z+this.sr*.65)/sx)*sx;S.target.position.set(px,t.y,pz);S.position.copy(S.target.position).addScaledVector(G.uSun.value.y<.2?new T.Vector3(G.uSun.value.x,.2,G.uSun.value.z).normalize():G.uSun.value,110);
     if(this.S.bolt){this.nextBolt-=dt;if(this.nextBolt<0){this.nextBolt=6+Math.random()*12;this.bolt=1;this.boltCb?.()}this.bolt=Math.max(0,this.bolt-dt*2.4);const b=this.bolt*(.5+.5*Math.sin(this.bolt*40));this.su.uBolt.value=b*1.6*this.S.bolt;this.hemi.intensity=this.hemi0+b*3.2*this.S.bolt}else this.su.uBolt.value=0;
   }
   /* ---- materials ---- */
