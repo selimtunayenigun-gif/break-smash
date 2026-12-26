@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Drift Mania 0</title>
+<meta name="description" content="Telefonunu direksiyon gibi çevirerek sürdüğün minyatür İstanbul yarış oyunu.">
+<meta property="og:title" content="Drift Mania 0">
+<meta property="og:description" content="Telefonunu direksiyon gibi çevirerek sürdüğün minyatür İstanbul yarış oyunu.">
+<meta name="apple-mobile-web-app-title" content="Drift Mania 0">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14181c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="v/261226112224/css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div id="ui"></div>
+  <div id="boot"><div class="logo"><b>Drift</b><b>Mania</b><i>0</i></div><div class="load"><span></span></div><p id="bootmsg">Şehir masaya kuruluyor…</p></div>
+</div>
+<script>
+/* always the newest version: ask once at the start and whenever the player comes back to the menu page */
+window.DM0SITE='261226112224';(()=>{let neu=null;const at=()=>window.__app&&window.__app.at,go=()=>{const k='dm0.yeni';if(!neu||['drive','pause','load'].includes(at())||sessionStorage.getItem(k)===neu)return;sessionStorage.setItem(k,neu);location.replace(location.pathname+'?'+neu)},ask=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(q=>{if(q.v&&q.v!==DM0SITE){neu=window.DM0NEW=q.v;go()}}).catch(()=>{});ask();setInterval(go,1000);setInterval(()=>{if(!document.hidden)ask()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ask()})})();
+</script>
+<script type="module" src="v/261226112224/js/main.js"></script>
+</body>
+</html>
