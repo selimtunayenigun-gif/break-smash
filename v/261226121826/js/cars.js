@@ -1,20 +1,22 @@
-// The ten cars: figures, parts, paint, assembling
+// The fifteen cars: figures, parts, paint, assembling
 import {T,NOISE,U,loadModel,partGeometry,joinParts,worldMaterial,litByCity,HID} from './gfx.js';
 /* v top speed m/s, a pull, g grip, d how easily it drifts, m mass, h strength; from = how it is opened */
 export const CARS={
   sivri:{n:'Sivri R',k:'Sıcak hatchback',txt:'Devri sever, virajı daha çok sever. İlk araban ve kolay kolay satamayacaksın.',v:41,a:11.6,g:1.00,d:.60,m:.95,h:1.0,price:0,paint:'#d2d0c7',from:'Baştan senin'},
+  halk:{n:'Halk 1.4',k:'Eski sedan',txt:'Dededen kalma, motoru yeni. Arkadan itiyor, yan gitmeye bayılıyor.',v:40.5,a:11.9,g:.95,d:.88,m:.95,h:1.0,price:5000,paint:'#d9a441',from:'Galeride'},
   pico:{n:'Pico GT',k:'Küçük hatchback',txt:'Kısa, hafif, turbolu. Dar sokakta herkesi üzer.',v:41,a:12.2,g:.99,d:.45,m:.82,h:.85,price:9000,paint:'#a8432a',from:'1. yarıştan sonra galeride',ch:1},
+  turna:{n:'Turna SW',k:'Hızlı steyşın',txt:'Aile arabası sanıyorlar. Dört teker çeker, viraja oturur.',v:43,a:12.7,g:1.03,d:.50,m:1.10,h:1.10,price:14000,paint:'#6e7550',from:'1. yarıştan sonra galeride',ch:1},
   roda:{n:'Roda S',k:'Üstü açık',txt:'Arkadan itiş, dokuz bin devir, tavan yok. Boğazı duyarak geçersin.',v:44,a:13.0,g:1.02,d:.75,m:.85,h:.85,price:18000,paint:'#7d1f1a',from:'2. yarıştan sonra galeride',ch:2,rf:['Açık','Sert tavan']},
+  dolmus:{n:'Dolmuş GT',k:'Modifiye minibüs',txt:'On dört koltuk söküldü, yerine motor kondu. Yolda herkes yer açıyor.',v:44,a:13.4,g:.97,d:.65,m:1.30,h:1.35,price:24000,paint:'#e8b31c',from:'2. yarıştan sonra galeride',ch:2},
   kaze:{n:'Kaze RS',k:'90’lar kupesi',txt:'Kenji’nin dağ yolu silahı. Turbosu geç gelir, geldi mi gider.',v:46,a:13.8,g:.98,d:.90,m:1.0,h:.95,price:30000,paint:'#2b4a7d',from:'3. yarıştan sonra galeride',ch:3},
+  dag:{n:'Dağlı',k:'Yarış cipi',txt:'Kaldırım, çim, kum fark etmez. Kestirmeden gider.',v:45,a:13.8,g:.94,d:.45,m:1.45,h:1.6,price:34000,paint:'#b5602a',from:'3. yarıştan sonra galeride',ch:3},
   boga:{n:'Boğa 70',k:'Kaslı klasik',txt:'Diego’nun gözbebeği. Gaza basınca arkası önünü geçmek ister.',v:47,a:14.6,g:.90,d:.95,m:1.25,h:1.2,price:38000,paint:'#1f4a40',from:'4. yarıştan sonra galeride',ch:4},
+  kasa:{n:'Kasa V8',k:'Alçak kamyonet',txt:'Arkası boş, önü dolu. Gazı kökle, kasa kendi yolunu bulur.',v:48,a:15.4,g:.93,d:.92,m:1.35,h:1.35,price:45000,paint:'#2b4a7d',from:'4. yarıştan sonra galeride',ch:4},
   volt:{n:'Volt E',k:'Elektrikli',txt:'Sessizce yaklaşır. İlk kalkışta kimse yetişemez.',v:48,a:17.5,g:.98,d:.50,m:1.35,h:1.1,price:52000,paint:'#c9ccca',from:'5. yarıştan sonra galeride',ch:5},
   lodos:{n:'Lodos GT',k:'Gran turismo',txt:'Uzun kaput, on iki silindir, uzun nefes.',v:52,a:15.2,g:1.03,d:.70,m:1.15,h:1.05,price:68000,paint:'#23483f',from:'6. yarıştan sonra galeride',ch:6},
   akrep:{n:'Akrep R',k:'Pist arabası',txt:'Elif’in elleriyle hafiflettiği iğne. Virajı kâğıt gibi keser.',v:50,a:17.8,g:1.18,d:.60,m:.72,h:.75,price:84000,paint:'#b5602a',from:'7. yarıştan sonra galeride',ch:7},
   falkon:{n:'Falkon V12',k:'Süper spor',txt:'Pete’in duvarındaki poster. Artık seninki olabilir.',v:57,a:18.6,g:1.12,d:.75,m:1.05,h:.95,price:120000,paint:'#c99a2e',from:'8. yarıştan sonra galeride',ch:8},
-  nebula:{n:'Nebula Zero',k:'Hiper spor',txt:'Finali kazanana anahtarını Jane verir.',v:64,a:21.5,g:1.24,d:.70,m:1.0,h:1.1,price:210000,paint:'#5d1426',from:'Finali kazan',ch:9},
-  /* only in the traffic */
-  halk:{n:'Halk 1.4',v:34,a:8.6,g:.80,d:.55,m:1.0,h:1.0,price:0,paint:'#d9c49a',npc:1},
-  dag:{n:'Dağlı',v:38,a:10.8,g:.86,d:.40,m:1.5,h:1.7,price:0,paint:'#6f7a45',npc:1}};
+  nebula:{n:'Nebula Zero',k:'Hiper spor',txt:'Finali kazanana anahtarını Jane verir.',v:64,a:21.5,g:1.24,d:.70,m:1.0,h:1.1,price:210000,paint:'#5d1426',from:'Finali kazan',ch:9}};
 export const ORDER=Object.keys(CARS).filter(k=>!CARS[k].npc);
 /* the garage starts with a car that already looks the part */
 export const FIRST=()=>({...DEF(),sp:1,rim:1,p2:'#a8261c',eng:0});
@@ -35,7 +37,7 @@ export function carMaterial(glass=false){
      .replace('#include <begin_vertex>','#include <begin_vertex>\nfloat mm=floor(aMat/256.+.001);int mi=int(mm);vCol=uCP[mi];vPr=vec2(uCM[mi],(aMat-mm*256.)/255.);vId=mm;vO=position/8000.;vOn=normal;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec4 vCol;varying vec2 vPr;varying vec3 vO;varying vec3 vOn;flat varying float vId;uniform vec3 uPaint,uP2,uRim,uCal;uniform vec4 uFin,uNeon;uniform float uLiv,uTail,uHead,uHurt,uNight,uTime,uShield,uSoot;${NOISE}`)
-     .replace('#include <color_fragment>',`int id=int(vId+.5);bool isP=id==0;vec3 bc=vCol.rgb;float ro=vCol.a,me=vPr.x,cc=isP?1.:0.;
+     .replace('#include <color_fragment>',`int id=int(vId+.5);bool isP=id==0;vec4 qC=clamp(vCol,0.,1.);vec2 qP=clamp(vPr,0.,1.);vec3 bc=qC.rgb;float ro=qC.a,me=qP.x,cc=isP?1.:0.;
  if(isP){vec3 p=uPaint;float k=0.;vec2 e=vec2(fwidth(vO.x)+.001,fwidth(vO.z)+.001);
   if(uLiv>.5&&uLiv<1.5)k=smoothstep(.09-e.x,.09+e.x,abs(vO.x))*(1.-smoothstep(.27-e.x,.27+e.x,abs(vO.x)))*step(.3,vO.y);
   else if(uLiv>1.5&&uLiv<2.5){float ey=fwidth(vO.y)+.001,h=.52+vO.z*.03;k=smoothstep(h-.055-ey,h-.055,vO.y)*(1.-smoothstep(h+.055,h+.055+ey,vO.y))*step(.45,abs(vO.x))+smoothstep(h+.085-ey,h+.085,vO.y)*(1.-smoothstep(h+.105,h+.105+ey,vO.y))*step(.45,abs(vO.x));}
@@ -48,12 +50,12 @@ varying vec4 vCol;varying vec2 vPr;varying vec3 vO;varying vec3 vOn;flat varying
   if(uFin.y>.3&&uFin.y<.95)p*=.92+.22*h31(floor(vO*420.));bc=p;}
  else if(id==11)bc=uRim;else if(id==13)bc=uCal;else if(id==16)bc=uP2;
  float dirt=uSoot*smoothstep(.75,.2,vO.y)*vn(vO*7.);bc=mix(bc,vec3(.10,.085,.07),dirt*.6);if(uHurt>.01&&isP){float sc=smoothstep(.60,.66,vn(vO*vec3(16.,150.,3.5)))*smoothstep(.35,.62,vn(vO*3.1+4.))*smoothstep(1.05,.35,vO.y);bc=mix(bc,bc*.35+.03,sc*uHurt*.85);}
- diffuseColor.rgb=bc*mix(.45,1.,vPr.y);`)
+ diffuseColor.rgb=bc*mix(.45,1.,qP.y);`)
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(ro+dirt*.4,.03,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=me;')
      .replace('#include <emissivemap_fragment>',`if(id==15)totalEmissiveRadiance+=vec3(1.,.95,.84)*uHead*(1.2+2.6*uNight);if(id==5){float q=fract(vO.y/.040),w=fwidth(vO.y)/.040,ln=mix(smoothstep(.5+w,.5-w,abs(q-.5)*1.9),.55,smoothstep(.25,.7,w));totalEmissiveRadiance+=vec3(1.,.045,.02)*(uTail*(1.+uNight)*(.12+1.35*ln)+max(0.,uTail-1.)*.5);}if(id==6)totalEmissiveRadiance+=vec3(1.,.4,.03)*.12;
  if(uShield>0.){vec3 vv=normalize(vViewPosition);float f=pow(1.-abs(dot(normalize(vNormal),vv)),2.);totalEmissiveRadiance+=uNeon.rgb*uShield*(f*2.5+.12);}`)
      .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=max(cc,id==2?1.:0.);\n#endif')
-     .replace('#include <aomap_fragment>','float amb=vPr.y;reflectedLight.indirectDiffuse*=amb;reflectedLight.indirectSpecular*=mix(.25,1.,amb)*amb;reflectedLight.directDiffuse*=mix(.6,1.,amb);\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect*=smoothstep(.15,.8,amb);\n#endif');
+     .replace('#include <aomap_fragment>','float amb=qP.y;reflectedLight.indirectDiffuse*=amb;reflectedLight.indirectSpecular*=mix(.25,1.,amb)*amb;reflectedLight.directDiffuse*=mix(.6,1.,amb);\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect*=smoothstep(.15,.8,amb);\n#endif');
   };
   m.customProgramCacheKey=()=>glass?'carglass':'car';return litByCity(m,'car');
 }

@@ -11,7 +11,11 @@ export const BASE={dr:'r',wf:.52,h:.19,n:6,v1:14,red:7500,tq:'na',hz:2.1,dm:.42,
 export const RIDE={
   sivri:{dr:'f',wf:.62,h:.20,v1:13.5,red:8400,tq:'vt',hz:2.2,ro:.062,pi:.044,bal:1.09,sh:.13},
   pico:{dr:'f',wf:.63,h:.21,n:5,v1:12.5,red:7000,tq:'tb',hz:2.3,ro:.066,pi:.050,bal:1.07},
-  dag:{dr:'a',wf:.54,h:.27,n:5,v1:12,red:6200,tq:'tb',hz:1.6,dm:.36,ro:.095,pi:.062,bal:1.06,ap:.15},
+  halk:{dr:'r',wf:.54,h:.20,n:5,v1:13,red:7400,tq:'na',hz:1.9,dm:.38,ro:.076,pi:.052,bal:1.0,ap:.146},
+  turna:{dr:'a',wf:.56,h:.19,n:6,v1:13.5,red:7200,tq:'tb',hz:2.1,ro:.056,pi:.042,bal:1.07},
+  dolmus:{dr:'r',wf:.55,h:.25,n:6,v1:13,red:6800,tq:'tb',hz:1.9,dm:.44,ro:.082,pi:.056,bal:1.06,ap:.142},
+  kasa:{dr:'r',wf:.58,h:.21,n:5,v1:15.5,red:6500,tq:'v8',hz:1.8,dm:.36,ro:.074,pi:.054,bal:.99,ap:.150,sh:.16},
+  dag:{dr:'a',wf:.54,h:.25,n:5,v1:13,red:6200,tq:'tb',hz:1.6,dm:.36,ro:.095,pi:.062,bal:1.06,ap:.15},
   boga:{dr:'r',wf:.56,h:.21,n:5,v1:16,red:6600,tq:'v8',hz:1.75,dm:.34,ro:.078,pi:.056,bal:1.0,ap:.150,sh:.18},
   kaze:{dr:'r',wf:.53,h:.18,v1:14.5,red:8000,tq:'tb',hz:2.3,ro:.052,bal:1.02,ap:.140},
   roda:{dr:'r',wf:.50,h:.17,v1:14,red:9000,tq:'vt',hz:2.1,ro:.060,bal:1.03,sh:.12},
@@ -29,7 +33,7 @@ const nz=(x,z)=>Math.sin(x*3.1+Math.sin(z*1.7)*1.3)*.5+Math.sin(z*4.3+x*1.1)*.3+
 const RO=[.010,.020,.060,.045,.022];
 export function ride(c,dt,wet=1){
   const S=c.S,T=c.T||fit(c).T,sub=2,h=dt/sub,slowK=c.slowT>0?.72:1,small=c.shrinkT>0,big=c.growT>0,off=c.kind===2||c.kind===3;
-  const mu=(c.id==='dag'&&off?.86:MU[c.kind]??1)*wet,g0=G0*S.g*(small?1.06:1),aid=c.aid;
+  const mu=(off?c.id==='dag'?.90:c.id==='kasa'?.72:MU[c.kind]:MU[c.kind]??1)*wet,g0=G0*S.g*(small?1.06:1),aid=c.aid;
   c.thr+=clamp(c.gas-c.thr,-dt*9,dt*6);c.brk+=clamp(c.brake-c.brk,-dt*14,dt*10);
   const nit=c.nOn&&c.nitro>0&&c.hold<=0;if(nit)c.nitro=Math.max(0,c.nitro-dt*S.burn);c.nit=nit;if(c.boost>0)c.boost-=dt;const push=nit||c.boost>0;
   let sn=Math.sin(c.yaw),cs=Math.cos(c.yaw),vf=c.vx*sn+c.vz*cs,vs=-c.vx*cs+c.vz*sn;const V0=Math.hypot(vf,vs);

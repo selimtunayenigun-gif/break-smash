@@ -1,5 +1,5 @@
 // Drift Mania 0: starts everything, owns the screens and the clock
-import {T,Lens,U,loadModel,progress} from './gfx.js';
+import {T,Lens,U,CL,loadModel,progress} from './gfx.js';
 import {openCity} from './world.js';
 import {CARS,ORDER,RIMS,SLOTS,PAINTS,FINISH,LIVERY,DEF} from './cars.js';
 import {S,save,wipe,money,mine,open,buyCar,giveCar,buyPart,buyPerf,partPrice,perfPrice,PERF,canSave,earn,account,onAccount,nextCar} from './save.js';
@@ -7,7 +7,7 @@ import {gyro,opt,saveOpt,drive,readDrive,FULL} from './input.js';
 import {ui,el,show,IC,toast,ask} from './ui.js';
 import {Garage} from './garage.js';
 import {Hud} from './hud.js';
-import {Race,Roam,Chal,unit,fmt} from './modes.js';
+import {Race,Roam,Tour,Chal,unit,fmt} from './modes.js';
 import {LADDER,ROUTES,CHAL} from './league.js';
 import {Road} from './road.js';
 import {route} from './route.js';
@@ -25,6 +25,7 @@ function res(){if(!R)return;const cap=S.q==='yuksek'?2:S.q==='hafif'?1:1.75,d=Ma
 export const app={game:null,mode:null,hud:null,at:'boot',paused:false,env:null,_w:null,
   async world(id,mood){const city=(await import(`./city/${id}.js`)).default,m=city.moods[mood||'aksam'],c={...city,...m,light:{...city.light,...m.light},look:{...city.look,...m.look},paint:{...city.paint,...m.paint}},w=(U.night.value=c.night||0,U.wet.value=c.wet||0,await openCity(c,R));this.mood={sat:c.grade.sat,exp:c.grade.exp,warm:c.grade.warm,lit:c.lit||0};U.night.value=c.night||0;U.lit.value=c.lit||0;U.wet.value=c.wet||0;lens.sun=w.sun;return w},
   offer(j){ui.querySelector('.act')?.remove();if(!j)return;const n=el('<button class="btn act"></button>');n.textContent=j.n;n.onclick=()=>{A.sfx('click');j.go()};ui.append(n)},
+  tour(m){tourEnd(m)},
   results(m){m.o.tip?chalEnd(m):results(m)}
 };
 window.__app=app;window.__S=S;
@@ -35,7 +36,7 @@ let busy=false;
 /* open a drive: kind race | roam */
 export async function go(kind,o){
   if(busy)return;busy=true;try{leave();app.at='load';load(o.n||'İstanbul');await frame();await wait(30);
-    const M=new({race:Race,chal:Chal,roam:Roam}[kind])(app,o);await M.init();app.mode=M;const g=app.game;g.cam.aspect=W/H;app.o={kind,o};
+    const M=new({race:Race,chal:Chal,roam:Roam,tour:Tour}[kind])(app,o);await M.init();app.mode=M;const g=app.game;g.cam.aspect=W/H;app.o={kind,o};
     // draw once behind the curtain so that all shaders are ready
     g.update(.016,drive);lens.render(g.scene,g.cam);await frame();
     A.scene('drive',o.mood);
@@ -50,7 +51,7 @@ export function menu(){
   leave();app.at='garage';garage.view='menu';garage.show(S.car,mine().cfg);still();A.scene('menu');
   show(clk(el(`<div class="fill menu pad"><div class="logo"><b>Drift</b><b>Mania</b><i>0</i></div><nav><button class="main oy">Oyna</button><button class="gr">Garaj</button><button class="ay">Ayarlar</button></nav></div>`,{'.oy':()=>play(),'.gr':()=>shop('car'),'.ay':()=>settings()})));ui.append(el(top()));
 }
-const still=()=>{const g=lens.g;g.exp.value=1;g.sat.value=1.05;g.bloom.value=.5;g.vig.value=.34;g.warm.value.set(1.02,1,.97);U.night.value=0;U.lit.value=0;U.wet.value=0;lens.sun=null};
+const still=()=>{const g=lens.g;g.exp.value=1;g.sat.value=1.05;g.bloom.value=.5;g.vig.value=.34;g.warm.value.set(1.02,1,.97);U.night.value=0;U.lit.value=0;U.wet.value=0;CL.clFo.value=0;CL.clC.value=0;lens.sun=null};
 /* the one page with everything to drive: the ladder, then free driving */
 let plan=null;const drawn={};
 async function sketch(r){if(drawn[r])return drawn[r];plan??=import('./city/istanbul.js').then(m=>{const byId={};for(const d of m.default.roads)byId[d.id]=new Road(d);return {byId}});const R=route(await plan,ROUTES[r]),n=R.count;let a=1e9,b=1e9,c=-1e9,d=-1e9,p='';for(let i=0;i<n;i+=4){a=Math.min(a,R.x[i]);c=Math.max(c,R.x[i]);b=Math.min(b,R.z[i]);d=Math.max(d,R.z[i]);p+=(i?'L':'M')+R.x[i].toFixed(0)+' '+R.z[i].toFixed(0)}return drawn[r]={d:p+'Z',box:`${a-12} ${b-12} ${c-a+24} ${d-b+24}`,len:R.len}}
@@ -87,6 +88,12 @@ function results(m){
   const n=el(`<div class="sheet pad" style="background:linear-gradient(90deg,rgba(16,18,22,.92) 46%,rgba(16,18,22,.25))"><div class="res"><h2>${m.pos}<small>${m.win?LADDER[o.id].n+' geçildi':`İlk ${o.need} gerekiyordu`}</small></h2><div class="ls">${m.table().slice(0,6).map((r,i)=>`<div class="li ${r.me?'me':''}"><b>${i+1}</b><span></span><span>${r.t}</span></div>`).join('')}</div><div class="pay"><span>En iyi tur <b>${fmt(m.bl)}</b></span><span>Akış <b>%${Math.round(m.flow.best*100)}</b></span><span>Kazanç <b>${money(sum)} ₺</b></span></div>${goalCar()}<div class="bt"><button class="btn ${m.win?'nx':'ag'}">${m.win?(o.id<LADDER.length-1?'Sıradaki':'Bitti'):'Tekrar'}</button><button class="btn k ${m.win?'ag':'nx'}">${m.win?'Tekrar':'Yarışlar'}</button><button class="btn k gr">Garaj</button></div></div></div>`,
    {'.ag':again,'.car':()=>shop('car',nextCar()),'.gr':()=>shop('perf'),'.nx':()=>{leave();app.at='garage';play()}});m.table().slice(0,6).forEach((r,i)=>n.querySelectorAll('.li span:nth-child(2)')[i].textContent=r.n);show(clk(n));
 }
+/* the end of the first drive: which way of steering feels better */
+export const tour=()=>go('tour',{city:'istanbul',mood:'aksam',n:'İstanbul'});
+function tourEnd(m){
+  if(app.mode!==m)return;app.at='end';A.engine(null);S.tur=1;save(true);const g=gyro.live,go2=()=>{leave();app.at='garage';play()},set=k=>{opt.mode=k;saveOpt();go2()};
+  show(clk(el(`<div class="sheet pad" style="justify-content:center;background:linear-gradient(90deg,rgba(16,18,22,.92) 46%,rgba(16,18,22,.25))"><div class="tend"><h2>${g?'Nasıl sürmek istersin?':'Yollar senin'}</h2><p>${g?'Ayarlardan istediğin zaman değiştirirsin.':'İlk yarış seni bekliyor.'}</p><div class="row">${g?'<button class="btn jy">Jiroskop</button><button class="btn k dy">Düğmeler</button>':'<button class="btn dv2">Yarışlar</button>'}</div></div></div>`,{'.jy':()=>set('gyro'),'.dy':()=>set('keys'),'.dv2':go2})));
+}
 /* straight back to the grid */
 function again(){const m=app.mode;if(!m?.grid){return}clearTimeout(m.tm);m.grid();A.setDuck(1);A.flow(0,true);app.game.paused=false;gyro.level();app.hud=new Hud(app.game,{pause});m.begin();app.at='drive';lens.g.fade.value=.8}
 /* ---------- garage ---------- */
@@ -117,19 +124,19 @@ function settings(back=menu){
     <div class="ln"><span>Hassasiyet</span><b class="pc">%${opt.sens}</b><input type="range" data-r="sens" min="50" max="250" step="5" value="${opt.sens}" aria-label="Hassasiyet"></div><div class="ln"><span>Ufuk düz kalsın</span><input type="range" data-r="horizon" min="0" max="1" step=".05" value="${opt.horizon}" aria-label="Ufuk"></div><div class="ln"><span>Sallayınca şok dalgası</span>${seg('shake',opt.shake,[[true,'Açık'],[false,'Kapalı']])}</div><div class="ln"><span>Ters yön</span>${seg('inv',opt.inv,[[false,'Kapalı'],[true,'Açık']])}</div></div>
    <div class="card"><h3>Sürüş ve görüntü</h3><div class="ln"><span>Sürüş desteği</span>${seg('aid',opt.aid,[[1,'Tam'],[0.45,'Az'],[0,'Kapalı']])}</div><div class="ln"><span>Gaz</span>${seg('auto',opt.auto,[[false,'Düğme'],[true,'Otomatik']])}</div><div class="ln"><span>Düğme boyu</span><input type="range" data-r="k" min=".75" max="1.35" step=".05" value="${S.k}" aria-label="Düğme boyu"></div><div class="ln"><span>Kamera</span>${seg('look',S.look,[[0,'Arkadan'],[1,'Kaput'],[2,'Uzak']])}</div><div class="ln"><span>Minyatür bulanıklığı</span><input type="range" data-r="mini" min="0" max="1.2" step=".1" value="${S.mini}" aria-label="Bulanıklık"></div><div class="ln"><span>Grafik</span>${seg('q',S.q,[['oto','Otomatik'],['yuksek','Yüksek'],['hafif','Hafif']])}</div></div>
    <div class="card"><h3>Müzik ve ses</h3><div class="ln"><span>Müzik</span><input type="range" data-r="m" min="0" max="1" step=".05" value="${S.vol.m}" aria-label="Müzik"></div><div class="ln"><span>Efektler</span><input type="range" data-r="s" min="0" max="1" step=".05" value="${S.vol.s}" aria-label="Efektler"></div></div>
-   <div class="card"><h3>Kayıt</h3><p>${onAccount()?'Para, arabalar ve yarışlar hesabına kaydediliyor.':canSave()?'Oyun bu cihaza kendiliğinden kaydediliyor.':'Bu tarayıcı kayda izin vermiyor. Sekmeyi kapatırsan ilerleme gider.'}</p><button class="btn k wp" style="align-self:flex-start">Her şeyi sil</button></div></div></div></div>`,
-   {'.bk':()=>{cancelAnimationFrame(testT);back()},'.wp':async()=>{if(await ask('Baştan başla','Arabalar, para ve yarışlar silinecek.','Sil','Vazgeç')){wipe();menu()}},'[data-v]':async b=>{const k=b.parentNode.dataset.k,v={true:true,false:false}[b.dataset.v]??b.dataset.v;b.parentNode.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q===b));if(k==='q'){S.q=v;scale=1;save();res()}else if(k==='look'){S.look=+v;save()}else if(k==='aid'){opt.aid=+v;if(app.game?.me)app.game.me.aid=+v;saveOpt()}else{opt[k]=v;saveOpt();if(k==='mode'){n.querySelector('.gyc').classList.toggle('no',v!=='gyro');if(v==='gyro'&&!gyro.live){await askMotion();if(opt.mode!=='gyro')b.parentNode.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q.dataset.v===opt.mode));n.querySelector('.gyc').classList.toggle('no',opt.mode!=='gyro')}}}}});
+   <div class="card"><h3>Kayıt</h3><p>${onAccount()?'Para, arabalar ve yarışlar hesabına kaydediliyor.':canSave()?'Oyun bu cihaza kendiliğinden kaydediliyor.':'Bu tarayıcı kayda izin vermiyor. Sekmeyi kapatırsan ilerleme gider.'}</p><div class="row">${app.at==='pause'?'':'<button class="btn k tr">Tanıtım turu</button>'}<button class="btn k wp">Her şeyi sil</button></div></div></div></div></div>`,
+   {'.bk':()=>{cancelAnimationFrame(testT);back()},'.tr':()=>{cancelAnimationFrame(testT);tour()},'.wp':async()=>{if(await ask('Baştan başla','Arabalar, para ve yarışlar silinecek.','Sil','Vazgeç')){wipe();menu()}},'[data-v]':async b=>{const k=b.parentNode.dataset.k,v={true:true,false:false}[b.dataset.v]??b.dataset.v;b.parentNode.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q===b));if(k==='q'){S.q=v;scale=1;save();res()}else if(k==='look'){S.look=+v;save()}else if(k==='aid'){opt.aid=+v;if(app.game?.me)app.game.me.aid=+v;saveOpt()}else{opt[k]=v;saveOpt();if(k==='mode'){if(app.mode&&'m0' in app.mode)app.mode.m0=v;n.querySelector('.gyc').classList.toggle('no',v!=='gyro');if(v==='gyro'&&!gyro.live){await askMotion();if(opt.mode!=='gyro')b.parentNode.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q.dataset.v===opt.mode));n.querySelector('.gyc').classList.toggle('no',opt.mode!=='gyro')}}}}});
   n.querySelectorAll('[data-r]').forEach(q=>q.addEventListener('input',()=>{const v=+q.value,k=q.dataset.r;if(k==='sens'){opt.sens=v;n.querySelector('.pc').textContent='%'+v}else if(k==='horizon')opt.horizon=v;else if(k==='k')S.k=v;else if(k==='mini')opt.mini=S.mini=v;else{S.vol[k]=v;A.volume()}saveOpt();save()}));
   const cv=n.querySelector('.dial'),x=cv.getContext('2d'),gs=n.querySelector('.gs');const draw=()=>{testT=requestAnimationFrame(draw);x.clearRect(0,0,260,260);const a=gyro.live?(gyro.angle)*Math.PI/180:0;x.save();x.translate(130,130);x.strokeStyle='rgba(255,255,255,.13)';x.lineWidth=20;x.beginPath();x.arc(0,0,108,0,7);x.stroke();const r=FULL/opt.sens*100*Math.PI/180;x.strokeStyle='#e2552b';x.beginPath();x.arc(0,0,108,-Math.PI/2-r,-Math.PI/2+r);x.stroke();x.rotate(-a*-1);x.strokeStyle='#f3f0e9';x.lineWidth=13;x.beginPath();x.arc(0,0,74,0,7);x.moveTo(-74,0);x.lineTo(74,0);x.moveTo(0,0);x.lineTo(0,74);x.stroke();x.fillStyle='#f3f0e9';x.beginPath();x.arc(0,0,20,0,7);x.fill();x.beginPath();x.arc(0,-108,13,0,7);x.fill();x.restore();gs.textContent=gyro.live?gyro.gone?'Sensörden veri gelmiyor.':`Eğim ${(Math.round(gyro.angle*10)/10||0).toLocaleString('tr-TR',{minimumFractionDigits:1})}°   ${gyro._good?'Jiroskop':'Eğim sensörü'}${gyro.hz>5?`, saniyede ${Math.round(gyro.hz)} veri`:''}`:'Telefonun soruyu sorunca İzin Ver’e bas.'};draw();n.querySelector('.gyc').classList.toggle('no',opt.mode!=='gyro');
   if(app.at==='pause'){n.style.zIndex=5;ui.append(clk(n))}else show(clk(n));return n;
 }
 export function pause(){
   if(app.at!=='drive')return;app.at='pause';app.game.paused=true;A.setDuck(.45);A.engine(null);const o=app.o;
-  const race=o.kind!=='roam',n=el(`<div class="sheet pad pz2 pause"><nav><button class="dv">Devam</button>${race?'<button class="ts">Baştan başla</button>':'<button class="yl">Yola dön</button>'}<button class="ay">Ayarlar</button><button class="mn">Çık</button></nav></div>`,
-   {'.dv':resume,'.ts':()=>{ui.querySelector('.pz2')?.remove();again()},'.yl':()=>{app.game.respawn(app.game.me);resume()},'.ay':()=>{const p=ui.querySelector('.pz2');p.style.display='none';const s=settings(()=>{s.remove();p.style.display=''})},'.mn':()=>{A.setDuck(1);if(race){leave();app.at='garage';o.kind==='chal'?chals(o.o.k):play(o.o.id)}else menu()}});n.style.background='rgba(16,18,22,.74)';ui.append(clk(n));
+  const race=o.kind!=='roam',tr=o.kind==='tour',n=el(`<div class="sheet pad pz2 pause"><nav><button class="dv">Devam</button>${tr?'<button class="at">Turu atla</button>':race?'<button class="ts">Baştan başla</button>':'<button class="yl">Yola dön</button>'}<button class="ay">Ayarlar</button><button class="mn">Çık</button></nav></div>`,
+   {'.dv':resume,'.at':()=>{ui.querySelector('.pz2')?.remove();A.setDuck(1);app.game.paused=false;S.tur=1;save(true);menu()},'.ts':()=>{ui.querySelector('.pz2')?.remove();again()},'.yl':()=>{app.game.respawn(app.game.me);resume()},'.ay':()=>{const p=ui.querySelector('.pz2');p.style.display='none';const s=settings(()=>{s.remove();p.style.display=''})},'.mn':()=>{A.setDuck(1);if(race){leave();app.at='garage';tr?(S.tur=1,save(true),menu()):o.kind==='chal'?chals(o.o.k):play(o.o.id)}else menu()}});n.style.background='rgba(16,18,22,.74)';ui.append(clk(n));
 }
 /* new dials, same goal, pins and target */
-function newHud(){const g=app.game,h=app.hud;app.hud=new Hud(g,{pause});if(h){app.hud.pins=h.pins;if(h.tg)app.hud.target(h.tg);if(h._g)app.hud.goal(h._g)}if(app.mode.lit!==undefined&&!g.started)app.mode.begin()}
+function newHud(){const g=app.game,h=app.hud;app.hud=new Hud(g,{pause});app.mode.dress?.();if(h){app.hud.pins=h.pins;if(h.tg)app.hud.target(h.tg);if(h._g)app.hud.goal(h._g)}if(app.mode.lit!==undefined&&!g.started)app.mode.begin()}
 function resume(){if(app.at!=='pause')return;ui.querySelector('.pz2')?.remove();A.setDuck(1);app.game.paused=false;gyro.level();app.at='drive';newHud()}
 /* ---------- tilting permission ---------- */
 /* two questions stand in the way: the page around the game asks first (and then reloads), iOS asks second */
@@ -180,7 +187,7 @@ async function boot(){
   const bar=$('.load span');let k=0;const st=(v)=>bar.style.width=v+'%';st(12);await garage.init();st(40);await loadModel('wheels');st(60);await loadModel(S.car);st(80);await garage.show(S.car,mine().cfg);garage.update(.02);garage.pos.copy(garage.pos);for(let i=0;i<60;i++)garage.update(.03);R.shadowMap.needsUpdate=true;lens.render(garage.scene,garage.cam);st(100);
   const acc=account(()=>{if(app.at==='garage'&&ui.children.length)menu()});await Promise.race([Promise.all([permP,acc]),wait(3500)]);garage.show(S.car,mine().cfg);
   const b=$('#boot');$('#bootmsg').textContent='Cihazı yan tut, direksiyon gibi eğ.';b.classList.add('ready');const s=document.createElement('button');s.textContent='Başla';s.className='btn';b.append(s);last=performance.now();requestAnimationFrame(tick);app.at='garage';
-  s.onclick=async()=>{s.disabled=true;const q=opt.mode==='gyro'?askMotion():'keys';A.startAudio();await q;b.classList.add('out');setTimeout(()=>b.remove(),600);menu()};
+  s.onclick=async()=>{s.disabled=true;const q=opt.mode==='gyro'?askMotion():'keys';A.startAudio();await q;b.classList.add('out');setTimeout(()=>b.remove(),600);if(S.tur||window.__noTur)menu();else tour()};
   // the rest arrives while the player looks around
   gyro.onSide=()=>{if(gyro.turned)size()};
   gyro.onShake=()=>{const g=app.game;if(opt.mode!=='gyro'||app.at!=='drive'||!g)return;const i=g.slots.indexOf('sok');g.use(i>=0?i:0)};

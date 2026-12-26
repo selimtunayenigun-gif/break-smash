@@ -9,7 +9,7 @@ import {route,close} from './route.js';
 import {ROUTES} from './league.js';
 import {Flow,Ghost} from './flow.js';
 import {sfx} from './sound.js';
-import {opt} from './input.js';
+import {opt,gyro} from './input.js';
 export function dress(id,r,lv){const c=DEF(),p=a=>a[r()*a.length|0];c.paint=r()<.25?CARS[id].paint:p(PAINTS);c.liv=r()*6|0;c.p2=p(['#e9e5dc','#17181b','#c99a2e','#a8261c']);c.fin=r()*3|0;c.rim=r()*10|0;c.rc=p(['#b9bec4','#17181b','#b08d4a','#e9e5dc']);for(const [k,n] of [['fb',4],['rb',4],['hd',4],['sk',4],['sp',5],['ex',4]])if(r()<.3+lv*.12)c[k]=r()*n|0;c.eng=Math.min(5,lv);c.tyr=Math.min(5,lv);return c}
 export const fmt=t=>t?`${t/60|0}:${String(Math.floor(t%60)).padStart(2,'0')},${String(Math.floor(t*100%100)).padStart(2,'0')}`:'–';
 /* revs that make the start perfect, the gauge shows them while the lights are on */
@@ -98,6 +98,32 @@ export class Chal extends Race{
     if(lv>old)this.pay.push(['Yeni hedef',sum(old,lv)]);if(lv&&old)this.pay.push(['Tekrar',Math.round(sum(0,Math.min(old,lv))*.25/10)*10]);
     const b=S.cb[o.id];this.rec=this.val>0&&(!b||(LOW[o.tip]?this.val<b:this.val>b));if(this.rec)S.cb[o.id]=Math.round(this.val*100)/100;S.med[o.id]=Math.max(old,lv);earn(this.pay.reduce((a,p)=>a+p[1],0));save(true);this.tm=setTimeout(()=>this.app.results(this),1100);
   }
+}
+/* ---------------- the first drive: a short ride over the bridge that shows how the car is steered ----------------
+   on this shore with the gyroscope, on the other with the buttons; without a gyroscope all of it with the buttons */
+export class Tour extends Race{
+  async init(){
+    const g=await this.base(),R=route(g.land,ROUTES.tam),me=g.me,i0=R.near(-126,146);this.R=R;this.s0=i0*R.ds;g.mode='race';g.route=R;g.rubber=0;g.started=false;me.auto=opt.auto;me.place(g.land,R,this.s0,0);me.wp=0;me.prog=0;me.hold=99;me.nitro=70;g.me.S={...me.S,v:Math.min(me.S.v,44)};
+    const j=g.W.jumps.find(q=>q.road.id==='main'),near=(x,z)=>((R.near(x,z)-i0+R.count)%R.count)*R.ds;this.dj=near(42,-222);this.dl=near(158,-176);this.end_=near(214,84);
+    const p=R.at((this.s0+this.end_+16)%R.len);g.w.put('jane',p.x+p.rx*(p.hw+1.9),null,p.z+p.rz*(p.hw+1.9),Math.atan2(-p.rx-p.tx*.6,-p.rz-p.tz*.6),1,[1,1,1],[1,1,1]);
+    this.m0=opt.mode;this.tilt=opt.mode==='gyro'&&gyro.live;this.ghost=new Ghost(g.scene,'tur');g.rule=dt=>this.rule(dt);
+    /* the city from above, then down to the car */
+    g.fly={t:0,T:7.5,at:[[104,40,-196],[34,42,-160],[-30,36,-60],[-92,20,92]],to:[[-120,22,-196],[-150,24,-190],[-205,24,90],[-126,3,120]]};return this;
+  }
+  begin(){this.dress()}
+  dress(){const h=this.app.hud;h.n.classList.toggle('off',!!this.g.fly);if(!this.over)h.skip(()=>this.fin())}
+  say(s){if(this.said!==s){this.said=s;this.app.hud?.goal(s)}}
+  rule(dt){
+    const g=this.g,me=g.me,A=this.app;if(g.fly)return;
+    if(!g.started){g.started=true;me.hold=0;A.hud?.n.classList.remove('off');sfx('go')}
+    this.flow.update(dt,me);this.free(dt);if(this.over)return;this.time=(this.time||0)+dt;const d=me.prog,t=this.tilt&&!this.sw,far=d>this.dl+14&&!me.air;
+    if(far&&this.tilt&&!this.sw&&opt.mode==='gyro'){this.sw=true;opt.mode='keys';sfx('lap',.6)}
+    this.say(me.dead>0||(me.air&&d>this.dj-12)?'':d<26?matchMedia('(pointer:coarse)').matches?opt.auto?'Gaz kendiliğinden':'Sağ alttaki büyük düğme gaz':opt.auto?'Gaz kendiliğinden':'Yukarı ok gaz':d<170?t?'Telefonu direksiyon gibi eğ':'Oklarla dön':d<250?'Yanındaki küçük düğme fren':d<this.dj-330?'':d<this.dj+6?'Köprünün ortası açık\tAlevli düğmeye bas, uç':this.sw&&d<this.end_-60?'Şimdi oklarla dene':'');
+    if(d>=this.end_)this.fin();
+  }
+  fin(){if(this.over)return;this.over=true;const g=this.g;if(g.fly)g.fly=null;g.started=true;g.me.hold=0;this.say('');g.me.ai={skill:.7,pow:0,mul:.55,lane:0};g.done=1.1;sfx('win');this.back();this.tm=setTimeout(()=>this.app.tour(this),900)}
+  back(){if(this.sw&&opt.mode==='keys'&&this.m0==='gyro')opt.mode='gyro'}
+  dispose(){if(!this.over)this.back();super.dispose()}
 }
 /* ---------------- free driving: the city, traffic, and a job if you want one ---------------- */
 const JOB={taksi:{n:'Yolcuyu al',c:'#d9b44a'},kargo:{n:'Kargoyu al',c:'#b07a4a'}};

@@ -21,8 +21,8 @@ export default {
   grade:{exp:.92,sat:1.16,warm:[1.03,1,.95]},paint:{},
   /* the same city at four times of the day */
   moods:{
-    sabah:{light:{top:'#4d86ab',mid:'#d5dfe0',low:'#b7a68f',sun:[.70,.52,.40],sunCol:'#ffe6c6',sunPow:3.7,town:1,air:.55,sky:'#c4d8e6',bounce:'#c9b093',fog:'#d6dcd9',fogNear:200},grade:{exp:.94,sat:1.02,warm:[1.01,1,.98]}},
-    aksam:{light:{top:'#3b6c93',mid:'#e2cdb2',low:'#a98768',sun:[-.80,.34,.42],sunCol:'#ffbe80',sunPow:4.7,town:1,air:.95,sky:'#a9c0d6',bounce:'#c08a63',hemi:.98,fog:'#d9c4ab',fogNear:210,bokehCol:'#ffd9a0'},grade:{exp:.93,sat:1.05,warm:[1.05,1,.92]},lit:.18},
+    sabah:{light:{top:'#4d86ab',mid:'#d5dfe0',low:'#b7a68f',sun:[.70,.52,.40],sunCol:'#ffe6c6',sunPow:6.2,cloud:.42,town:1,air:.55,amb:.74,sky:'#c4d8e6',bounce:'#c9b093',fog:'#d6dcd9',fogNear:200},grade:{exp:1.13,sat:1.04,warm:[1.01,1,.98]}},
+    aksam:{light:{top:'#3b6c93',mid:'#e2cdb2',low:'#a98768',sun:[-.80,.34,.42],sunCol:'#ffbe80',sunPow:7.6,cloud:.28,town:1,air:.80,amb:.74,sky:'#a9c0d6',bounce:'#c08a63',hemi:.98,fog:'#d9c4ab',fogNear:210,bokehCol:'#ffd9a0'},grade:{exp:1.13,sat:1.07,warm:[1.05,1,.92]},lit:.18},
     yagmur:{light:{top:'#5a7486',mid:'#aebabe',low:'#7d7f7c',sun:[-.30,.72,.55],sunCol:'#dfe6ea',sunPow:1.9,town:1,air:.12,sky:'#b4c3cc',bounce:'#8f8f88',hemi:1.5,fog:'#a9b5b9',fogNear:120,fogFar:800},grade:{exp:.97,sat:.92,warm:[.98,1,1.03]},wet:.85,lit:.30},
     gece:{light:{top:'#0b1626',mid:'#22344c',low:'#3a3029',sun:[-.45,.62,.50],sunCol:'#9db6e0',sunPow:.95,town:1,night:1,air:.10,sky:'#41597c',bounce:'#4a3b30',hemi:.62,env:.42,fog:'#1b2a3d',fogNear:110,fogFar:720,bokeh:.35,bokehCol:'#ffc98a'},grade:{exp:1.18,sat:1.02,warm:[1.02,1,1.0]},night:.9,wet:.25,lit:.55}},
   tint:{wall:['#e9c9a0','#e08a5f','#f0dcb8','#c9695a','#8fb0a9','#e7b45f','#d9a7a0','#b7c4a0','#f3ead8','#7d9fb8'],fabric:['#c23b32','#2f6f8f','#e6a22c','#3b7d4c','#8c3b62']},

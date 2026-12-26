@@ -18,6 +18,8 @@ export class Hud{
     q('.pz').onclick=()=>on.pause();this.place=q('.place');this.pb=q('.place b');this.ps=q('.place span');this.goalN=q('.goal');this.sp=q('.spd .v');this.gr=q('.spd .gr');this.rv=q('.rev');this.wh=q('.whl i');this.ri=q('.rev i');this.rz=q('.rev u');this.rz.style.left=ZONE[0]*100+'%';this.rz.style.width=(ZONE[1]-ZONE[0])*100+'%';this.nit=q('.nit');this.pw=q('.pw');this.navN=q('.nav');this.map=q('.map');this.f=0;
     const rs=game.mode==='race'?[game.route]:game.land.roads;this.path=rs.map(r=>{const p=new Path2D();for(let i=0;i<r.count;i+=3)i?p.lineTo(r.x[i],r.z[i]):p.moveTo(r.x[i],r.z[i]);if(r.loop)p.closePath();return p});this.slots();
   }
+  /* a way out for those who know it already */
+  skip(f){const b=el('<button class="skip">Atla</button>');b.onclick=f;this.n.after(b);this.sk=b}
   slots(){const k=this.g.slots[0];this.pw.replaceChildren();if(!k)return;const b=el(`<button aria-label="${POW[k].n}">${IC[k]}</button>`);b.addEventListener('pointerdown',e=>{e.preventDefault();this.g.use(0)});this.pw.append(b)}
   setPlace(p,n,line){this.place.hidden=false;if(this._p!==p){this._p=p;this.pb.textContent=p}const l=`/ ${n}   ${line}`;if(this._l!==l){this._l=l;this.ps.textContent=l}}
   goal(s){if(this._g!==s){this._g=s;this.goalN.replaceChildren(...(s?s.split('\t'):[]).map((t,i)=>{const e=document.createElement(i?'em':'b');e.textContent=t;return e}))}}
