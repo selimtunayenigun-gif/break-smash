@@ -118,7 +118,7 @@ export class Tour extends Race{
     if(!g.started){g.started=true;me.hold=0;A.hud?.n.classList.remove('off');sfx('go')}
     this.flow.update(dt,me);this.free(dt);if(this.over)return;this.time=(this.time||0)+dt;const d=me.prog,t=this.tilt&&!this.sw,far=d>this.dl+14&&!me.air;
     if(far&&this.tilt&&!this.sw&&opt.mode==='gyro'){this.sw=true;opt.mode='keys';sfx('lap',.6)}
-    this.say(me.dead>0||(me.air&&d>this.dj-12)?'':d<26?matchMedia('(pointer:coarse)').matches?opt.auto?'Gaz kendiliğinden':'Sağ alttaki büyük düğme gaz':opt.auto?'Gaz kendiliğinden':'Yukarı ok gaz':d<170?t?'Telefonu direksiyon gibi eğ':'Oklarla dön':d<250?'Yanındaki küçük düğme fren':d<this.dj-330?'':d<this.dj+6?'Köprünün ortası açık\tAlevli düğmeye bas, uç':this.sw&&d<this.end_-60?'Şimdi oklarla dene':'');
+    this.say(me.dead>0||(me.air&&d>this.dj-12)?'':d<26?matchMedia('(pointer:coarse)').matches?opt.auto?'Gaz kendiliğinden':'Sağ alttaki büyük düğme gaz':opt.auto?'Gaz kendiliğinden':'Yukarı ok gaz':d<170?t?'Telefonu direksiyon gibi eğ':matchMedia('(pointer:coarse)').matches?'Soldaki noktayı kaydır, araba döner':'Oklarla dön ya da noktayı kaydır':d<250?'Yanındaki küçük düğme fren':d<this.dj-330?'':d<this.dj+6?'Köprünün ortası açık\tAlevli düğmeye bas, uç':this.sw&&d<this.end_-60?'Şimdi soldaki noktayı kaydır':'');
     if(d>=this.end_)this.fin();
   }
   fin(){if(this.over)return;this.over=true;const g=this.g;if(g.fly)g.fly=null;g.started=true;g.me.hold=0;this.say('');g.me.ai={skill:.7,pow:0,mul:.55,lane:0};g.done=1.1;sfx('win');this.back();this.tm=setTimeout(()=>this.app.tour(this),900)}

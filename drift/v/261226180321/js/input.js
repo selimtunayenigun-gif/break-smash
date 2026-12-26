@@ -1,9 +1,10 @@
 // Steering by tilting the device. The heart of the game.
 import {clamp} from './road.js';
 const D=Math.PI/180,LS='dm0.gyro';
-export const opt={mode:'gyro',sens:100,horizon:.55,auto:false,aid:1,inv:false,shake:true,v:3};
-/* v3: sensitivity in percent; the older range in degrees is taken over */
-try{const o=JSON.parse(localStorage.getItem(LS)||'{}');if(o.v!==3){if(o.v===2&&o.range&&o.range!==16)o.sens=clamp(Math.round(160/o.range)*10,50,200);delete o.range;delete o.dead;delete o.curve;o.v=3}Object.assign(opt,o)}catch{}
+export const opt={mode:'gyro',sens:100,horizon:.55,auto:false,aid:1,inv:false,shake:true,sl:100,v:4};
+/* v3: sensitivity in percent; the older range in degrees is taken over. v4: steering is the sliding dot, tilting is a choice in the settings */
+export let fresh=true;
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');fresh=!Object.keys(o).length;if(!(o.v>=3)){if(o.v===2&&o.range&&o.range!==16)o.sens=clamp(Math.round(160/o.range)*10,50,200);delete o.range;delete o.dead;delete o.curve;o.v=3}if(o.v===3&&!fresh)o.mode='keys';o.v=4;Object.assign(opt,o)}catch{}
 export const saveOpt=()=>{try{localStorage.setItem(LS,JSON.stringify(opt))}catch{}};
 export const FULL=10,KNEE=.5;   // degrees for full lock at 100 %, and how softly the very middle begins
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=v=>{const n=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/n,v[1]/n,v[2]/n]};
@@ -89,16 +90,18 @@ export const gyro={
   }
 };
 /* everything the driver does, whatever it came from */
-export const drive={steer:0,gas:0,brake:0,nitro:false,pitch:0,_k:{},touch:{l:0,r:0,gas:0,brake:0,nitro:0},fire:null};
+export const drive={steer:0,gas:0,brake:0,nitro:false,pitch:0,_k:{},touch:{sl:0,sx:0,gas:0,brake:0,nitro:0},dot:0,fire:null};
 const K=drive._k;
 addEventListener('keydown',e=>{if(e.target.matches?.('input,select,textarea'))return;K[e.code]=1;if(!e.repeat)drive.fire?.(e.code);if(/^(Arrow|Space)/.test(e.code))e.preventDefault()});addEventListener('keyup',e=>{K[e.code]=0});addEventListener('blur',()=>{for(const k in K)K[k]=0});
-let vs=0;
+let vs=0,ss=0;
+/* the dot on the line: fine near the middle, everything at the end */
+const bend=x=>clamp(x*(.58+.42*Math.abs(x))*opt.sl/100,-1,1);
 export function readDrive(dt,free=false){
   if(gyro.live)gyro.read(dt);
-  const t=drive.touch,left=K.ArrowLeft||K.KeyA||t.l,right=K.ArrowRight||K.KeyD||t.r;let g=null;
-  if(opt.mode==='gyro'&&gyro.live&&!gyro.gone&&!(left||right)&&Math.abs(vs)<.02)g=gyro.steer();
+  const t=drive.touch,left=K.ArrowLeft||K.KeyA,right=K.ArrowRight||K.KeyD;let g=null;ss+=((t.sl?t.sx:0)-ss)*(1-Math.exp(-dt/(t.sl?.016:.055)));if(!t.sl&&Math.abs(ss)<.004)ss=0;
+  if(opt.mode==='gyro'&&gyro.live&&!gyro.gone&&!(left||right||ss)&&Math.abs(vs)<.02)g=gyro.steer();
   const want=(right?1:0)-(left?1:0);vs+=clamp(want-vs,-dt*(want?4.4:7),dt*(want?4.4:7));
-  drive.steer=g!==null?g:vs;drive.pitch=gyro.live&&opt.mode==='gyro'?clamp(gyro.pitch/28,-1,1):((K.ArrowDown||K.KeyS)?1:0)-((K.ArrowUp||K.KeyW)?1:0);
+  drive.steer=g!==null?g:clamp(vs+bend(ss),-1,1);drive.dot=clamp(vs+ss,-1,1);drive.pitch=gyro.live&&opt.mode==='gyro'?clamp(gyro.pitch/28,-1,1):((K.ArrowDown||K.KeyS)?1:0)-((K.ArrowUp||K.KeyW)?1:0);
   const pad=navigator.getGamepads?.()[0];if(pad&&pad.connected){const x=pad.axes[0]||0;if(Math.abs(x)>.12)drive.steer=x;t.pg=pad.buttons[7]?.value||0;t.pb=pad.buttons[6]?.value||0;t.pn=pad.buttons[0]?.pressed}
   drive.brake=K.ArrowDown||K.KeyS||t.brake||t.pb?1:0;drive.gas=K.ArrowUp||K.KeyW||t.gas||t.pg||(opt.auto&&!free&&!drive.brake)?1:0;drive.nitro=!!(K.ShiftLeft||K.ShiftRight||K.Space||t.nitro||t.pn);return drive;
 }
