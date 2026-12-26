@@ -102,15 +102,15 @@ export class Car{
   /* h, d in the car's own space; v closing speed in m/s; k how heavy the other side is. returns what happened */
   smash(h,d,v,k=1,w=1){
     /* energy grows with the square of the speed: a touch scratches, a knock dents, a real crash folds the car */
-    const A=this.armor,e=v*Math.sqrt(k),s=(e<4.5?e*.0025:Math.min(.46,.011+(e-4.5)*.0185))/Math.pow(A,.5)*(w<.6?1.35:1),r=(.32+Math.min(1.05,v*.036))*w,dm=Math.min(42,v*v/19*k)/A,sd=Math.random()*50;
+    const A=this.armor,e=v*Math.sqrt(k),s=(e<4?e*.003:Math.min(.6,.012+(e-4)*.027))/Math.pow(A,.4)*(w<.6?1.35:1),r=(.32+Math.min(1.05,v*.036))*w,dm=Math.min(42,v*v/19*k)/A,bd=v<5?dm:Math.min(110,v*v/8.5*Math.sqrt(k))/Math.pow(A,.6),sd=Math.random()*50;
     this.wear(h,.35+Math.min(.6,v*.03),.25+v*.04);if(v<2.2)return {s:0,lost:[],glass:0,dm:0};this.crush+=s;
     this.core.hit(h,d,s,r,Math.abs(h.z)>1?.66:.32,null,sd);if(h.z>.6)this.engine.hit(h,d,s*.6,r,.34,null,sd);
     const out={s,dm,lost:[],wheel:null,glass:0};
     for(const p of this.panels){if(p.st===2)continue;const D=p.c.distanceTo(h);const b=p.s.bb,q=Math.hypot(Math.max(b.min.x-h.x,0,h.x-b.max.x),Math.max(b.min.y-h.y,0,h.y-b.max.y)*.6,Math.max(b.min.z-h.z,0,h.z-b.max.z));p.s.hit(h,d,s*1.1,r,.75,null,sd);
-      const near=clamp(1-q/.95,0,1);if(near>0){p.hp-=dm*(1.5*near+.15)*(p.k==='ex'?.6:1);if(p.hp<=0&&p.st===0&&v>5){if(p.k.startsWith('fend')||p.k==='roof'||p.k==='ex'||p.hp<-p.max*.5)out.lost.push(this.detach(p));else{p.st=1;p.t=0}}else if(p.st===1&&dm*near>4)out.lost.push(this.detach(p))}
-      else if(D<2.4&&dm>24){p.hp-=dm*.12}}
-    for(const w of this.wins){if(!w.on)continue;w.s.hit(h,d,s*.5,r*1.2,.12);const D=w.c.distanceTo(h),near=clamp(1.75-D*.8,0,1.3);if(dm>1.6&&near>.05||dm>30){w.hp-=dm*(near*.95+.12);const a=w.s.p.dmg,q=w.s.p.pos,am=clamp(1-w.hp/22,0,.75);for(let i=0;i<a.length;i++){a[i]=Math.max(a[i],am)}w.s.mesh.geometry.attributes.aDmg.needsUpdate=true;if(w.hp<=0){w.on=false;w.s.mesh.visible=false;out.glass++;this.onGlass?.(w)}}}
-    for(const w of this.wheels){if(!w.on)continue;const D=Math.hypot(w.x-h.x,w.z-h.z);if(D<1.25){const n=1-D/1.25;w.hp-=dm*(1.9*n+.15);w.cam=clamp((100-w.hp)*.0045,0,.42)*w.s;w.toe+=(Math.random()-.5)*.012*dm*n;w.toe=clamp(w.toe,-.3,.3);w.dz=clamp(w.dz+d.z*s*n*.6,-.2,.2);w.dx=clamp(w.dx+d.x*s*n*.4,-.1,.1);if(w.hp<38&&!w.flat){w.flat=true;w.ty.visible=false;out.flat=w}if(w.hp<=0){w.on=false;out.wheel=w;this.onWheel?.(w)}}}
+      const near=clamp(1-q/.95,0,1);if(near>0){p.hp-=bd*(1.5*near+.15)*(p.k==='ex'?.6:1);if(p.hp<=0&&p.st===0&&v>5){if(p.k.startsWith('fend')||p.k==='roof'||p.k==='ex'||p.hp<-p.max*.5)out.lost.push(this.detach(p));else{p.st=1;p.t=0}}else if(p.st===1&&bd*near>7)out.lost.push(this.detach(p))}
+      else if(D<2.4&&bd>40){p.hp-=bd*.12;if(p.hp<=0&&p.st===0){p.st=1;p.t=0}}}
+    for(const w of this.wins){if(!w.on)continue;w.s.hit(h,d,s*.5,r*1.2,.12);const D=w.c.distanceTo(h),near=clamp(1.75-D*.8,0,1.3);if(dm>1.6&&near>.05||dm>30){w.hp-=bd*.6*(near*.95+.12);const a=w.s.p.dmg,q=w.s.p.pos,am=clamp(1-w.hp/22,0,.75);for(let i=0;i<a.length;i++){a[i]=Math.max(a[i],am)}w.s.mesh.geometry.attributes.aDmg.needsUpdate=true;if(w.hp<=0){w.on=false;w.s.mesh.visible=false;out.glass++;this.onGlass?.(w)}}}
+    for(const w of this.wheels){if(!w.on)continue;const D=Math.hypot(w.x-h.x,w.z-h.z);if(D<1.25){const n=1-D/1.25;w.hp-=dm*(1.9*n+.15);w.cam=clamp(Math.max(Math.abs(w.cam),(100-w.hp)*.0045)+bd*n*.0022,0,.42)*w.s;w.toe+=(Math.random()-.5)*.012*bd*n;w.toe=clamp(w.toe,-.3,.3);w.dz=clamp(w.dz+d.z*s*n*.6,-.2,.2);w.dx=clamp(w.dx+d.x*s*n*.4,-.1,.1);if(w.hp<38&&!w.flat){w.flat=true;w.ty.visible=false;out.flat=w}if(w.hp<=0){w.on=false;out.wheel=w;this.onWheel?.(w)}}}
     const front=clamp((h.z-.2)/1.3,0,1);this.eng=Math.max(0,this.eng-dm*.34*front);
     if(this.crush>1.2&&!this._bent){this._bent=1}
     return out;

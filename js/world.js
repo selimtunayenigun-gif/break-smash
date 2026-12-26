@@ -138,12 +138,12 @@ export class World{
       const mud=this.kind==='camur',su=this.kind==='su';
       for(let i=0;i<(mud?7:6);i++){const s=r()<.5?1:-1,d=H+3.5+Math.pow(r(),1.5)*60;put(r()<.3?'t_servi':r()<.12?'t_erguvan':'t_cinar',s*d,z0+r()*CL,.85+r()*.8,undefined,{solid:.5})}
       for(let i=0;i<10;i++){const s=r()<.5?1:-1;put('t_cali',s*(H+1.5+r()*34),z0+r()*CL,.6+r()*.9)}
-      for(let i=0;i<5;i++){const s=r()<.5?1:-1,sc=.35+r()*r()*1.7;put('kaya',s*(H+1.6+r()*30),z0+r()*CL,sc,undefined,{solid:sc>.65?sc*.85:0,dy:-.12*sc})}
+      for(let i=0;i<5;i++){const s=r()<.5?1:-1,sc=.35+r()*r()*1.7;put('kaya',s*(H+1.6+sc+r()*30),z0+r()*CL,sc,undefined,{solid:sc>.65?sc*.85:0,dy:-.12*sc})}
       if(!su&&n2(k*.7,this.seed)>.42){const s=n2(k*.2,this.seed+5)>.5?1:-1;for(let i=0;i<CL/4;i++){const z=z0+i*4+2;put('cit',s*(H+1.9),z,1,Math.atan(this.slope(z)),{brk:1})}}
       if(k%1===0){put('telgraf',-(H+5.2),z0+12,1,Math.atan(this.slope(z0+12)),{solid:.3})}
       const ev=FX.wfc?'w_ev'+(r()*3|0):'b_ahsap';if(su&&k%3===1)put(ev,(r()<.5?1:-1)*(24+r()*14),z0+r()*CL,1,r()*6.28,{dy:FX.wfc?-.2:-1.4});
       if(!su&&k%4===2)put(ev,(r()<.5?1:-1)*(26+r()*24),z0+r()*CL,1.05,r()*6.28);
-      if(k>4&&k%9===4&&!su)put('rampa',(r()-.5)*7,z0+30,1,Math.atan(this.slope(z0+30)),{ramp:1});
+      if(k>4&&k%9===4&&!su)/* only in our own lane: nobody comes the other way there */put('rampa',-(H-2.9)+r()*.6,z0+30,1,Math.atan(this.slope(z0+30)),{ramp:1});
     }
   }
   instances(z){
