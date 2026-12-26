@@ -78,6 +78,8 @@ export class World{
     const k=Math.floor(z/CL),c=this.chunks.get(k);if(!c||!c.y)return this.raw(x,z);const n=LAT.length,f=(z-k*CL)/CL*NZ,j=Math.min(NZ-1,Math.floor(f)),t=f-j,l=clamp(x-(c.cx[j]*(1-t)+c.cx[j+1]*t),-157.9,157.9);let a=0,b=n-1;while(b-a>1){const m=(a+b)>>1;if(LAT[m]<=l)a=m;else b=m}const u=(l-LAT[a])/(LAT[b]-LAT[a]),Y=c.y,p=j*n+a,q=p+n;
     return u+t<=1?Y[p]+(Y[p+1]-Y[p])*u+(Y[q]-Y[p])*t:Y[q+1]+(Y[q]-Y[q+1])*(1-u)+(Y[p+1]-Y[q+1])*(1-t)}
   ero1(x,z){return sampleH(this.E,x/HILL+this.offs[0],z/HILL+this.offs[1])}
+/* the sky as a light source; drawn again when the browser took the graphics memory away */
+  light(){this.env?.dispose();this.env=this.pm.fromScene(this.envS,0,1,100);this.scene.environment=this.env.texture}
   raw(x,z){
     const l=x-this.cx(z),a=Math.abs(l),H=this.half;let y=this.base(z);const o=smooth(H-.5,H+3,a);
     if(this.kind==='toprak')y+=(n2(x*.42,z*.30)-.5)*.16+(n2(x*1.3,z*.9)-.5)*.05-.07*Math.exp(-Math.pow((a-1.5)/.5,2));
@@ -95,7 +97,7 @@ export class World{
     this.sun.color.set(S.s);if(air){const t=sunlight(G.uSun.value.y,haze*.4),m=Math.max(...t);this.sun.color.lerp(new T.Color(t[0]/m,t[1]/m,t[2]/m),.45)}this.sun.intensity=S.k;const cu2=this.R.cU,bk=S.n>.8?.25:1;cu2.uBeta.value.set(.0058,.0135,.0331).multiplyScalar(FX.air?.020:0);cu2.uAir.value.set(S.m).lerp(hor,.5).multiplyScalar(bk);cu2.uRayC.value.copy(this.sun.color);this.R.rayK=S.n>.8?0:clamp(S.k*.16,0,.6)*(1-S.c*.45);this.hemi.color.set(S.m);this.hemi.groundColor.set(kind==='otoban'?'#56564f':'#5a4a38');this.hemi.intensity=.55*S.amb;
     const f=this.R.fogU;f.uFogC.value.copy(hor).lerp(new T.Color(S.m),.35).multiplyScalar(S.n>.8?.9:.92);f.uSunC.value.set(S.s).multiplyScalar(S.n>.8?.05:.16*Math.min(2,S.k)*.6);f.uDen.value=S.f;f.uFogH.value=S.fh;this.R.fU.uExp.value=S.exp;G.uLampS.value=kind==='otoban'?(S.lamp||0):0;
     G.uRimC.value.set(S.s).lerp(new T.Color(S.m),.45).multiplyScalar(S.n>.8?.55:S.n>.3?.55:.38);
-    this.env?.dispose();this.env=this.pm.fromScene(this.envS,0,1,100);this.scene.environment=this.env.texture;this.scene.environmentIntensity=FX.ibl?S.amb*(S.n>.8?1.5:1.05):0;this.hemi.intensity=this.hemi0=(FX.ibl?.42:1.6)*S.amb;
+    this.light();this.scene.environmentIntensity=FX.ibl?S.amb*(S.n>.8?1.5:1.05):0;this.hemi.intensity=this.hemi0=(FX.ibl?.42:1.6)*S.amb;
     for(const m of [this.gm]){m.defines=m.defines||{};m.defines.KIND=['toprak','su','camur','otoban'].indexOf(kind);m.needsUpdate=true}
     for(const c of this.chunks.values()){this.drop(c)}this.chunks.clear();this.items=[];this.props=[];this.bolt=0;this.nextBolt=5;this.boltCb=null;this.lastI=-1e9;
   }

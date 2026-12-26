@@ -7,10 +7,10 @@ import {Sound} from './sound.js';
 import {CHAP,LEVELS,CHAL,UP,upCost,save,store,open,stars,tl} from './data.js';
 const $=s=>document.querySelector(s),ui=$('#ui'),hud=$('#hud'),touch=$('#touch'),Q=new URLSearchParams(location.search);
 const FXN={noise:'Prosedürel gürültü',normal:'Normal haritası',rough:'Pürüz haritası',ao:'Ortam gölgesi (AO)',shadow:'Yumuşak gölge',rain:'Yağmur',ssr:'Ekran yansıması (SSR)',mblur:'Hareket bulanıklığı',rim:'Fresnel kenar ışığı',fog:'Hacimsel sis',bloom:'Işık taşması (bloom)',aces:'ACES film tonu',erode:'Hidrolik erozyon',clip:'Uzak arazi (clipmap)',splat:'Doku karışımı (splatting)',air:'Rayleigh saçılması',ibl:'Görüntü tabanlı ışık (IBL)',rays:'Işık huzmeleri',wfc:'Kendi kurulan şehir (WFC)',room:'Bina içi (interior mapping)'};
-const coarse=matchMedia('(pointer:coarse)').matches||Q.has('touch');let R,G,last=0,ema=16,slowT=0,fastT=0,mode=null,page='';
+const coarse=matchMedia('(pointer:coarse)').matches||Q.has('touch');let R,G,last=0,mode=null,page='';
 const quality=()=>Q.has('q')?+Q.get('q'):save.set.q>=0?save.set.q:(coarse?1:2);
 const applyFx=()=>{for(const k in FX)FX[k]=save.set.fx[k]===0?0:1;import('./gfx.js').then(m=>{const g=m.G;g.uNoiseK.value=FX.noise;g.uNormK.value=FX.normal;g.uRoughK.value=FX.rough;g.uRimK.value=FX.rim;g.uRoom.value=FX.room;g.uSplatK.value=FX.splat});if(G)G.W.sun.castShadow=!!FX.shadow};
-const applyQ=()=>{const q=quality();R.scale=1;R.setQuality(q);const s=G.W.sun.shadow,n=[1024,1536,2048][q];if(s.mapSize.x!==n){s.mapSize.set(n,n);s.map?.dispose();s.map=null}};
+const applyQ=()=>{const q=quality();R.scale=Q.has('q')?1:clamp(save.set['s'+q]||1,.62,1);R.setQuality(q);const s=G.W.sun.shadow,n=[1024,1536,2048][q];if(s.mapSize.x!==n){s.mapSize.set(n,n);s.map?.dispose();s.map=null}};
 const upg=()=>save.own[save.cur];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -68,17 +68,24 @@ addEventListener('contextmenu',e=>e.preventDefault());
 /* iPhone ignores user-scalable=no: stop pinch and double tap zoom here. Pointer events and menu taps keep working */
 {const no=e=>{if(e.cancelable)e.preventDefault()},o={passive:false};for(const n of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(n,no,o);for(const n of ['touchstart','touchmove'])document.addEventListener(n,e=>{if(e.touches.length>1)no(e)},o);for(const n of ['touchstart','touchend'])for(const el of [touch,$('#view')])el.addEventListener(n,no,o)}
 const read=()=>{const i=G.inp,o=T.on||{};i.s=((key.r||o.r)?1:0)-((key.l||o.l)?1:0);i.g=(key.g||o.g)?1:0;i.b=(key.b||o.b)?1:0;i.h=(key.h||o.h)?1:0;i.n=(key.n||o.n)?1:0;if(i.n)i.g=1;const p=navigator.getGamepads?.()[0];if(p){if(Math.abs(p.axes[0])>.15)i.s=p.axes[0];i.g=Math.max(i.g,p.buttons[7]?.value||0);i.b=Math.max(i.b,p.buttons[6]?.value||0);if(p.buttons[0]?.pressed)i.n=1;if(p.buttons[1]?.pressed)i.h=1}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();Sound.suspend()}else Sound.resume()});addEventListener('blur',()=>{for(const k in key)key[k]=0});addEventListener('resize',()=>R?.size());
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();Sound.suspend()}else Sound.resume()});addEventListener('blur',()=>{for(const k in key)key[k]=0});for(const n of ['resize','orientationchange'])addEventListener(n,()=>{if(R)R.dirty=true});
 
 /* ---------- frame ---------- */
 function frame(t){
-  if(!G.manual)requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000||.016);last=t;read();G.auto?.();G.update(dt);if(mode&&!hud.hidden)drawHud();G.render();
-  /* resolution follows the speed of the device */
-  if(!Q.has('q')&&dt<.1){ema+=(dt*1000-ema)*.05;if(ema>24){slowT+=dt;fastT=0}else if(ema<17.6){fastT+=dt;slowT=0}else slowT=fastT=0;if(slowT>1.2&&R.scale>.7){R.scale=Math.max(.7,R.scale-.12);R.size();slowT=0;ema=18}else if(slowT>2.5&&save.set.q<0&&R.q>0){R.setQuality(R.q-1);slowT=0;ema=18}else if(fastT>9&&R.scale<1){R.scale=Math.min(1,R.scale+.08);R.size();fastT=0}}
+  if(!G.manual)requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000||.016);last=t;read();G.auto?.();G.update(dt);if(mode&&!hud.hidden)drawHud();if(R.dirty)R.size();G.render();
+  if(!G.manual)pace(dt)}
+/* the picture inside follows the speed of the device: slow frames in the middle of 1.5 s decide, single hitches do not count.
+   What was found is kept for the next start, and a step that did not help is taken back (battery saver holds 30 pictures a second) */
+let win=[],rest=2,was=0,up=0,capped=false;
+function pace(dt){
+  if(Q.has('q')||document.hidden||dt>=.1||!['run','count'].includes(G.state)){win.length=0;return}
+  if((rest-=dt)>0)return;win.push(dt*1000);if(win.length<80)return;const m=win.sort((a,b)=>a-b)[40];win=[];const k='s'+R.q,set=v=>{was=R.scale;R.scale=v;R.dirty=true;rest=.6;save.set[k]=v;store()};
+  if(up<0){/* judge the last step down */if(m>-up*.93){capped=true;up=0;set(Math.min(1,was));return}up=0}
+  if(!capped&&m>21.5&&R.scale>.62){up=-m;set(Math.max(.62,R.scale-(m>30?.2:.12)))}
 }
 async function boot(){
   const bar=$('#bootbar');progress.cb=()=>bar.style.width=progress.now/Math.max(4,progress.all)*85+'%';
-  try{R=new Renderer($('#view'));makeTextures(512);G=new Game(R);Sound.set(!!save.set.snd);await G.init();applyFx();applyQ();wire();await backdrop();bar.style.width='100%';window.__g=G;window.__R=R;window.__play=play;window.__hud=drawHud;window.__L={LEVELS,CHAL};show('home');G.more();requestAnimationFrame(t=>{last=t;frame(t);$('#boot').classList.add('off')})}
+  try{R=new Renderer($('#view'));makeTextures(512);G=new Game(R);Sound.set(!!save.set.snd);await G.init();applyFx();applyQ();wire();$('#view').addEventListener('webglcontextlost',pause);$('#view').addEventListener('webglcontextrestored',()=>setTimeout(()=>{G.W.light();R.dirty=true},0));await backdrop();bar.style.width='100%';window.__g=G;window.__R=R;window.__play=play;window.__hud=drawHud;window.__L={LEVELS,CHAL};show('home');G.more();requestAnimationFrame(t=>{last=t;frame(t);$('#boot').classList.add('off')})}
   catch(e){console.error(e);$('#bootmsg').textContent=/webgl/i.test(e.message)?'Bu cihazda WebGL 2 açılamadı.':'Yüklenemedi: '+e.message}
 }
 boot();

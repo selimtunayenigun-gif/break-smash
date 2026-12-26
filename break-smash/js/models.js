@@ -1,5 +1,5 @@
 // Model files: decoding, palette baking, cutting a body into real panels
-import * as T from './lib/three.module.js';
+import * as T from './lib/three.min.js';
 const files={};
 export const progress={now:0,all:0,cb:null};
 const lin=h=>new T.Color(h);
@@ -8,26 +8,45 @@ const CAR=[['#ffffff',.3,0],['#17181b',.55,0],['#11161c',.05,0],['#e6e8ea',.10,1
 const KIT=[['#ffffff',.34],['#e8dcc8',.78],['#efe6d6',.7],['#b4553a',.72],['#22303d',.10],['#5a3626',.5],['#8a5a38',.66],['#2b2d33',.5],['#9aa4ad',.32,.75],['#5f7a3c',.92],['#425a2c',.92],['#5b4030',.85],['#cdbfa6',.82],['#9c8f7d',.85],['#a4563f',.85],['#ffffff',.8],['#f1efe9',.55],['#c62f2a',.42],['#efb52c',.45],['#2f63ad',.45],['#3b7d4c',.5],['#e8762b',.45],['#17181b',.6],['#ff4a7d',.5],['#37c8ff',.5],['#ffd34a',.5],['#e2a83a',.28,.85],['#ffe2ae',.4],['#d9a984',.7],['#a9a7a1',.86],['#cf8fa6',.88],['#2f8d8b',.5],['#e3ab88',.55],['#c98a5e',.55],['#9c6440',.55],['#6e432b',.55],['#1d1719',.5],['#b94c18',.55],['#d9ab55',.55],['#c3c6cc',.5],['#3f5a82',.85],['#a08a64',.85],['#232f4d',.85],['#e9ddc6',.8],['#a4492c',.75],['#66703f',.85],['#633a58',.8],['#eae5da',.6]];
 const bake=(tab)=>tab.map(c=>{const k=lin(c[0]);return [k.r,k.g,k.b,c[1],c[2]||0]});
 const TC=bake(CAR),TK=bake(KIT);
-export function loadModel(name){
-  progress.all++;
-  return files[name]??=fetch(new URL(`../a/${name}.glb`,import.meta.url)).then(r=>{if(!r.ok)throw Error(name+' '+r.status);return r.arrayBuffer()}).then(b=>{
-    const d=new DataView(b),jl=d.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,jl)));
-    progress.now++;progress.cb?.();
-    return {meta:j.extras.meta,ex:j.extras.parts,b,off:28+jl,kit:name==='street'||name==='istanbul'};
-  });
+/* old phones without DecompressionStream */
+function inflate(src){
+  let p=0,b=0,n=0,o=new Uint8Array(1<<20),w=0;const bits=k=>{while(n<k){b|=src[p++]<<n;n+=8}const v=b&((1<<k)-1);b>>>=k;n-=k;return v},room=k=>{if(w+k>o.length){const t=new Uint8Array(Math.max(o.length*2,w+k));t.set(o);o=t}};
+  const tree=l=>{const c=new Uint16Array(16),f=new Uint16Array(16),s=new Uint16Array(l.length);for(const x of l)if(x)c[x]++;for(let i=1;i<16;i++)f[i]=f[i-1]+c[i-1];l.forEach((x,i)=>{if(x)s[f[x]++]=i});return {c,s}},sym=t=>{let code=0,first=0,ix=0;for(let i=1;i<16;i++){code|=bits(1);const c=t.c[i];if(code-c<first)return t.s[ix+code-first];ix+=c;first=(first+c)<<1;code<<=1}throw Error('inflate')};
+  const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],OR=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  for(let end=0;!end;){end=bits(1);const ty=bits(2);if(!ty){b=n=0;const k=src[p]|src[p+1]<<8;p+=4;room(k);o.set(src.subarray(p,p+k),w);p+=k;w+=k;continue}
+    let L,D;if(ty===1){L=tree(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));D=tree(Array(30).fill(5))}else{const a=bits(5)+257,d=bits(5)+1,c=bits(4)+4,q=Array(19).fill(0);for(let i=0;i<c;i++)q[OR[i]]=bits(3);const t=tree(q),l=[];while(l.length<a+d){const s=sym(t);if(s<16)l.push(s);else{const v=s===16?l[l.length-1]:0;let k=s===16?3+bits(2):s===17?3+bits(3):11+bits(7);while(k--)l.push(v)}}L=tree(l.slice(0,a));D=tree(l.slice(a))}
+    for(;;){const s=sym(L);if(s<256){room(1);o[w++]=s}else if(s===256)break;else{const k=LB[s-257]+bits(LE[s-257]),d=sym(D),q=DB[d]+bits(d<2?0:(d>>1)-1);room(k);for(let i=0;i<k;i++,w++)o[w]=o[w-q]}}}
+  return o.subarray(0,w);
 }
-/* raw part -> plain arrays in metres. pro: roughness, metalness, baked light, paint id */
+const unzip=async b=>{try{return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}catch{return inflate(new Uint8Array(b))}};
+export const _inflate=inflate;
+/* the opposite of tools/pack.mjs */
+function unpack(u){
+  const jl=u[0]|u[1]<<8|u[2]<<16|u[3]<<24,J=JSON.parse(new TextDecoder().decode(u.subarray(4,4+jl))),[ni,na,,nn,nm]=J.n,I=4+jl,A=I+ni,B=A+na,N=B+na,M=N+nn,a3=na/3,n3=nn/3,m2=nm/2;let ip=I,g=0;const eA=new Int32Array(65536),eB=new Int32Array(65536),eC=new Int32Array(65536),L=[0,0,0];
+  for(const k in J.parts){const e=J.parts[k],pos=e.pos=new Int16Array(e.v*3),nor=e.nor=new Int8Array(e.v*3),mat=e.mat=new Uint8Array(e.v*2),idx=e.idx=new Uint32Array(e.i);let hi=0;eA.fill(-1);
+    for(let t=0;t<e.i;t+=3){
+      for(let a=0;a<3;a++){let c=u[ip++];if(c){let d=c&127,s=7;while(c&128){c=u[ip++];d|=(c&127)<<s;s+=7}L[a]=hi-d}else{
+          let x=0,y=0,z=0,q=hi-1;if(a===0){if(hi){x=pos[q*3];y=pos[q*3+1];z=pos[q*3+2]}}else{q=L[a-1];x=pos[q*3];y=pos[q*3+1];z=pos[q*3+2];if(a===2){const h=(Math.imul(L[1],40503)^Math.imul(L[0],30011))&65535;if(eA[h]===L[1]&&eB[h]===L[0]){const o=L[0]*3,f=eC[h]*3;x+=pos[o]-pos[f];y+=pos[o+1]-pos[f+1];z+=pos[o+2]-pos[f+2]}}}
+          const un=c=>{const v=u[A+a3*c+g]|u[B+a3*c+g]<<8;return v&1?-(v+1)/2:v/2},w=hi*3,o=q*3;pos[w]=x+un(0);pos[w+1]=y+un(1);pos[w+2]=z+un(2);for(let c=0;c<3;c++)nor[w+c]=(q<0?0:nor[o+c])+u[N+n3*c+g];for(let c=0;c<2;c++)mat[hi*2+c]=(q<0?0:mat[q*2+c])+u[M+m2*c+g];g++;L[a]=hi++}
+        idx[t+a]=L[a]}
+      for(let a=0;a<3;a++){const p=L[a],q=L[(a+1)%3],h=(Math.imul(p,40503)^Math.imul(q,30011))&65535;eA[h]=p;eB[h]=q;eC[h]=L[(a+2)%3]}}}
+  return J;
+}
+export function loadModel(name){
+  if(files[name])return files[name];progress.all++;
+  return files[name]=fetch(new URL(`../a/${name}.bin`,import.meta.url)).then(r=>{if(!r.ok)throw Error(name+' '+r.status);return r.arrayBuffer()}).then(unzip).then(u=>{
+    const j=unpack(u);progress.now++;progress.cb?.();return {meta:j.meta,ex:j.parts,kit:name==='street'||name==='istanbul'}});
+}
+/* packed part -> plain arrays in metres. pro: roughness, metalness, baked light, paint id */
 export function raw(m,k){
   const e=m.ex[k];if(!e)return null;
-  const s=e.s||1/8000,P=new Int16Array(m.b.slice(m.off+e.p,m.off+e.p+e.v*6)),N=new Int8Array(m.b,m.off+e.n,e.v*4),M=new Uint8Array(m.b,m.off+e.m,e.v*2),tab=m.kit?TK:TC;
-  const pos=new Float32Array(e.v*3),nor=new Float32Array(e.v*3),col=new Float32Array(e.v*3),pro=new Float32Array(e.v*4);
+  const s=e.s,P=e.pos,N=e.nor,M=e.mat,tab=m.kit?TK:TC,pos=new Float32Array(e.v*3),nor=new Float32Array(e.v*3),col=new Float32Array(e.v*3),pro=new Float32Array(e.v*4);
   for(let i=0;i<e.v;i++){
     const c=tab[M[i*2]]||tab[1];
-    for(let a=0;a<3;a++){pos[i*3+a]=P[i*3+a]*s;nor[i*3+a]=N[i*4+a]/127;col[i*3+a]=c[a]}
+    for(let a=0;a<3;a++){pos[i*3+a]=P[i*3+a]*s;nor[i*3+a]=N[i*3+a]/127;col[i*3+a]=c[a]}
     pro[i*4]=c[3];pro[i*4+1]=c[4];pro[i*4+2]=M[i*2+1]/255;pro[i*4+3]=m.kit?(M[i*2]===0?0:M[i*2]===27?15:M[i*2]===17?19:19):M[i*2];
   }
-  const x=e.w===2?new Uint16Array(m.b.slice(m.off+e.x,m.off+e.x+e.i*2)):new Uint32Array(m.b.slice(m.off+e.x,m.off+e.x+e.i*4));
-  return {pos,nor,col,pro,idx:Uint32Array.from(x)};
+  return {pos,nor,col,pro,idx:Uint32Array.from(e.idx)};
 }
 export function join(list){
   list=list.filter(Boolean);let v=0,n=0;for(const p of list){v+=p.pos.length/3;n+=p.idx.length}
