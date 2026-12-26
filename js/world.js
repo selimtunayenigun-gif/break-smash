@@ -1,8 +1,9 @@
 // The six grounds, sky, weather and everything beside the road
-import {T,G,TEX,NOISE,ROAD,kitMaterial,shadeMat,clamp,mix,smooth} from './gfx.js';
+import {T,G,TEX,NOISE,ROAD,LAMP,kitMaterial,shadeMat,clamp,mix,smooth} from './gfx.js';
 import {erode,dunes,sampleH,HILL,HILLH,Air,AIRF,sunlight,Clip,building,lots} from './land.js';
 import {FX} from './gfx.js';
 import {ridged,tree,Sea,seaMesh,SEAY,Clouds,CLOUDF} from './nature.js';
+import {Tunnel,TL} from './tunnel.js';
 import {loadGlb,bakedMaterial} from './glb.js';
 import {loadModel,raw,join,geometry,box,cyl,xform} from './models.js';
 /* kinds: half road width, grip (how fast sideways sliding stops), rolling drag, engine use */
@@ -116,17 +117,33 @@ export class World{
       /* snow drifts have the shape of dunes too */if(this.kind==='kar'&&FX.dune&&a<110)y+=(this.dun??=dunes(),smooth(H+2,H+12,a)*(1-smooth(80,110,a))*2.1*sampleH(this.dun.H,x/210,z/210))}
     return y;
   }
+  /* free ride: the sky comes from the clock (day.js) and the road runs through tunnels at the places in tz */
+  ride(day){this.free=day;this.tz=day?[]:null;if(!day)this.tun?.hide()}
+  /* how far from the middle of the road one can get: guard rails lead into the tunnel, its walls go on from there */
+  wall(z){if(!this.tz)return null;for(const c of this.tz){const d=c-TL-z;if(d<62&&z<c+TL)return this.half+.95+(this.K.rail?0:Math.max(0,d-3)*.2)}return null}
+  inTun(z,m=0){if(this.tz)for(const c of this.tz)if(Math.abs(z-c)<TL+m)return c;return null}
+  tick(dt,z){const D=this.free;D.step(dt);if((this.hT=(this.hT||0)-dt)<=0){this.hT=.12;this.hours(D.sky(this.kind))}
+    if(this.cldT>0)this.cldT-=dt;else if(!FX.cloud||this.cld.flow(this.S,this.R.q,this.seed)){this.cldT=FX.cloud?5:9;this.light()}
+    const c=this.tz.find(c=>c>z-TL-60&&c<z+470);if(c!==undefined){(this.tun??=new Tunnel(this.root)).build(this,c);const k=(1-this.S.n*.9)*1.6;this.tun.m.material.uniforms.uDay.value.set(this.S.h).multiplyScalar(k)}else if(this.tun?.z!=null)this.tun.hide()}
   set(kind,skyKey,seed=1){
-    this.kind=kind;const K=KIND[kind],S=SKY[skyKey];this.K=K;this.S=S;this.skyKey=skyKey;this.half=K.half;G.uHalf.value=K.half;this.deep=1;this.water=kind==='su'?-.32:null;this.seed=seed;this.offs=[(seed*.371)%1,(seed*.617)%1];const sand=kind==='col',er=sand&&FX.dune?this.dun??=dunes():FX.erode?this.ero.on:this.ero.off,cu=this.clip.u;this.E=er.H;this.gu.tE.value=er.t;this.gu.uEo.value.set(this.offs[0],this.offs[1]);cu.tE.value=er.t;cu.tMo.value=FX.ridge?this.ridge:this.ero.off.t;cu.uSand.value=sand?1:0;const sea=FX.sea&&FX.clip&&kind==='otoban';G.uSide.value=this.side=sea?(Math.sin(S.a)>0?1:-1):0;this.seaM.visible=!!sea;cu.uOff.value.set(this.offs[0],this.offs[1],(seed*.233)%1,(seed*.481)%1);this.wu.uSeaK.value=FX.sea;cu.uWave.value.set(...{otoban:[3.2,210,1.2,83],camur:[1.6,96,.7,41],kar:[2.2,104,.9,45],toprak:[2.4,110,1.1,47],su:[0,100,0,50],col:[2.9,126,1.2,53]}[kind]);cu.uK.value.set(kind==='otoban'?260:sand?190:360,{otoban:-.55,su:2.5}[kind]??1.8,0,kind==='otoban'?1:0);cu.uSplat.value=G.uSplatK.value=FX.splat;cu.uTone.value.set(kind==='su'||kind==='camur'?'#cfd6c4':'#ffffff');G.uRoom.value=FX.room;G.uSnow.value=kind==='kar'?1:0;G.uDust.value=({toprak:.6,camur:.3,otoban:.2,col:.95}[kind]||0)*(1-S.w);G.uDustC.value.set({col:'#c39763',camur:'#7a5e3e'}[kind]||'#a98a5e');this.snow=S.snow||0;
+    this.kind=kind;const K=KIND[kind],S=this.free?(this.cld.key=null,this.free.sky(kind)):SKY[skyKey];this.K=K;this.S=S;this.skyKey=skyKey;this.half=K.half;G.uHalf.value=K.half;this.deep=1;this.water=kind==='su'?-.32:null;this.seed=seed;this.offs=[(seed*.371)%1,(seed*.617)%1];const sand=kind==='col',er=sand&&FX.dune?this.dun??=dunes():FX.erode?this.ero.on:this.ero.off,cu=this.clip.u;this.E=er.H;this.gu.tE.value=er.t;this.gu.uEo.value.set(this.offs[0],this.offs[1]);cu.tE.value=er.t;cu.tMo.value=FX.ridge?this.ridge:this.ero.off.t;cu.uSand.value=sand?1:0;const sea=FX.sea&&FX.clip&&kind==='otoban';G.uSide.value=this.side=sea?(Math.sin(S.a)>0?1:-1):0;this.seaM.visible=!!sea;cu.uOff.value.set(this.offs[0],this.offs[1],(seed*.233)%1,(seed*.481)%1);this.wu.uSeaK.value=FX.sea;cu.uWave.value.set(...{otoban:[3.2,210,1.2,83],camur:[1.6,96,.7,41],kar:[2.2,104,.9,45],toprak:[2.4,110,1.1,47],su:[0,100,0,50],col:[2.9,126,1.2,53]}[kind]);cu.uK.value.set(kind==='otoban'?260:sand?190:360,{otoban:-.55,su:2.5}[kind]??1.8,0,kind==='otoban'?1:0);cu.uSplat.value=G.uSplatK.value=FX.splat;cu.uTone.value.set(kind==='su'||kind==='camur'?'#cfd6c4':'#ffffff');G.uRoom.value=FX.room;G.uSnow.value=kind==='kar'?1:0;G.uDust.value=({toprak:.6,camur:.3,otoban:.2,col:.95}[kind]||0)*(1-S.w);G.uDustC.value.set({col:'#c39763',camur:'#7a5e3e'}[kind]||'#a98a5e');this.snow=S.snow||0;
     if(kind==='otoban'){G.uRoadA.value.set(70,330,seed,0);G.uRoadB.value.set(9,120,seed*2,0)}else{G.uRoadA.value.set(34,150,seed,0);G.uRoadB.value.set(8,63,seed*2,0)}
-    const su=this.su;su.cT.value.set(S.t);su.cM.value.set(S.m);su.cH.value.set(S.h);su.cS.value.set(S.s);su.uCl.value=S.c;G.uNight.value=S.n;G.uWet.value=S.w;G.uRain.value=S.r;const el=S.e;G.uSun.value.set(Math.sin(S.a)*Math.cos(el),Math.sin(el),Math.cos(S.a)*Math.cos(el)).normalize();
-    const air=FX.air&&S.n<.8,haze=1+S.c*2+S.f*160;su.uAirK.value=0;let hor=new T.Color(S.h);if(air){this.air.set(G.uSun.value,Math.round(haze));su.uAirK.value=clamp(1.15-S.c*.95,.12,.9)*(1-S.n*.6);hor.lerp(this.air.hor.clone().multiplyScalar(.75),su.uAirK.value*.7)}su.uHill.value=FX.clip?0:1;this.clip.show(FX.clip);su.uGr.value.set({toprak:'#3a2a1b',su:'#23271f',camur:'#22190f',otoban:'#232323',kar:'#7d868f',col:'#8a6439'}[kind]);
-    this.sun.color.set(S.s);if(air){const t=sunlight(G.uSun.value.y,haze*.4),m=Math.max(...t);this.sun.color.lerp(new T.Color(t[0]/m,t[1]/m,t[2]/m),.45)}this.sun.intensity=S.k;const cu2=this.R.cU,bk=S.n>.8?.25:1;cu2.uBeta.value.set(.0058,.0135,.0331).multiplyScalar(FX.air?.020:0);cu2.uAir.value.set(S.m).lerp(hor,.5).multiplyScalar(bk);cu2.uRayC.value.copy(this.sun.color);this.R.rayK=S.n>.8?0:clamp(S.k*.16,0,.6)*(1-S.c*.45);this.hemi.color.set(S.m);this.hemi.groundColor.set({otoban:'#56564f',kar:'#aab4bf',col:'#9a7448'}[kind]||'#5a4a38');this.hemi.intensity=.55*S.amb;
-    const f=this.R.fogU;f.uFogC.value.copy(hor).lerp(new T.Color(S.m),.35).multiplyScalar(S.n>.8?.9:.92);f.uSunC.value.set(S.s).multiplyScalar(S.n>.8?.05:.16*Math.min(2,S.k)*.6);f.uDen.value=S.f;f.uFogH.value=S.fh;this.R.fU.uExp.value=S.exp;/* colour grading by the hour: warm light in the day, more of it when the sun is low, moonlight stays cold */{const low=S.n>.8?0:1-smooth(.12,.5,S.e),d=S.n>.8?0:1-S.c*.6;this.R.fU.uLoC.value.set(.87-.03*low,.965,1.15+.05*low);this.R.fU.uHiC.value.set(1+(.045+.03*low)*d,1+.004*d,1-(.085+.05*low)*d)}G.uLampS.value=kind==='otoban'?(S.lamp||0):0;
-    G.uRimC.value.set(S.s).lerp(new T.Color(S.m),.45).multiplyScalar(S.n>.8?.55:S.n>.3?.55:.38);
-    G.uSunK.value=S.k/4.6;su.uCldK.value=FX.cloud?1:0;if(FX.cloud)this.cld.draw(S,this.R.q,seed);su.tCld.value=this.cld.t;this.light();this.scene.environmentIntensity=FX.ibl?S.amb*(S.n>.8?1.5:1.05):0;this.hemi.intensity=this.hemi0=(FX.ibl?.42:1.6)*S.amb;
-    /* every ground keeps its own finished material */this.gms??={};if(!this.gms[kind]){const m=this.gms[kind]=this.gms.n?this.groundMat():this.gm;this.gms.n=1;m.defines={...m.defines,KIND:['toprak','su','camur','otoban','kar','col'].indexOf(kind)};m.needsUpdate=true}this.gm=this.gms[kind];
+    this.hours(S);const su=this.su;su.uCldK.value=FX.cloud?1:0;if(FX.cloud)this.cld.draw(S,this.R.q,seed);su.tCld.value=this.cld.t;this.light();
+    /* every ground keeps its own finished material */this.ground(kind);this.gm=this.gms[kind];
     this.halt();for(const c of this.chunks.values()){this.drop(c)}this.chunks.clear();this.items=[];this.props=[];this.bolt=0;this.nextBolt=5;this.boltCb=null;this.lastI=-1e9;
+  }
+  ground(kind){this.gms??={};if(!this.gms[kind]){const m=this.gms[kind]=this.gms.n?this.groundMat():this.gm;this.gms.n=1;m.defines={...m.defines,KIND:['toprak','su','camur','otoban','kar','col'].indexOf(kind)};m.needsUpdate=true}return this.gms[kind]}
+  /* the next ground gets ready while the car is still far from it */
+  prep(kind,cam){this.pq??=new T.Mesh(new T.BufferGeometry(),null);const g=this.pq.geometry;if(!g.attributes.position)for(const [n,k] of [['position',3],['normal',3],['aLat',2]])g.setAttribute(n,new T.Float32BufferAttribute(new Float32Array(3*k),k));this.pq.material=this.ground(kind);this.pq.receiveShadow=true;const r=this.R;if(kind==='col')this.dun??=dunes();if(kind==='su'&&!this.wpool.length){const w=this.grid(true);w.visible=false;this.wpool.push(w)}r.r.setRenderTarget(r.scene);const p=r.r.compileAsync(this.pq,cam,this.scene);r.r.setRenderTarget(null);return p.catch(()=>{})}
+  /* everything the hour and the weather decide. The free ride calls it again and again with a sky that slowly changes */
+  hours(S){
+    this.S=S;this.snow=S.snow||0;G.uDust.value=({toprak:.6,camur:.3,otoban:.2,col:.95}[this.kind]||0)*(1-S.w);
+    const su=this.su;su.cT.value.set(S.t);su.cM.value.set(S.m);su.cH.value.set(S.h);su.cS.value.set(S.s);su.uCl.value=S.c;G.uNight.value=S.n;G.uWet.value=S.w;G.uRain.value=S.r;const el=S.e;G.uSun.value.set(Math.sin(S.a)*Math.cos(el),Math.sin(el),Math.cos(S.a)*Math.cos(el)).normalize();
+    const kind=this.kind,N=smooth(.45,.95,S.n),dk=(a,b)=>a+(b-a)*N,air=FX.air&&(N<1||this.free),haze=1+S.c*2+S.f*160;su.uAirK.value=0;let hor=new T.Color(S.h);if(air){if(this.free)this.air.drift(G.uSun.value,haze);else this.air.set(G.uSun.value,Math.round(haze));su.uAirK.value=clamp(1.15-S.c*.95,.12,.9)*(1-S.n*.6)*(1-N);hor.lerp(this.air.hor.clone().multiplyScalar(.75),su.uAirK.value*.7)}su.uHill.value=FX.clip?0:1;this.clip.show(FX.clip);su.uGr.value.set({toprak:'#3a2a1b',su:'#23271f',camur:'#22190f',otoban:'#232323',kar:'#7d868f',col:'#8a6439'}[kind]);
+    this.sun.color.set(S.s);if(air){const t=sunlight(G.uSun.value.y,haze*.4),m=Math.max(...t);this.sun.color.lerp(new T.Color(t[0]/m,t[1]/m,t[2]/m),.45)}this.sun.intensity=S.k;const cu2=this.R.cU,bk=dk(1,.25);cu2.uBeta.value.set(.0058,.0135,.0331).multiplyScalar(FX.air?.020:0);cu2.uAir.value.set(S.m).lerp(hor,.5).multiplyScalar(bk);cu2.uRayC.value.copy(this.sun.color);this.R.rayK=(1-N)*clamp(S.k*.16,0,.6)*(1-S.c*.45);this.hemi.color.set(S.m);this.hemi.groundColor.set({otoban:'#56564f',kar:'#aab4bf',col:'#9a7448'}[kind]||'#5a4a38');this.hemi.intensity=.55*S.amb;
+    const f=this.R.fogU;f.uFogC.value.copy(hor).lerp(new T.Color(S.m),.35).multiplyScalar(dk(.92,.9));f.uSunC.value.set(S.s).multiplyScalar(dk(.16*Math.min(2,S.k)*.6,.05*Math.min(1,S.k)));f.uDen.value=S.f;f.uFogH.value=S.fh;this.R.fU.uExp.value=S.exp;/* colour grading by the hour: warm light in the day, more of it when the sun is low, moonlight stays cold */{const low=(1-N)*(1-smooth(.12,.5,S.e)),d=(1-N)*(1-S.c*.6);this.R.fU.uLoC.value.set(.87-.03*low,.965,1.15+.05*low);this.R.fU.uHiC.value.set(1+(.045+.03*low)*d,1+.004*d,1-(.085+.05*low)*d)}G.uLampS.value=kind==='otoban'?(S.lamp||0):0;
+    G.uRimC.value.set(S.s).lerp(new T.Color(S.m),.45).multiplyScalar(mix(.38,.55,smooth(.2,.4,S.n)));
+    G.uSunK.value=S.k/4.6;this.scene.environmentIntensity=FX.ibl?S.amb*dk(1.05,1.5):0;this.hemi.intensity=this.hemi0=(FX.ibl?.42:1.6)*S.amb;
   }
   drop(c){if(c.g){c.g.visible=false;this.gpool.push(c.g)}c.m.visible=false;this.pool.push(c.m);if(c.w){c.w.visible=false;this.wpool.push(c.w)}}
   grid(water){const n=LAT.length*(NZ+1),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aLat',new T.BufferAttribute(new Float32Array(n*2),2));const ix=[];for(let j=0;j<NZ;j++)for(let i=0;i<LAT.length-1;i++){const a=j*LAT.length+i,b=a+1,c=a+LAT.length,d=c+1;ix.push(a,c,b,b,c,d)}g.setIndex(ix);const m=new T.Mesh(g,water?this.wm:this.gm);m.receiveShadow=true;m.frustumCulled=true;this.root.add(m);return m}
@@ -152,16 +169,17 @@ export class World{
   }
   /* real blades beside the road, denser near it */
   grass(c,k){const N=[200,460,1100][this.R.q]*({kar:.4,col:.14}[this.kind]||1),m=c.g=this.gpool.pop()||(()=>{const g=new T.InstancedMesh(this.geo.ot,this.blade,1100);g.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3300),3);g.receiveShadow=true;g.frustumCulled=true;this.root.add(g);return g})();const r=rnd(k*77+this.seed*13+5),M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),U=new T.Vector3(0,1,0),H=this.half+(this.kind==='otoban'?4:.6),dry=['toprak','otoban','col'].includes(this.kind);let n=0;
-    for(let i=0;i<N;i++){const z=(k+r())*CL,l=(r()<.5?-1:1)*(H+Math.pow(r(),1.7)*30),x=this.cx(z)+l,y=this.h(x,z);if(this.side&&y<-5.4)continue;if(this.water!==null&&y<this.water+.05)continue;const s=.55+r()*.75;P.set(x,y-.03,z);Q.setFromAxisAngle(U,r()*6.28);S.set(s*1.25,s*(.7+r()*.6),s*1.25);m.setMatrixAt(n,M.compose(P,Q,S));const d=dry?r():r()*.35;if(this.kind==='col')m.instanceColor.setXYZ(n,2.6+d*1.6,1.6+d,2+d*1.4);else m.instanceColor.setXYZ(n,mix(.75,1.75,d),mix(.95,1.35,d),mix(.7,.85,d));n++}
+    for(let i=0;i<N;i++){const z=(k+r())*CL,l=(r()<.5?-1:1)*(H+Math.pow(r(),1.7)*30),x=this.cx(z)+l,y=this.h(x,z);if(this.side&&y<-5.4)continue;if(this.tz&&this.inTun(z,2)!==null&&Math.abs(l)<H+24)continue;if(this.water!==null&&y<this.water+.05)continue;const s=.55+r()*.75;P.set(x,y-.03,z);Q.setFromAxisAngle(U,r()*6.28);S.set(s*1.25,s*(.7+r()*.6),s*1.25);m.setMatrixAt(n,M.compose(P,Q,S));const d=dry?r():r()*.35;if(this.kind==='col')m.instanceColor.setXYZ(n,2.6+d*1.6,1.6+d,2+d*1.4);else m.instanceColor.setXYZ(n,mix(.75,1.75,d),mix(.95,1.35,d),mix(.7,.85,d));n++}
     m.count=n;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.visible=true}
   scatter(k){
-    const r=rnd(k*31+this.seed*977+7),z0=k*CL,H=this.half,put=(t,l,z,s=1,ry=r()*6.28,o={})=>{if(this.side&&l*this.side>H+13)return;const x=this.cx(z)+l;this.items.push({t,x,y:this.h(x,z)+(o.dy||0),z,s,ry,l,hp:1,...o})},rock=()=>'kaya'+(1+(r()*3|0)),
+    const r=rnd(k*31+this.seed*977+7),z0=k*CL,H=this.half,put=(t,l,z,s=1,ry=r()*6.28,o={})=>{if(this.tz&&Math.abs(l)<H+34&&this.inTun(z,t==='ray'?-1:9)!==null)return;if(this.side&&l*this.side>H+13)return;const x=this.cx(z)+l;this.items.push({t,x,y:this.h(x,z)+(o.dy||0),z,s,ry,l,hp:1,...o})},rock=()=>'kaya'+(1+(r()*3|0)),
       /* long things stop a car along their whole length: three unseen posts, n apart */
       big=(t,l,z,s,ry,n,w)=>{if(this.side&&l*this.side>H+13)return;put(t,l,z,s,ry,{dy:-.06});for(const e of [-1,0,1])put('_',l+Math.cos(ry)*n*s*e,z-Math.sin(ry)*n*s*e,1,0,{solid:w*s,of:t})},
       /* only in our own lane: nobody comes the other way there. A sign tells of it, and of sharp bends */
       sign=z=>put('levha',-(H+1.25),z,1,Math.atan(this.slope(z))+Math.PI+(r()-.5)*.3,{brk:1,dy:-.05}),
       ramp=()=>{put('rampa',-(H-2.9)+r()*.6,z0+30,1,Math.atan(this.slope(z0+30)),{ramp:1});sign(z0+4)},
       bend=()=>{if(k>2&&k%3===0&&Math.abs(this.slope(z0+75)-this.slope(z0+15))>.16)sign(z0+10+r()*10)};
+    if(this.tz&&!this.K.rail)for(let i=0;i<CL/4;i++){const z=z0+i*4+2,w=this.wall(z);if(w!==null&&this.inTun(z,-1)===null)for(const s of [1,-1])put('ray',s*(w+.12),z,1,Math.atan(this.slope(z)-s*(this.wall(z+3)<w?.2:0))+(s>0?0:Math.PI))}
     if(this.kind==='otoban'){
       for(let i=0;i<CL/4;i++)for(const s of [1,-1]){const z=z0+i*4+2,yaw=Math.atan(this.slope(z));put('ray',s*(H+.55),z,1,yaw+(s>0?0:Math.PI),{rail:s})}
       for(let z=Math.ceil(z0/44)*44;z<z0+CL;z+=44){const s=Math.round(z/44)%2===0?1:-1;put('direk',s*(H+1.3),z,1,Math.atan(this.slope(z))+(s>0?0:Math.PI),{solid:.35})}
@@ -214,8 +232,8 @@ export class World{
     m.onBeforeCompile=s=>{Object.assign(s.uniforms,G,this.gu);
       s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aLat;varying vec3 vW;varying vec2 vL;varying vec3 vN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;vL=aLat;vN=normal;');
       s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vW;varying vec2 vL;varying vec3 vN;uniform sampler2D tA,tG,tM,tS,tR,tE,tW,tC;uniform float uWindK;uniform vec2 uEo;uniform float uSide;uniform float uSplatK;uniform float uTime,uNight,uRain,uWet,uNormK,uRoughK,uNoiseK,uLampS;uniform vec3 uLampC;${NOISE}${ROAD}
-vec3 lampPool(vec3 p){if(uLampS<=0.)return vec3(0.);float c=floor(p.z/44.+.5),z=c*44.,s=mod(c,2.)<.5?1.:-1.;vec2 d=vec2(p.x-roadX(z)-s*(uHalf-2.2),p.z-z);float a=exp(-dot(d,d)*.011);float z2=z+(p.z>z?44.:-44.);vec2 e=vec2(p.x-roadX(z2)+s*(uHalf-2.2),p.z-z2);a+=exp(-dot(e,e)*.011);return uLampC*a*uLampS;}
+varying vec3 vW;varying vec2 vL;varying vec3 vN;uniform sampler2D tA,tG,tM,tS,tR,tE,tW,tC;uniform float uWindK;uniform vec2 uEo;uniform float uSide;uniform float uSplatK;uniform float uTime,uNight,uRain,uWet,uNormK,uRoughK,uNoiseK;${NOISE}${ROAD}
+${LAMP}
 vec2 ripple(vec2 p){vec2 r=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?2.1:3.3)+float(k)*7.7,i=floor(q),f=fract(q)-.5;float h=h21(i),t=fract(uTime*(1.1+h)+h*9.);vec2 c=(vec2(h21(i+3.),h21(i+7.))-.5)*.5;vec2 d=f-c;float l=length(d);float w=sin((l-t*.5)*46.)*smoothstep(.13,.0,abs(l-t*.42))*(1.-t);r+=d/(l+.01)*w;}return r;}
 float gR;vec3 gN;`)
       .replace('#include <color_fragment>',`float lat=vL.x,al=abs(lat);vec2 P=vW.xz;float big=fbm2(P*.045),med=vn2(P*.31),fine=vn2(P*2.7);
@@ -326,7 +344,7 @@ float gR;vec3 gN;`)
 #endif
  diffuseColor.rgb=bc;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
-      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*lampPool(vW)*1.3;')
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*lampPool(vW)*1.3;').replace('#include <aomap_fragment>','{float tn=1.-.95*tunIn(vW);reflectedLight.directDiffuse*=tn;reflectedLight.directSpecular*=tn;reflectedLight.indirectDiffuse*=tn;reflectedLight.indirectSpecular*=tn;}')
       .replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=1.-refl*uRoughK;');
     };return m;
   }

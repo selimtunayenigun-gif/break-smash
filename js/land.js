@@ -43,8 +43,12 @@ function scatter(dx,dy,dz,S,haze){const y=RE+.2,mu=dy,L=Math.min(hit(y,mu,RA),dy
 const LW=48,LH=24;
 export class Air{
   constructor(){this.d=new Uint16Array(LW*LH*4);this.t=new T.DataTexture(this.d,LW,LH,T.RGBAFormat,T.HalfFloatType);this.t.magFilter=this.t.minFilter=T.LinearFilter;this.t.wrapS=T.ClampToEdgeWrapping;this.t.wrapT=T.ClampToEdgeWrapping;this.keep={}}
+  /* while driving: a new table grows a few columns at a time */
+  drift(S,haze){const J=this.job;if(!this.hor)return this.set(S,Math.round(haze));if(!J){if(this.jy!==undefined&&Math.abs(S.y-this.jy)<.004&&Math.abs(haze-this.jh)<.12)return;const sy=Math.max(.01,S.y);this.jy=S.y;this.jh=haze;this.job={i:0,s:{x:0,y:sy,z:Math.sqrt(1-sy*sy)},haze,d:new Uint16Array(LW*LH*4),A:[0,0,0]};return}
+    for(let n=0;n<2&&J.i<LW;n++)this.col(J.d,J.A,J.i++,J.s,J.haze);if(J.i>=LW){this.d.set(J.d);this.t.needsUpdate=true;this.hor.setRGB(...J.A);this.job=null}}
+  col(d,A,i,s,haze){const h=T.DataUtils.toHalfFloat,a=(i/(LW-1))*Math.PI;for(let j=0;j<LH;j++){const v=j/(LH-1),y=Math.max(.004,v*v),q=Math.sqrt(1-y*y),c=scatter(Math.sin(a)*q,y,Math.cos(a)*q,s,haze);for(let e=0;e<3;e++){d[(j*LW+i)*4+e]=h(Math.min(60,c[e]*22));if(j===4)A[e]+=c[e]*22/LW}d[(j*LW+i)*4+3]=h(1)}}
   /* u: angle away from the sun (mirror image, so half is enough), v: height, finer near the horizon */
-  set(S,haze){const key=S.y.toFixed(3)+haze;let k=this.keep[key];if(!k){const h=T.DataUtils.toHalfFloat,d=new Uint16Array(LW*LH*4),A=[0,0,0],sy=S.y,sh=Math.sqrt(1-sy*sy),s={x:0,y:sy,z:sh};for(let j=0;j<LH;j++)for(let i=0;i<LW;i++){const a=(i/(LW-1))*Math.PI,v=j/(LH-1),y=Math.max(.004,v*v),q=Math.sqrt(1-y*y),c=scatter(Math.sin(a)*q,y,Math.cos(a)*q,s,haze);for(let e=0;e<3;e++){d[(j*LW+i)*4+e]=h(Math.min(60,c[e]*22));if(j===4)A[e]+=c[e]*22/LW}d[(j*LW+i)*4+3]=h(1)}k=this.keep[key]={d,A}}this.d.set(k.d);this.t.needsUpdate=true;this.hor=new T.Color(...k.A)}
+  set(S,haze){const key=S.y.toFixed(3)+haze;let k=this.keep[key];if(!k){const d=new Uint16Array(LW*LH*4),A=[0,0,0],sy=S.y,sh=Math.sqrt(1-sy*sy),s={x:0,y:sy,z:sh};for(let i=0;i<LW;i++)this.col(d,A,i,s,haze);k=this.keep[key]={d,A}}this.d.set(k.d);this.t.needsUpdate=true;this.hor=new T.Color(...k.A)}
 }
 /* sky(): scattered light under the painted clouds */
 export const AIRF=`uniform sampler2D tAir;uniform float uAirK;

@@ -22,7 +22,7 @@ export const Music={
   duck(p){if(!this.g||p<.25||!this.lv)return;const t=this.ctx.currentTime,v=this.level();this.g.gain.cancelScheduledValues(t);this.g.gain.setTargetAtTime(v*(1-.7*p),t,.02);this.g.gain.setTargetAtTime(v,t+.35,.5)}
 };
 /* sounds with a place: left or right of the car, softer and duller far away */
-let dst=null;const ear={x:0,z:0,s:0,c:1},place=(x,z)=>{const dx=x-ear.x,dz=z-ear.z,d=Math.hypot(dx,dz);return {p:Math.max(-.92,Math.min(.92,(dz*ear.s-dx*ear.c)/(d+3))),g:1/(1+Math.pow(d/17,1.6)),f:700+17000*Math.exp(-d/32),d}};
+let dst=null,cp;const ear={x:0,z:0,s:0,c:1},place=(x,z)=>{const dx=x-ear.x,dz=z-ear.z,d=Math.hypot(dx,dz);return {p:Math.max(-.92,Math.min(.92,(dz*ear.s-dx*ear.c)/(d+3))),g:1/(1+Math.pow(d/17,1.6)),f:700+17000*Math.exp(-d/32),d}};
 const spot=()=>{const f=C.createBiquadFilter(),g=C.createGain(),p=C.createStereoPanner?.();f.type='lowpass';f.Q.value=.3;f.connect(g);if(p){g.connect(p);p.connect(out)}else g.connect(out);return {f,g,p}};
 export const Sound={
   hear(x,z,yaw){ear.x=x;ear.z=z;ear.s=Math.sin(yaw);ear.c=Math.cos(yaw)},
@@ -30,11 +30,13 @@ export const Sound={
   /* the engines of the cars around: a voice each for the nearest ones, higher while they come, lower when they are past */
   others(l){if(!eng)return;const t=C.currentTime;for(let i=0;i<2;i++){const v=voices[i]??=(()=>{const o=C.createOscillator(),n=C.createBufferSource(),h=C.createBiquadFilter(),k=C.createGain(),m=C.createGain(),q=spot();o.type='sawtooth';n.buffer=noiseB;n.loop=true;h.type='bandpass';h.frequency.value=420;h.Q.value=.6;k.gain.value=.5;m.gain.value=0;o.connect(m);n.connect(h);h.connect(k);k.connect(m);m.connect(q.f);o.start();n.start();return {o,h,m,q}})(),c=l[i];if(!c){v.m.gain.setTargetAtTime(0,t,.1);continue}
       const q=place(c.x,c.z),d=Math.max(.7,Math.min(1.5,1+c.near/70));v.m.gain.setTargetAtTime(.20*q.g*Math.min(1,.35+c.v/22),t,.06);v.o.frequency.setTargetAtTime((c.big?34:52)*(1+c.v/28)*d,t,.05);v.h.frequency.setTargetAtTime(380*d+c.v*12,t,.05);v.q.f.frequency.setTargetAtTime(Math.min(q.f,2600),t,.06);v.q.p?.pan.setTargetAtTime(q.p,t,.05)}},
+  /* walls all around: what is heard comes back a moment later */
+  echo(k){if(!C)return;if(!Sound.ec){if(k<.02)return;const d=C.createDelay(.3),f=C.createGain(),w=C.createGain(),l=C.createBiquadFilter();d.delayTime.value=.085;f.gain.value=.48;w.gain.value=0;l.type='lowpass';l.frequency.value=1800;out.connect(l);l.connect(w);w.connect(d);d.connect(f);f.connect(d);d.connect(cp);Sound.ec=w}Sound.ec.gain.setTargetAtTime(k*.5,C.currentTime,.08)},
   whoosh(k){this.noise('bandpass',900,240,.32,.42*k,.7)},
   worm(up){this.tone('sawtooth',up>0?46:74,up>0?88:30,1.5,.30);this.tone('square',31,24,2.1,.22);this.noise('lowpass',up>0?260:520,70,2.2,.9);this.noise('bandpass',up>0?300:620,up>0?760:170,1.3,.42,2.2)},
   get on(){return on},set(v){on=v;if(out)out.gain.setTargetAtTime(v?.8:0,C.currentTime,.05)},
   init(){if(C){if(C.state==='suspended')C.resume().catch(()=>{});return}try{C=new (window.AudioContext||window.webkitAudioContext)()}catch{return}
-    const cp=C.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;out=C.createGain();out.gain.value=on?.8:0;out.connect(cp);cp.connect(C.destination);Music.wire(C);noiseB=mk();
+    cp=C.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;out=C.createGain();out.gain.value=on?.8:0;out.connect(cp);cp.connect(C.destination);Music.wire(C);noiseB=mk();
     const g=C.createGain(),f=C.createBiquadFilter(),sh=C.createWaveShaper(),c=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;c[i]=Math.tanh(x*2.6)}sh.curve=c;g.gain.value=0;f.type='lowpass';f.frequency.value=500;const o=['sawtooth','square','sawtooth'].map((t,i)=>{const a=C.createOscillator(),k=C.createGain();a.type=t;a.detune.value=[0,-9,11][i];k.gain.value=[.34,.2,.24][i];a.connect(k);k.connect(sh);a.start();return a});sh.connect(f);f.connect(g);g.connect(out);
     const loop=(type,fr,q)=>{const s=C.createBufferSource(),h=C.createBiquadFilter(),k=C.createGain();s.buffer=noiseB;s.loop=true;h.type=type;h.frequency.value=fr;h.Q.value=q;k.gain.value=0;s.connect(h);h.connect(k);k.connect(out);s.start();return {h,k}};
     eng={o,g,f,wind:loop('bandpass',500,.4),road:loop('lowpass',240,.6),skid:loop('bandpass',900,1.4),rain:loop('highpass',3200,.3),water:loop('bandpass',700,.5),scrape:loop('bandpass',2300,3),fire:loop('lowpass',380,.8)}},

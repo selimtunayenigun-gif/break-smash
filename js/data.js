@@ -26,6 +26,8 @@ export const CHAL=[
   {id:'sol',t:'solucan',n:'Solucandan Kaç',d:'Arkanda dev bir solucan var. 3 kilometre boyunca yakalanma.',kind:'col',s:'colaltin',goal:3000,den:.55,prize:[10000]}
 ];
 /* paint shop: free, the look is kept with the car */
+/* the open road: no goal, the day goes by, every tunnel leads to another ground */
+export const RIDE={id:'serbest',t:'serbest',free:1,n:'Serbest Sürüş',s:'gun',den:.9};
 export const PAINTS={'#b3121a':'Kırmızı','#e8590c':'Turuncu','#f2b705':'Sarı','#6aa51e':'Yeşil','#0f6b45':'Koyu yeşil','#12a5a0':'Turkuaz','#1f6fd6':'Mavi','#14234a':'Lacivert','#6b2fb0':'Mor','#e0569a':'Pembe','#6b4a2f':'Kahverengi','#0e0f11':'Siyah','#7d858c':'Gümüş','#f1efe8':'Beyaz'};
 export const UP={e:{n:'Motor',d:'Hız ve çekiş'},a:{n:'Zırh',d:'Geç parçalanır'},t:{n:'Lastik',d:'Yol tutuş'},n:{n:'Nitro',d:'Uzun basar'}};
 export const upCost=(car,l)=>Math.round((700+car.price*.07)*(l+1)*(1+l*.35)/50)*50;

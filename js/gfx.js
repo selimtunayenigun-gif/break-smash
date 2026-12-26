@@ -8,7 +8,7 @@ export const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=
 export const FX={noise:1,normal:1,rough:1,ao:1,gi:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1};
 /* what all materials know about the scene */
 export const G={uTime:{value:0},uRimC:{value:new T.Color()},uRimK:{value:1},uSun:{value:V3(.4,.6,.5)},uNight:{value:0},uRain:{value:0},uWet:{value:0},uNoiseK:{value:1},uNormK:{value:1},uRoughK:{value:1},
-  uLampS:{value:0},uLampC:{value:new T.Color('#ffb867')},uRoadA:{value:new T.Vector4()},uRoadB:{value:new T.Vector4()},uHalf:{value:8},uRoom:{value:1},uSplatK:{value:1},uSide:{value:0},uSunK:{value:1},uPbr:{value:1},uSnow:{value:0},/* wind marks and cracks, baked pictures, dust on top of things */uWindK:{value:1},uBake:{value:1},uDust:{value:0},uDustC:{value:new T.Color('#b98e58')}};
+  uTun:{value:new T.Vector4()},uLampS:{value:0},uLampC:{value:new T.Color('#ffb867')},uRoadA:{value:new T.Vector4()},uRoadB:{value:new T.Vector4()},uHalf:{value:8},uRoom:{value:1},uSplatK:{value:1},uSide:{value:0},uSunK:{value:1},uPbr:{value:1},uSnow:{value:0},/* wind marks and cracks, baked pictures, dust on top of things */uWindK:{value:1},uBake:{value:1},uDust:{value:0},uDustC:{value:new T.Color('#b98e58')}};
 
 /* white noise in a picture. x and y hold two neighbouring layers of a 3D lattice, so one filtered look-up gives smooth 3D noise */
 {const n=256,r=new Uint8Array(n*n),d=new Uint8Array(n*n*4);let s=1234567;for(let i=0;i<n*n;i++){s=(Math.imul(s,1664525)+1013904223)|0;r[i]=(s>>>16)&255}for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4;d[i]=r[y*n+x];d[i+1]=r[((y+239)&255)*n+((x+37)&255)];d[i+2]=r[((y+91)&255)*n+((x+151)&255)];d[i+3]=255}
@@ -23,8 +23,10 @@ float fbm2(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn2(p);p=mat2(1.6,1
 export const ROAD=`uniform vec4 uRoadA,uRoadB;uniform float uHalf;
 float roadX(float z){float k=smoothstep(30.,260.,z);return k*(uRoadA.x*sin(z/uRoadA.y+uRoadA.z)-uRoadA.x*sin(uRoadA.z)+uRoadB.x*sin(z/uRoadB.y+uRoadB.z)-uRoadB.x*sin(uRoadB.z));}`;
 /* street lamps every 44 m: light pools for every material without real light sources */
-export const LAMP=`uniform float uLampS;uniform vec3 uLampC;
-vec3 lampPool(vec3 p){if(uLampS<=0.)return vec3(0.);float c=floor(p.z/44.+.5),z=c*44.,s=mod(c,2.)<.5?1.:-1.;vec2 d=vec2(p.x-roadX(z)-s*(uHalf-2.2),p.z-z);float a=exp(-dot(d,d)*.011);
+export const LAMP=`uniform float uLampS;uniform vec3 uLampC;uniform vec4 uTun;
+/* how deep a point is inside the tunnel; its lamps hang every 7 m */
+float tunIn(vec3 p){if(uTun.w<.5||p.z<uTun.x-2.||p.z>uTun.y+2.||abs(p.x-roadX(p.z))>uTun.z)return 0.;return smoothstep(-2.,15.,min(p.z-uTun.x,uTun.y-p.z));}
+vec3 lampPool(vec3 p){float tn=tunIn(p);if(tn>0.)return vec3(1.,.77,.54)*.86*tn*(.55+.75*pow(.5+.5*cos(p.z*.8976),2.));if(uLampS<=0.)return vec3(0.);float c=floor(p.z/44.+.5),z=c*44.,s=mod(c,2.)<.5?1.:-1.;vec2 d=vec2(p.x-roadX(z)-s*(uHalf-2.2),p.z-z);float a=exp(-dot(d,d)*.011);
  float z2=z+(p.z>z?44.:-44.);vec2 e=vec2(p.x-roadX(z2)+s*(uHalf-2.2),p.z-z2);a+=exp(-dot(e,e)*.011);return uLampC*a*uLampS;}`;
 
 /* ---------- textures made of noise: xy normal, z height, w roughness ---------- */
@@ -120,7 +122,7 @@ varying vec4 vPro;varying float vDmg;varying vec2 vWear;varying vec3 vO,vOn,vW;u
 #ifdef USE_CLEARCOAT
 material.clearcoat*=cc;
 #endif`)
-    .replace('#include <aomap_fragment>','{float amb=mix(.35,1.,vPro.z);reflectedLight.indirectDiffuse*=amb;reflectedLight.indirectSpecular*=amb;}');
+    .replace('#include <aomap_fragment>','{float amb=mix(.35,1.,vPro.z);reflectedLight.indirectDiffuse*=amb;reflectedLight.indirectSpecular*=amb;float tn=1.-.93*tunIn(vW);reflectedLight.directDiffuse*=tn;reflectedLight.directSpecular*=tn;reflectedLight.indirectDiffuse*=tn;reflectedLight.indirectSpecular*=mix(.25,1.,tn);}');
     if(glass)s.fragmentShader='#define GLASSY\n'+s.fragmentShader;
   };
   m.customProgramCacheKey=()=>'veh'+(glass?'g':'')+(coat?'c':'');return m;
@@ -221,7 +223,7 @@ export class Renderer{
     this.qs=new T.Scene();this.qs.add(this.quad);this.qc=new T.Camera();
     const c=this.U={tN:G.tN,tCol:{value:null},tDepth:{value:null},uPi:{value:new T.Matrix4()},uP:{value:new T.Matrix4()},uVi:{value:new T.Matrix4()},uRes:{value:V2()}};
     this.prev=new T.Matrix4();this.cur=new T.Matrix4();
-    this.fogU={uFogC:{value:new T.Color()},uSunC:{value:new T.Color()},uSun:G.uSun,uDen:{value:.01},uFogH:{value:6},uFogY:{value:0},uTime:G.uTime,uHp:{value:V3()},uHd:{value:V3(0,0,1)},uHk:{value:0},uLampS:G.uLampS,uLampC:G.uLampC,uRoadA:G.uRoadA,uRoadB:G.uRoadB,uHalf:G.uHalf,uVa:{value:[0,1,2].map(()=>new T.Vector4())},uVd:{value:[0,1,2].map(()=>new T.Vector4())}};
+    this.fogU={uFogC:{value:new T.Color()},uSunC:{value:new T.Color()},uSun:G.uSun,uDen:{value:.01},uFogH:{value:6},uFogY:{value:0},uTime:G.uTime,uHp:{value:V3()},uHd:{value:V3(0,0,1)},uHk:{value:0},uTun:G.uTun,uLampS:G.uLampS,uLampC:G.uLampC,uRoadA:G.uRoadA,uRoadB:G.uRoadB,uHalf:G.uHalf,uVa:{value:[0,1,2].map(()=>new T.Vector4())},uVd:{value:[0,1,2].map(()=>new T.Vector4())}};
     this.mAO=pass(`${COMMON}
 void main(){float d=texture2D(tDepth,uv0).x;if(d>=.99999){gl_FragColor=vec4(0.,0.,0.,1.);return;}vec3 P=vpos(uv0,d),N=normalize(cross(dFdx(P),dFdy(P)));float R=.75,s=0.,a=ign(gl_FragCoord.xy)*6.2832;float px=clamp(uP[1][1]*R/-P.z*.5,.004,.12);vec2 asp=vec2(uRes.y/uRes.x,1.);
  for(int i=0;i<AS;i++){float t=(float(i)+.5)/float(AS),an=a+t*6.2832*3.;vec2 u=uv0+vec2(cos(an),sin(an))*asp*px*t;vec3 Q=vpos(u,texture2D(tDepth,u).x)-P;float l=dot(Q,Q),f=max(0.,1.-l/(R*R));s+=f*f*max(0.,dot(Q,N)-.012-.0012*-P.z)/(sqrt(l)+.02);}
@@ -249,7 +251,7 @@ void main(){float d=texture2D(tDepth,uv0).x;vec3 P=vpos(uv0,min(d,.99999));float
  float mu=dot(r,uSun),hg=.25+1.9*pow(max(0.,.5+.5*mu),14.)+.35*max(0.,mu);vec3 sc=vec3(0.);float tr=1.;
  for(int i=0;i<FS;i++){vec3 p=o+r*t;float h=max(0.,p.y-uFogY);float n=vn(p*vec3(.11,.23,.11)+vec3(uTime*.35,0.,uTime*.22));n=.35+1.3*n*n*1.6;float dn=uDen*exp(-h/uFogH)*n;
   vec3 li=uFogC+uSunC*hg;if(uHk>0.){vec3 q=p-uHp;float l=length(q),c=dot(q/l,uHd);li+=vec3(1.,.93,.8)*uHk*smoothstep(.86,.985,c)*18./(6.+l*l*.35);}
-  if(uLampS>0.)li+=lampPool(p)*.35*smoothstep(8.5,3.,h);
+  if(uLampS>0.||uTun.w>.5){float tn=1.-.95*tunIn(p);li*=tn;}if(uLampS>0.||uTun.w>.5)li+=lampPool(p)*.35*smoothstep(8.5,3.,h);
   float e=exp(-dn*dt);sc+=tr*(1.-e)*li;tr*=e;t+=dt;}
  float rest=sky?260.*exp(-max(0.,r.y)*14.):max(0.,L-130.);float e=exp(-uDen*.8*rest*exp(-max(0.,o.y+r.y*130.-uFogY)/(uFogH*3.)));sc+=tr*(1.-e)*(uFogC+uSunC*hg*.8);tr*=e;
 #if VS>0
@@ -337,6 +339,6 @@ void main(){vec2 c=uv0-.5;vec3 h;if(uHit>.004){float k=uHit*dot(c,c)*.014;h=vec3
     if(FX.bloom){const b=this.bl,u=this.bU;let s=out;for(let i=0;i<b.length;i++){u.tCol.value=s.texture;u.uPx.value.set(.5/b[i].width,.5/b[i].height).multiplyScalar(1);u.uTh.value=i?0:1.9;this.draw(this.mDn,b[i]);s=b[i]}
       if(FX.lens&&!no.lens){const s=this.st;let from=this.bl[1].texture;[1,3.2,9].forEach((k,i)=>{u.tCol.value=from;u.uPx.value.set(k/s[0].width,0);u.uTh.value=i?0:1.3;this.draw(this.mSt,s[i%2]);from=s[i%2].texture});this.fU.tSt.value=from}
       for(let i=b.length-1;i>0;i--){u.tCol.value=b[i].texture;u.uPx.value.set(1/b[i].width,1/b[i].height);u.uW.value=.85;this.draw(this.mUp,b[i-1])}}
-    const f=this.fU;f.uAn.value=FX.lens&&FX.bloom&&!no.lens?.26:0;f.tCol.value=out.texture;f.tBl.value=this.bl[0].texture;f.uBl.value=FX.bloom?.2:0;f.uAces.value=FX.aces;f.uGrade.value=FX.grade;f.uPx.value.set(1/this.W,1/this.H);f.uAA.value=this.q>1?0:1;f.uSh.value=clamp(.55+(1-this.scale)*1.2,0,1);this.draw(this.mFin,null);
+    const f=this.fU;f.uAn.value=FX.lens&&FX.bloom&&!no.lens?.26:0;f.uTint.value.setScalar(1-(this.black||0));f.tCol.value=out.texture;f.tBl.value=this.bl[0].texture;f.uBl.value=FX.bloom?.2:0;f.uAces.value=FX.aces;f.uGrade.value=FX.grade;f.uPx.value.set(1/this.W,1/this.H);f.uAA.value=this.q>1?0:1;f.uSh.value=clamp(.55+(1-this.scale)*1.2,0,1);this.draw(this.mFin,null);
   }
 }
