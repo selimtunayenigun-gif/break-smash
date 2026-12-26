@@ -29,3 +29,14 @@ export function lights(n){let c=$.querySelector('.count');if(n<0){c?.remove();re
 export function ask(title,text,yes='Evet',no='Vazgeç'){return new Promise(done=>{const n=el(`<div class="sheet solid pad" style="justify-content:center;z-index:9"><div class="card" style="max-width:calc(var(--u)*96);gap:calc(var(--u)*3)"><h3></h3><p></p><div class="row"><button class="btn y"></button><button class="btn k n"></button></div></div></div>`);n.querySelector('h3').textContent=title;n.querySelector('p').textContent=text;n.querySelector('.y').textContent=yes;n.querySelector('.n').textContent=no;const f=v=>{n.remove();done(v)};n.querySelector('.y').onclick=()=>f(true);n.querySelector('.n').onclick=()=>f(false);$.append(n)})}
 /* hold buttons: several fingers at once */
 export function hold(n,f){const ids=new Set(),set=v=>{n.classList.toggle('on',v);f(v?1:0)};n.addEventListener('pointerdown',e=>{e.preventDefault();ids.add(e.pointerId);try{n.setPointerCapture(e.pointerId)}catch{}set(true)});const up=e=>{ids.delete(e.pointerId);if(!ids.size)set(false)};for(const k of ['pointerup','pointercancel','lostpointercapture'])n.addEventListener(k,up);n.addEventListener('contextmenu',e=>e.preventDefault())}
+/* a dot on a line: put the finger on it and slide. f gets the place from -1 (left end) to 1 (right end) and whether it is held.
+   The two ends are looked up on the screen, so it also works when the whole picture lies on its side */
+export function slide(n,f){
+  const [A,B]=n.querySelectorAll('u');let id=null,a,q,off=0;
+  const at=e=>((e.clientX-a.left)*q[0]+(e.clientY-a.top)*q[1])*2-1,put=e=>f(Math.max(-1,Math.min(1,at(e)-off)),1);
+  n.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;try{n.setPointerCapture(id)}catch{}a=A.getBoundingClientRect();const b=B.getBoundingClientRect(),x=b.left-a.left,y=b.top-a.top,l=x*x+y*y||1;q=[x/l,y/l];
+    /* a finger on the dot takes it along from where it is; beside the dot the dot comes to the finger */
+    off=at(e);if(Math.abs(off)>.40)off=0;n.classList.add('on');put(e)});
+  n.addEventListener('pointermove',e=>{if(e.pointerId===id)put(e)});
+  const up=e=>{if(e.pointerId!==id)return;id=null;n.classList.remove('on');f(0,0)};for(const k of ['pointerup','pointercancel','lostpointercapture'])n.addEventListener(k,up);n.addEventListener('contextmenu',e=>e.preventDefault());
+}
