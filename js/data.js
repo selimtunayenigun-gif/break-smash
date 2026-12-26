@@ -1,25 +1,25 @@
 // Levels, challenges, prices, saved game
 export const CHAP=[
-  {k:'toprak',n:'Toprak',lv:[{n:'Köy Yolu',s:'gun',goal:1400,den:1},{n:'Altın Saat',s:'altin',goal:1900,den:1.15},{n:'Fırtına Öncesi',s:'kapali',goal:2500,den:1.3},{n:'Yayla Göçü',s:'safak',goal:3200,den:1.4},{n:'Hasat Sonu',s:'altin',goal:4000,den:1.55}]},
-  {k:'su',n:'Su',lv:[{n:'Taşan Dere',s:'kapali',goal:1500,den:1.05},{n:'Sel Yolu',s:'firtina',goal:2000,den:1.2},{n:'Gece Seli',s:'gece',goal:2700,den:1.3},{n:'Baraj Altı',s:'safak',goal:3400,den:1.4},{n:'Tufan',s:'firtina',goal:4200,den:1.55}]},
-  {k:'camur',n:'Çamur',lv:[{n:'Tarla Arası',s:'kapali',goal:1500,den:1.1},{n:'Bataklık Sisi',s:'sis',goal:2000,den:1.2},{n:'Heyelan',s:'firtina',goal:2700,den:1.35},{n:'Orman Yolu',s:'altin',goal:3400,den:1.45},{n:'Dipsiz Balçık',s:'sis',goal:4300,den:1.6}]},
-  {k:'kar',n:'Kar',lv:[{n:'Kar Lastiği',s:'ayaz',goal:1700,den:1.1},{n:'Dağ Geçidi',s:'karli',goal:2300,den:1.25},{n:'Tipi',s:'tipi',goal:3000,den:1.35},{n:'Buzlu Gece',s:'kargece',goal:3700,den:1.45},{n:'Zirve Yolu',s:'ayaz',goal:4700,den:1.6}]},
-  {k:'otoban',n:'Otoban',lv:[{n:'Sabah Trafiği',s:'gun',goal:2400,den:1.25},{n:'Yağmurlu Akşam',s:'aksam',goal:3200,den:1.4},{n:'Gece Ekspresi',s:'gece',goal:4200,den:1.55},{n:'Tatil Dönüşü',s:'altin',goal:5200,den:1.7},{n:'Son Çıkış',s:'firtina',goal:6500,den:1.9}]}
+  {k:'toprak',n:'Toprak',lv:[{n:'Köy Yolu',s:'gun',goal:2500,den:1},{n:'Altın Saat',s:'altin',goal:3000,den:1.15},{n:'Fırtına Öncesi',s:'kapali',goal:3600,den:1.3},{n:'Yayla Göçü',s:'safak',goal:4200,den:1.4},{n:'Hasat Sonu',s:'altin',goal:5000,den:1.55}]},
+  {k:'su',n:'Su',lv:[{n:'Taşan Dere',s:'kapali',goal:2800,den:1.05},{n:'Sel Yolu',s:'firtina',goal:3300,den:1.2},{n:'Gece Seli',s:'gece',goal:3900,den:1.3},{n:'Baraj Altı',s:'safak',goal:4500,den:1.4},{n:'Tufan',s:'firtina',goal:5300,den:1.55}]},
+  {k:'camur',n:'Çamur',lv:[{n:'Tarla Arası',s:'kapali',goal:2800,den:1.1},{n:'Bataklık Sisi',s:'sis',goal:3400,den:1.2},{n:'Heyelan',s:'firtina',goal:4000,den:1.35},{n:'Orman Yolu',s:'altin',goal:4700,den:1.45},{n:'Dipsiz Balçık',s:'sis',goal:5500,den:1.6}]},
+  {k:'kar',n:'Kar',lv:[{n:'Kar Lastiği',s:'ayaz',goal:3000,den:1.1},{n:'Dağ Geçidi',s:'karli',goal:3700,den:1.25},{n:'Tipi',s:'tipi',goal:4400,den:1.35},{n:'Buzlu Gece',s:'kargece',goal:5200,den:1.45},{n:'Zirve Yolu',s:'ayaz',goal:6200,den:1.6}]},
+  {k:'otoban',n:'Otoban',lv:[{n:'Sabah Trafiği',s:'gun',goal:4000,den:1.25},{n:'Yağmurlu Akşam',s:'aksam',goal:5000,den:1.4},{n:'Gece Ekspresi',s:'gece',goal:6000,den:1.55},{n:'Tatil Dönüşü',s:'altin',goal:7200,den:1.7},{n:'Son Çıkış',s:'firtina',goal:9000,den:1.9}]}
 ];
 export const LEVELS=CHAP.flatMap((c,i)=>c.lv.map((l,j)=>({...l,kind:c.k,chap:i,j,id:c.k+j})));
 export const CHAL=[
-  {id:'can',t:'canavar',car:'monster',jam:1,n:'Trafik Canavarı',d:'Yol kilit, altında monster truck. Bir dakikada 80 arabayı ezip geç.',kind:'otoban',s:'gun',time:60,need:80,den:1,prize:[7500]},
-  {id:'y1',t:'yaris',n:'Toprak Derbisi',d:'4 rakip, 2500 metre. Geç ya da ez.',kind:'toprak',s:'altin',goal:2500,riv:4,den:.6,prize:[4000,2000,1000]},
-  {id:'y2',t:'yaris',n:'Çamur Kupası',d:'5 rakip, 2800 metre, sıfır tutuş.',kind:'camur',s:'kapali',goal:2800,riv:5,den:.6,prize:[6000,3000,1500]},
-  {id:'y3',t:'yaris',n:'Gece Otobanı',d:'5 rakip, 4000 metre, ıslak asfalt.',kind:'otoban',s:'gece',goal:4000,riv:5,den:.8,prize:[9000,4500,2000]},
+  {id:'can',t:'canavar',car:'monster',jam:1,n:'Trafik Canavarı',d:'Yol kilit, altında monster truck. Bir dakikada 160 arabayı ezip geç.',kind:'otoban',s:'gun',time:60,need:160,den:1,prize:[7500]},
+  {id:'y1',t:'yaris',n:'Toprak Derbisi',d:'4 rakip, 3500 metre. Geç ya da ez.',kind:'toprak',s:'altin',goal:3500,riv:4,den:.6,prize:[4000,2000,1000]},
+  {id:'y2',t:'yaris',n:'Çamur Kupası',d:'5 rakip, 3800 metre, sıfır tutuş.',kind:'camur',s:'kapali',goal:3800,riv:5,den:.6,prize:[6000,3000,1500]},
+  {id:'y3',t:'yaris',n:'Gece Otobanı',d:'5 rakip, 5500 metre, ıslak asfalt.',kind:'otoban',s:'gece',goal:5500,riv:5,den:.8,prize:[9000,4500,2000]},
   {id:'h60',t:'hurda',n:'60 Saniye Hurdalık',d:'Bir dakikada 15 araç parçala.',kind:'otoban',s:'gun',time:60,need:15,den:3,prize:[5000]},
-  {id:'zk',t:'zaman',n:'Selden Kaç',d:'Süre bitmeden kapıya yetiş. Her kapı süre verir.',kind:'su',s:'firtina',time:24,step:350,gates:5,den:.9,prize:[6000]},
+  {id:'zk',t:'zaman',n:'Selden Kaç',d:'Süre bitmeden kapıya yetiş. Her kapı süre verir.',kind:'su',s:'firtina',time:24,step:350,gates:9,den:.9,prize:[6000]},
   {id:'tir',t:'tir',n:'Tır Avı',d:'Kaçan tırı 100 saniyede hurdaya çevir.',kind:'otoban',s:'aksam',time:100,den:.7,prize:[8000]},
   {id:'cam',t:'cam',n:'Cam Kemik',d:'Zırhın yok. Trafikte 1500 metre dayan.',kind:'otoban',s:'altin',goal:1500,den:2,prize:[7000]},
-  {id:'y4',t:'yaris',n:'Kar Rallisi',d:'5 rakip, 3000 metre, yol buz.',kind:'kar',s:'ayaz',goal:3000,riv:5,den:.6,prize:[8000,4000,2000]},
-  {id:'pol',t:'kacis',n:'Polis Kaçağı',d:'Peşinde polis var, durmadan çarpıyor. 90 saniye dayan.',kind:'otoban',s:'aksam',time:90,den:1,prize:[9000]},
+  {id:'y4',t:'yaris',n:'Kar Rallisi',d:'5 rakip, 4200 metre, yol buz.',kind:'kar',s:'ayaz',goal:4200,riv:5,den:.6,prize:[8000,4000,2000]},
+  {id:'pol',t:'kacis',n:'Polis Kaçağı',d:'Peşinde polis var, durmadan çarpıyor. 2 dakika dayan.',kind:'otoban',s:'aksam',time:120,den:1,prize:[9000]},
   {id:'tirci',t:'hurda',car:'kamyon',n:'Tırcı',d:'Kamyonu sana verdik. 75 saniyede 30 araç ez.',kind:'otoban',s:'safak',time:75,need:30,den:3.4,prize:[8000]},
-  {id:'oto',t:'zaman',car:'otobus',n:'Son Otobüs',d:'Otobüsle karda yetiş. Her kapı süre verir.',kind:'kar',s:'karli',time:30,step:400,gates:6,den:.8,prize:[8000]},
+  {id:'oto',t:'zaman',car:'otobus',n:'Son Otobüs',d:'Otobüsle karda yetiş. Her kapı süre verir.',kind:'kar',s:'karli',time:30,step:400,gates:9,den:.8,prize:[8000]},
   {id:'mar',t:'maraton',n:'10 Kilometre',d:'Tek arabayla on kilometre. Tamir kutularını kaçırma.',kind:'otoban',s:'altin',goal:10000,den:1.3,prize:[25000]}
 ];
 export const UP={e:{n:'Motor',d:'Hız ve çekiş'},a:{n:'Zırh',d:'Geç parçalanır'},t:{n:'Lastik',d:'Yol tutuş'},n:{n:'Nitro',d:'Uzun basar'}};

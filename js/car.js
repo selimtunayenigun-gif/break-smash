@@ -115,7 +115,7 @@ export class Car{
     for(const g of d.glass){const s=new Shell(g,this.gmat,{noShadow:true});s.mesh.renderOrder=3;this.body.add(s.mesh);this.wins.push({s,c:new T.Vector3(...g.c),hp:22,side:g.side,on:true})}
     const W=d.M.wh;for(const f of ['F','R'])for(const s of [1,-1]){const r=W[f][1],g=new T.Group();g.position.set(s*d.M.track,r,W[f][0]);this.root.add(g);const w={g,x:s*d.M.track,y:r,z:W[f][0],r,s,f:f==='F',hp:100,on:true,flat:false,cam:0,toe:0,dx:0,dz:0,susp:0,spin:0};this.wheel(w);this.wheels.push(w)}
     this.L=[d.M.L[0],d.M.L[1]];this.half=new T.Vector3(d.M.W,d.M.H/2,(d.M.L[1]-d.M.L[0])/2);
-    this.eng=100;this.armor=o.armor||c.arm;this.crush=0;this.jobs=[];this.onPart=null;this.onGlass=null;this.root.updateMatrixWorld(true);
+    this.eng=100;this.soft=1;this.armor=o.armor||c.arm;this.crush=0;this.jobs=[];this.onPart=null;this.onGlass=null;this.root.updateMatrixWorld(true);
   }
   panel(k){const q=k.replace(/\d?[LR]$/,''),t=k.startsWith('bump')?k:q,s=new Shell(this.d.P[k],this.mat,{soft:k==='ex'?.4:1.05,noShadow:this.lean}),b=s.bb,c=b.getCenter(V()),g=new T.Group(),piv=HINGE[t]?new T.Vector3(...HINGE[t](b)):c.clone(),hp=HP[t]||35;g.position.copy(piv);s.mesh.position.copy(piv).negate();g.add(s.mesh);this.body.add(g);return {k,name:NAMES[t]||k,s,g,piv,c,hp,max:hp,st:0,t:0,a:0,va:0}}
   wheel(w){const sp=w.sp=new T.Group(),m=w.m=new T.Mesh(this.d.wg[0],this.mat);m.scale.set(w.r*(this.d.M.tw||1),w.r,w.r);m.castShadow=true;sp.add(m);if(w.s<0)sp.rotation.y=Math.PI;w.g.add(sp);w.g.visible=true}
@@ -127,7 +127,7 @@ export class Car{
   /* h, d in the car's own space; v closing speed in m/s; k how heavy the other side is. returns what happened */
   smash(h,d,v,k=1,w=1){
     /* energy grows with the square of the speed: a touch scratches, a knock dents, a real crash folds the car */
-    const A=this.armor,e=v*Math.sqrt(k),s=(e<4?e*.003:Math.min(.6,.012+(e-4)*.027))/Math.pow(A,.4)*(w<.6?1.35:1),r=(.32+Math.min(1.05,v*.036))*w,dm=Math.min(42,v*v/19*k)/A,bd=v<5?dm:Math.min(110,v*v/8.5*Math.sqrt(k))/Math.pow(A,.6),sd=Math.random()*50;
+    /* looks and life are two things: tk only says how much of it the engine and the wheels feel */const A=this.armor,tk=this.soft*Math.pow(A,.3),e=v*Math.sqrt(k),s=(e<4?e*.003:Math.min(.6,.012+(e-4)*.027))/Math.pow(A,.4)*(w<.6?1.35:1),r=(.32+Math.min(1.05,v*.036))*w,dm=Math.min(42,v*v/19*k)/A,bd=v<5?dm:Math.min(110,v*v/8.5*Math.sqrt(k))/Math.pow(A,.6),sd=Math.random()*50;
     this.wear(h,.35+Math.min(.6,v*.03),.25+v*.04);if(v<2.2)return {s:0,lost:[],glass:0,dm:0};this.crush+=s;
     /* the bending itself may take two or three pictures, what breaks is known at once */const H=h.clone(),D0=d.clone();this.jobs.push([this.core,H,D0,s,r,Math.abs(h.z)>1?.66:.32,null,sd]);if(h.z>.6)this.jobs.push([this.engine,H,D0,s*.6,r,.34,null,sd]);
     const out={s,dm,lost:[],wheel:null,glass:0};
@@ -135,8 +135,8 @@ export class Car{
       const near=clamp(1-q/.95,0,1);if(near>0){p.hp-=bd*(1.5*near+.15)*(p.k==='ex'?.6:1);if(p.hp<=0&&p.st===0&&v>5){if(p.k.startsWith('fend')||p.k==='roof'||p.k==='ex'||p.hp<-p.max*.5)out.lost.push(this.detach(p));else{p.st=1;p.t=0}}else if(p.st===1&&bd*near>7)out.lost.push(this.detach(p))}
       else if(D<2.4&&bd>40){p.hp-=bd*.12;if(p.hp<=0&&p.st===0){p.st=1;p.t=0}}}
     for(const w of this.wins){if(!w.on)continue;this.jobs.push([w.s,H,D0,s*.5,r*1.2,.12]);const D=w.c.distanceTo(h),near=clamp(1.75-D*.8,0,1.3);if(dm>1.6&&near>.05||dm>30){w.hp-=bd*.6*(near*.95+.12);w.s.open();const a=w.s.p.dmg,am=clamp(1-w.hp/22,0,.75);for(let i=0;i<a.length;i++){a[i]=Math.max(a[i],am)}w.s.mesh.geometry.attributes.aDmg.needsUpdate=true;if(w.hp<=0){w.on=false;w.s.mesh.visible=false;out.glass++;this.onGlass?.(w)}}}
-    for(const w of this.wheels){if(!w.on)continue;const D=Math.hypot(w.x-h.x,w.z-h.z);if(D<1.25){const n=1-D/1.25;w.hp-=dm*(1.9*n+.15);w.cam=clamp(Math.max(Math.abs(w.cam),(100-w.hp)*.0045)+bd*n*.0022,0,.42)*w.s;w.toe+=(Math.random()-.5)*.012*bd*n;w.toe=clamp(w.toe,-.3,.3);w.dz=clamp(w.dz+d.z*s*n*.6,-.2,.2);w.dx=clamp(w.dx+d.x*s*n*.4,-.1,.1);if(w.hp<38&&!w.flat){this.burst(w);out.flat=w}if(w.hp<=0){w.on=false;out.wheel=w;this.onWheel?.(w)}}}
-    const front=clamp((h.z-.2)/1.3,0,1);this.eng=Math.max(0,this.eng-dm*.34*front);
+    for(const w of this.wheels){if(!w.on)continue;const D=Math.hypot(w.x-h.x,w.z-h.z);if(D<1.25){const n=1-D/1.25;w.hp-=dm*(1.9*n+.15)*tk;w.cam=clamp(Math.max(Math.abs(w.cam),(100-w.hp)*.0045)+bd*n*.0022,0,.42)*w.s;w.toe+=(Math.random()-.5)*.012*bd*n;w.toe=clamp(w.toe,-.3,.3);w.dz=clamp(w.dz+d.z*s*n*.6,-.2,.2);w.dx=clamp(w.dx+d.x*s*n*.4,-.1,.1);if(w.hp<38&&!w.flat){this.burst(w);out.flat=w}if(w.hp<=0){w.on=false;out.wheel=w;this.onWheel?.(w)}}}
+    const front=clamp((h.z-.2)/1.3,0,1);this.eng=Math.max(0,this.eng-dm*.34*front*tk);
     return out;
   }
   shells(){return [this.core,...this.panels.filter(p=>p.st<2).map(p=>p.s)]}
