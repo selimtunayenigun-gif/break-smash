@@ -1,7 +1,7 @@
 // What the player owns and has done; kept on this device
 import {CARS,DEF,FIRST,SLOTS} from './cars.js';
 const KEY='dm0.save.1';
-const fresh=()=>({v:1,cash:600,won:0,gen:0,at:0,med:{},cb:{},lost:{},car:'sivri',own:{sivri:{cfg:FIRST(),has:{sp1:1}}},ch:0,seen:0,star:{},coin:{},cam:{},best:{},jobs:0,wrecks:0,drift:0,vol:{m:.75,s:.85},k:1,q:'oto',radio:{},look:0,mini:1,opened:['sivri']});
+const fresh=()=>({v:1,cash:600,won:0,gen:0,at:0,med:{},cb:{},lost:{},car:'sivri',own:{sivri:{cfg:FIRST(),has:{sp1:1}}},ch:0,seen:0,star:{},coin:{},cam:{},best:{},jobs:0,wrecks:0,drift:0,vol:{m:.75,s:.85},mus:'mix',sng:0,k:1,q:'oto',radio:{},look:0,mini:1,opened:['sivri']});
 export const S=fresh();
 let ok=true;
 const take=d=>{if(!d||d.v!==1)return false;Object.assign(S,fresh(),JSON.parse(JSON.stringify(d)));S.vol={...fresh().vol,...d.vol};for(const id in S.own){if(!CARS[id]||CARS[id].npc){delete S.own[id];continue}S.own[id].cfg={...DEF(),...S.own[id].cfg};S.own[id].has??={}}if(!S.own.sivri)S.own.sivri={cfg:FIRST(),has:{sp1:1}};if(!S.own[S.car])S.car=Object.keys(S.own)[0];return true};
@@ -9,7 +9,7 @@ try{take(JSON.parse(localStorage.getItem(KEY)||'null'))}catch{ok=false}
 let t=0;
 export function save(now){clearTimeout(t);S.at=Date.now();push();const f=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{ok=false}};if(now)f();else t=setTimeout(f,250)}
 export const canSave=()=>ok;
-export function wipe(){const v=S.vol,g=(S.gen||0)+1;for(const k in S)delete S[k];Object.assign(S,fresh(),{vol:v,gen:g});save(true)}
+export function wipe(){const v=S.vol,mus=S.mus,g=(S.gen||0)+1;for(const k in S)delete S[k];Object.assign(S,fresh(),{vol:v,mus,gen:g});save(true)}
 /* every coin comes in here: won only grows, so it tells which of two saves is further */
 export function earn(n){S.cash+=n;S.won=(S.won||0)+n}
 /* the same save on the player's own account, private to them; without it the device copy is enough */
