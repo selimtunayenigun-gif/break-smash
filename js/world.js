@@ -48,7 +48,8 @@ ${AIRF}
 vec3 sky(vec3 d,bool sun){float y=max(d.y,0.);vec3 c=mix(cH,cM,smoothstep(0.,.22,y));c=mix(c,cT,smoothstep(.12,.75,y));vec3 ai=airSky(d,uSun);c=mix(c,ai/(1.+ai*.22),uAirK);float mu=max(0.,dot(d,uSun));c+=cS*(pow(mu,9.)*.22+pow(mu,60.)*.5)*(1.-uCl*.6);float thru=1.;
  if(uCldK>.5){if(d.y>0.){vec4 q=cloudMap(d,uTime*.0016);if(uNight>.6){vec3 i=floor(d*210.);float s=step(.9975,h31(i));c+=s*h31(i+3.)*.8;}c=c*q.a+q.rgb+uBolt*vec3(.5,.6,.75)*(1.-q.a);thru=q.a;}}
  else if(d.y>.01){vec2 p=d.xz/(d.y+.12);float n=fbm2(p*1.25+uTime*.006),n2_=fbm2(p*2.7-uTime*.004+4.);float k=smoothstep(.62-uCl*.42,.86-uCl*.25,n*.72+n2_*.36);vec3 cc=mix(mix(cM,cT,.4)*.62,cH*1.05+cS*.28,smoothstep(.75,.3,n2_+uCl*.18));cc+=uBolt*vec3(.7,.8,1.)*smoothstep(.4,.7,n2_);c=mix(c,cc,k*smoothstep(.01,.16,d.y)*.93);
-  if(uNight>.6&&uCl<.5){vec3 q=floor(d*210.);float s=step(.9975,h31(q));c+=s*(1.-k)*h31(q+3.)*.8;}}
+  /* stars: round points of different size and colour, thinner near the horizon */
+  if(uNight>.45&&uCl<.5){vec3 a=abs(d);vec3 f=a.x>a.y&&a.x>a.z?vec3(d.yz/a.x,sign(d.x)):a.y>a.z?vec3(d.xz/a.y,2.*sign(d.y)):vec3(d.xy/a.z,3.*sign(d.z));float px=length(fwidth(d))*.42;vec3 q=vec3(floor(f.xy*64.),f.z);vec2 w=fract(f.xy*64.)-.5-(vec2(h31(q+5.),h31(q+9.))-.5)*.7;float b=h31(q),m=pow(h31(q+3.),7.),r=max(px,.0007+.0007*m)*64.;c+=step(.55,b)*smoothstep(r,r*.25,length(w))*(.05+1.5*m)*mix(vec3(1.,.82,.62),vec3(.72,.84,1.),h31(q+11.))*(1.-k)*smoothstep(.45,.9,uNight);}}
  if(sun)c+=cS*smoothstep(.9988,.9996,mu)*(28.-26.*uCl*(1.-uCldK*.5))*(1.-uNight*.8)*thru*thru;
  float a=atan(d.x,d.z),r1=.045+.05*fbm2(vec2(a*4.+9.,1.))+.015*fbm2(vec2(a*23.,3.)),r2=.012+.045*fbm2(vec2(a*7.+2.,5.))+.008*fbm2(vec2(a*50.,8.));
  c=mix(c,mix(cH,cT,.42)*.8,(1.-smoothstep(r1-.002,r1+.002,d.y))*.75*uHill);c=mix(c,mix(cH,cT*.5,.5)*.55,(1.-smoothstep(r2-.0015,r2+.0015,d.y))*.75*uHill);return c;}`;
