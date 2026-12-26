@@ -98,3 +98,6 @@ button:focus-visible{outline:3px solid var(--r);outline-offset:3px}
 .cars,.slab.wide .cars{grid-auto-columns:max(104px,27%)}
 @media(max-aspect-ratio:1/1){.cars,.slab.wide .cars{grid-auto-columns:max(94px,27%)}}
 @media(max-height:480px) and (orientation:landscape){.radio{grid-template-columns:1fr}}
+.drf{position:absolute;left:50%;top:13%;transform:translateX(-50%);text-align:center;font-weight:800;font-stretch:122%;font-size:clamp(26px,6vmin,46px);line-height:1;letter-spacing:-.02em}.drf[hidden]{display:none}.drf span{display:block;font-size:14px;font-weight:700;font-stretch:100%;letter-spacing:0;margin-top:3px;color:var(--y)}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding-right:22px}.sw button{aspect-ratio:1.25;min-height:36px;border:0;color:#fff;font-weight:800;font-size:13px;box-shadow:inset 0 0 0 3px var(--k);text-shadow:0 1px 2px #000}.sw button.on{box-shadow:inset 0 0 0 3px var(--k),inset 0 0 0 7px #fff}.big.paint{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 14px}.big.paint i{width:44px;height:24px;box-shadow:0 0 0 2px #fff}
+@media(max-aspect-ratio:1/1){.sw{grid-template-columns:repeat(5,1fr);padding-right:0}}

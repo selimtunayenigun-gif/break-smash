@@ -5,7 +5,7 @@ const V2=(x=0,y=0)=>new T.Vector2(x,y),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 
 /* the twelve effects, each can be switched off in the graphics menu */
-export const FX={noise:1,normal:1,rough:1,ao:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1};
+export const FX={noise:1,normal:1,rough:1,ao:1,gi:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1};
 /* what all materials know about the scene */
 export const G={uTime:{value:0},uRimC:{value:new T.Color()},uRimK:{value:1},uSun:{value:V3(.4,.6,.5)},uNight:{value:0},uRain:{value:0},uWet:{value:0},uNoiseK:{value:1},uNormK:{value:1},uRoughK:{value:1},
   uLampS:{value:0},uLampC:{value:new T.Color('#ffb867')},uRoadA:{value:new T.Vector4()},uRoadB:{value:new T.Vector4()},uHalf:{value:8},uRoom:{value:1},uSplatK:{value:1},uSide:{value:0},uSunK:{value:1},uPbr:{value:1},uSnow:{value:0},/* wind marks and cracks, baked pictures, dust on top of things */uWindK:{value:1},uBake:{value:1},uDust:{value:0},uDustC:{value:new T.Color('#b98e58')}};
@@ -56,7 +56,7 @@ export function makeTextures(size=256){
 
 /* ---------- vehicles: paint, dents, bare metal, mud, rain drops, rim light ---------- */
 export function vehicleMaterial({paint='#c9402b',glass=false,coat=true,rust=0}={}){
-  const u={uPaint:{value:new T.Color(paint)},uHead:{value:1},uTail:{value:.35},uMud:{value:0},uMudC:{value:new T.Color('#5b4128')},uBurn:{value:0},uRust:{value:rust},uFlash:{value:0}};
+  const u={uPaint:{value:new T.Color(paint)},uHead:{value:1},uTail:{value:.35},uMud:{value:0},uMudC:{value:new T.Color('#5b4128')},uBurn:{value:0},uRust:{value:rust},uFlash:{value:0},uPaint2:{value:new T.Color(paint)},uStrC:{value:new T.Color('#f2f0ea')},uFin:{value:new T.Vector3()}};
   const m=new (coat?T.MeshPhysicalMaterial:T.MeshStandardMaterial)({color:0xffffff,vertexColors:true,roughness:.4,metalness:0,side:T.DoubleSide,transparent:glass,envMapIntensity:1.1});
   if(coat){m.clearcoat=1;m.clearcoatRoughness=.06}if(glass){m.opacity=.5;m.depthWrite=false}
   m.userData.u=u;
@@ -70,8 +70,15 @@ vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
 vW=(modelMatrix*vec4(position,1.)).xyz;
 #endif`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec4 vPro;varying float vDmg;varying vec2 vWear;varying vec3 vO,vOn,vW;uniform vec3 uPaint,uMudC,uRimC,uSun;uniform float uHead,uTail,uMud,uBurn,uRust,uRimK,uTime,uRain,uWet,uNormK,uRoughK,uNoiseK,uNight,uFlash,uPbr;${NOISE}${ROAD}${LAMP}vec3 flk;`)
-    .replace('#include <color_fragment>',`int id=int(vPro.w+.5);bool isP=id==0;vec3 bc=vColor.rgb;float ro=vPro.x,me=vPro.y,cc=isP||id==2?1.:0.;if(isP)bc*=uPaint;
+varying vec4 vPro;varying float vDmg;varying vec2 vWear;varying vec3 vO,vOn,vW;uniform vec3 uPaint,uPaint2,uStrC,uFin,uMudC,uRimC,uSun;uniform float uHead,uTail,uMud,uBurn,uRust,uRimK,uTime,uRain,uWet,uNormK,uRoughK,uNoiseK,uNight,uFlash,uPbr;${NOISE}${ROAD}${LAMP}vec3 flk;`)
+    .replace('#include <color_fragment>',`int id=int(vPro.w+.5);bool isP=id==0;vec3 bc=vColor.rgb;float ro=vPro.x,me=vPro.y,cc=isP||id==2?1.:0.;if(isP){vec3 pc=uPaint;
+#ifndef GLASSY
+ /* chosen in the garage: x = matt, y = pearl (another colour at a flat angle), z = stripes along the car */
+ if(uFin.y>0.)pc=mix(uPaint,uPaint2,uFin.y*smoothstep(.15,.85,1.-abs(dot(normalize(vNormal),normalize(vViewPosition)))));
+ if(uFin.z>0.&&vOn.y>.12){float x=abs(vO.x),w=fwidth(vO.x)+.0015,s=uFin.z>1.5?smoothstep(.085-w,.085+w,x)*(1.-smoothstep(.30-w,.30+w,x)):1.-smoothstep(.27-w,.27+w,x);pc=mix(pc,uStrC,s);}
+ cc*=1.-uFin.x;ro=mix(ro,.62,uFin.x);
+#endif
+ bc*=pc;}
  float dm=clamp(vDmg,0.,1.);
 #ifdef GLASSY
  float ck=0.;if(dm>.02){vec2 q=(abs(vOn.x)>.7?vO.zy:vec2(vO.x,vO.y-vO.z*sign(vOn.z)))*9.;vec2 g=floor(q),f=fract(q);float d1=9.,d2=9.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=vec2(i,j),c=o+vec2(h21(g+o),h21(g+o+17.))-f;float d=dot(c,c);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
@@ -120,7 +127,9 @@ material.clearcoat*=cc;
 }
 /* car paint is used again and again: preparing a new material costs a phone several milliseconds */
 const spare={};
-export function carMat(o={}){const {paint='#c0392b',glass=false,coat=true,rust=0}=o,k=(glass?2:0)+(coat?1:0),m=spare[k]?.pop();if(!m){const n=vehicleMaterial(o);n.userData.k=k;return n}const u=m.userData.u;u.uPaint.value.set(paint);u.uHead.value=1;u.uTail.value=.35;u.uMud.value=u.uBurn.value=u.uFlash.value=0;u.uMudC.value.set('#5b4128');u.uRust.value=rust;return m}
+export function carMat(o={}){const {paint='#c0392b',glass=false,coat=true,rust=0}=o,k=(glass?2:0)+(coat?1:0),m=spare[k]?.pop();if(!m){const n=vehicleMaterial(o);n.userData.k=k;return n}const u=m.userData.u;u.uPaint.value.set(paint);u.uHead.value=1;u.uTail.value=.35;u.uMud.value=u.uBurn.value=u.uFlash.value=0;u.uMudC.value.set('#5b4128');u.uRust.value=rust;u.uFin.value.set(0,0,0);return m}
+/* the player's own choice: c colour, f finish (0 gloss, 1 matt, 2 pearl), s stripes (0 none, 1 one broad, 2 a pair) */
+export function dressPaint(u,look,base,rust){const L=look||{};u.uPaint.value.set(L.c||base);const h=u.uPaint.value.getHSL({});u.uPaint2.value.setHSL((h.h+.30)%1,clamp(h.s*1.1+.25,0,1),clamp(h.l*1.15+.08,.12,.6));u.uStrC.value.set(h.l>.42?'#15161a':'#f2f0ea');u.uFin.value.set(L.f===1?1:0,L.f===2?1:0,L.s||0);u.uRust.value=L.c||L.f?0:rust}
 export const freeMat=m=>{const l=spare[m.userData.k]??=[];if(!l.includes(m))l.push(m)};
 /* seen by the lamp only, never by the camera: switched on between the two (World.shadows) */
 let shd=null;export const shadeMat=()=>shd??=Object.assign(new T.MeshStandardMaterial({side:T.FrontSide}),{visible:false});
@@ -214,9 +223,14 @@ export class Renderer{
     this.prev=new T.Matrix4();this.cur=new T.Matrix4();
     this.fogU={uFogC:{value:new T.Color()},uSunC:{value:new T.Color()},uSun:G.uSun,uDen:{value:.01},uFogH:{value:6},uFogY:{value:0},uTime:G.uTime,uHp:{value:V3()},uHd:{value:V3(0,0,1)},uHk:{value:0},uLampS:G.uLampS,uLampC:G.uLampC,uRoadA:G.uRoadA,uRoadB:G.uRoadB,uHalf:G.uHalf,uVa:{value:[0,1,2].map(()=>new T.Vector4())},uVd:{value:[0,1,2].map(()=>new T.Vector4())}};
     this.mAO=pass(`${COMMON}
-void main(){float d=texture2D(tDepth,uv0).x;if(d>=.99999){gl_FragColor=vec4(1.);return;}vec3 P=vpos(uv0,d),N=normalize(cross(dFdx(P),dFdy(P)));float R=.75,s=0.,a=ign(gl_FragCoord.xy)*6.2832;float px=clamp(uP[1][1]*R/-P.z*.5,.004,.12);vec2 asp=vec2(uRes.y/uRes.x,1.);
+void main(){float d=texture2D(tDepth,uv0).x;if(d>=.99999){gl_FragColor=vec4(0.,0.,0.,1.);return;}vec3 P=vpos(uv0,d),N=normalize(cross(dFdx(P),dFdy(P)));float R=.75,s=0.,a=ign(gl_FragCoord.xy)*6.2832;float px=clamp(uP[1][1]*R/-P.z*.5,.004,.12);vec2 asp=vec2(uRes.y/uRes.x,1.);
  for(int i=0;i<AS;i++){float t=(float(i)+.5)/float(AS),an=a+t*6.2832*3.;vec2 u=uv0+vec2(cos(an),sin(an))*asp*px*t;vec3 Q=vpos(u,texture2D(tDepth,u).x)-P;float l=dot(Q,Q),f=max(0.,1.-l/(R*R));s+=f*f*max(0.,dot(Q,N)-.012-.0012*-P.z)/(sqrt(l)+.02);}
- float o=clamp(1.-s*3.6/float(AS),0.,1.);gl_FragColor=vec4(mix(o,1.,smoothstep(60.,110.,-P.z)));}`,c,{defines:{AS:10}});
+ float o=clamp(1.-s*3.6/float(AS),0.,1.);vec3 gi=vec3(0.);
+#ifdef GI
+ /* one bounce: what is lit nearby gives its colour to what faces it (ground under a car, a red truck beside a white one) */
+ float R2=3.2,p2=clamp(uP[1][1]*R2/-P.z*.5,.008,.34),far=1.-smoothstep(35.,60.,-P.z);if(far>0.)for(int i=0;i<GS;i++){float t=(float(i)+.35+.6*fract(a*.7))/float(GS),an=a*1.7+float(i)*2.39996;vec2 u=uv0+vec2(cos(an),sin(an))*asp*p2*t;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)continue;float dq=texture2D(tDepth,u).x;if(dq>=.99999)continue;vec3 Q=vpos(u,dq)-P;float l=length(Q),f=max(0.,1.-l/R2);vec3 q=texture2D(tCol,u).rgb;q=min(q,vec3(3.));if(!(dot(q,vec3(1.))<1e4))q=vec3(0.);gi+=q*f*max(0.,dot(Q/max(l,.03),N)-.04);}gi*=far*3.3/float(GS);
+#endif
+ gl_FragColor=vec4(sqrt(gi/(1.+gi)),mix(o,1.,smoothstep(60.,110.,-P.z)));}`,c,{defines:{AS:10,GS:8,GI:1}});
     this.mSSR=pass(`${COMMON}
 void main(){float k=1.-texture2D(tCol,uv0).a;float d=texture2D(tDepth,uv0).x;if(k<.03||d>=.99999){gl_FragColor=vec4(0.);return;}
  vec3 P=vpos(uv0,d),V=normalize(P),up=normalize((vec4(0.,1.,0.,0.)*uVi).xyz),Nd=cross(dFdx(P),dFdy(P));vec3 N=normalize(mix(up,normalize(Nd),step(.8,dot(normalize(Nd),up))*.35));float jt=ign(gl_FragCoord.xy);
@@ -248,7 +262,7 @@ void main(){vec2 d=(uSp-uv0);float L=length(d*vec2(uRes.x/uRes.y,1.));vec2 st=d/
     this.cU={...c,tRay:{value:null},uRayC:{value:new T.Color()},uRayOn:{value:0},uBeta:{value:V3()},uAir:{value:new T.Color()},tAO:{value:null},tSSR:{value:null},tFog:{value:null},uK:{value:V3(1,1,1)},uH:{value:V2()}};
     this.mComp=pass(`${COMMON}uniform sampler2D tAO,tSSR,tFog,tRay;uniform vec3 uK,uRayC,uBeta,uAir;uniform float uRayOn;uniform vec2 uH;
 float lz(vec2 u){float d=texture2D(tDepth,u).x;return -vpos(u,d).z;}
-void main(){vec3 c=texture2D(tCol,uv0).rgb;float z=lz(uv0),ao=0.,w=0.;vec4 s=vec4(0.),f=vec4(0.);
+void main(){vec3 c=texture2D(tCol,uv0).rgb;float z=lz(uv0),ao=0.,w=0.;vec3 gi=vec3(0.);vec4 s=vec4(0.),f=vec4(0.);
 #if TAPS==9
  for(int i=0;i<9;i++){vec2 o=vec2(float(i%3)-1.,float(i/3)-1.)*uH*1.15,u=uv0+o;
 #else
@@ -256,7 +270,7 @@ void main(){vec3 c=texture2D(tCol,uv0).rgb;float z=lz(uv0),ao=0.,w=0.;vec4 s=vec
 #endif
  float k=1./(.04+abs(lz(u)-z)/(z*.05+.05));
 #ifdef AO
- ao+=k*texture2D(tAO,u).x;
+ vec4 q=texture2D(tAO,u);ao+=k*q.a;gi+=k*q.rgb;
 #endif
 #ifdef SSR
  s+=k*texture2D(tSSR,u);
@@ -264,11 +278,11 @@ void main(){vec3 c=texture2D(tCol,uv0).rgb;float z=lz(uv0),ao=0.,w=0.;vec4 s=vec
  f+=k*texture2D(tFog,u);w+=k;}
 
 #ifdef AO
- ao/=w;
+ ao/=w;gi/=w;gi*=gi;gi/=max(vec3(.05),1.-gi);
 #else
  ao=1.;
 #endif
- s/=w;f/=w;if(!(dot(c,vec3(1.))<1e6))c=vec3(0.);if(!(ao<=1.))ao=1.;if(!(dot(s,vec4(1.))<1e6))s=vec4(0.);if(!(dot(f,vec4(1.))<1e6))f=vec4(0.,0.,0.,1.);float lum=dot(c,vec3(.3,.6,.1));c*=mix(1.,mix(ao,1.,smoothstep(1.,3.5,lum)),uK.x);
+ s/=w;f/=w;if(!(dot(c,vec3(1.))<1e6))c=vec3(0.);if(!(ao<=1.))ao=1.;if(!(dot(s,vec4(1.))<1e6))s=vec4(0.);if(!(dot(f,vec4(1.))<1e6))f=vec4(0.,0.,0.,1.);float lum=dot(c,vec3(.3,.6,.1));c*=mix(1.,mix(ao,1.,smoothstep(1.,3.5,lum)),uK.x);if(!(dot(gi,vec3(1.))<1e4))gi=vec3(0.);c+=gi*mix(vec3(.30),c/(max(c.r,max(c.g,c.b))+.06)*.75,.7);
  if(uK.y>.5)c=mix(c,s.rgb,clamp(s.a,0.,.95));if(z<4900.){vec3 T0=exp(-uBeta*z);c=c*T0+uAir*(1.-T0);}if(uK.z>.5)c=c*f.a+f.rgb;if(uRayOn>.5){vec2 o=uH*1.5;c+=uRayC*(texture2D(tRay,uv0).r*.4+.15*(texture2D(tRay,uv0+o).r+texture2D(tRay,uv0-o).r+texture2D(tRay,uv0+vec2(o.x,-o.y)).r+texture2D(tRay,uv0+vec2(-o.x,o.y)).r));}gl_FragColor=vec4(c,1.);}`,this.cU,{defines:{TAPS:9,AO:1,SSR:1}});
     this.mbU={...c,uPrev:{value:new T.Matrix4()},uCar:{value:new T.Matrix4()},uBox:{value:V3()},uS:{value:1},uZoom:{value:0}};
     this.mMB=pass(`${COMMON}uniform mat4 uPrev,uCar;uniform vec3 uBox;uniform float uS,uZoom;
@@ -297,7 +311,7 @@ void main(){vec2 c=uv0-.5;vec3 h;if(uHit>.004){float k=uHit*dot(c,c)*.014;h=vec3
  h*=1.-smoothstep(.25,.95,length(c*vec2(1.05,1.)))*.16;h+=(fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.008;gl_FragColor=vec4(h,1.);}`,this.fU);
     this.setQuality(2);
   }
-  setQuality(q){this.q=q;this.maxPR=[1.2,1.6,2][q];this.div=[4,3,2][q];/* what a slow device does without */this.no=q?{}:{ao:1,rays:1,mblur:1,lens:1};this.mAO.defines.AS=[6,6,10][q];this.mAO.needsUpdate=true;this.mMB.defines.MS=[4,5,8][q];this.mMB.needsUpdate=true;this.mComp.defines.TAPS=q>1?9:4;this.mComp.needsUpdate=true;this.mSSR.defines.STEPS=[14,20,28][q];this.mSSR.defines.GROW=[.5,.33,.22][q];this.mSSR.needsUpdate=true;this.mFog.defines.FS=[6,9,14][q];this.mFog.defines.VS=[5,8,12][q];this.mFog.needsUpdate=true;this.mRay.defines.RS=[10,16,26][q];this.mRay.needsUpdate=true;this.size()}
+  setQuality(q){this.q=q;this.maxPR=[1.2,1.6,2][q];this.div=[4,3,2][q];/* what a slow device does without */this.no=q?{}:{ao:1,rays:1,mblur:1,lens:1};this.mAO.defines.AS=[6,6,10][q];this.mAO.defines.GS=[4,5,9][q];this.mAO.needsUpdate=true;this.mMB.defines.MS=[4,5,8][q];this.mMB.needsUpdate=true;this.mComp.defines.TAPS=q>1?9:4;this.mComp.needsUpdate=true;this.mSSR.defines.STEPS=[14,20,28][q];this.mSSR.defines.GROW=[.5,.33,.22][q];this.mSSR.needsUpdate=true;this.mFog.defines.FS=[6,9,14][q];this.mFog.defines.VS=[5,8,12][q];this.mFog.needsUpdate=true;this.mRay.defines.RS=[10,16,26][q];this.mRay.needsUpdate=true;this.size()}
   size(){
     const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,this.maxPR),cw=Math.floor(w*pr),ch=Math.floor(h*pr);this.dirty=false;/* the canvas keeps its size, only the picture inside follows the speed: resizing a canvas wipes it */if(this.cw!==cw||this.ch!==ch){this.cw=cw;this.ch=ch;this.r.setPixelRatio(pr);this.r.setSize(w,h,false)}const W=Math.max(2,Math.floor(w*pr*this.scale)),H=Math.max(2,Math.floor(h*pr*this.scale));if(this.W===W&&this.H===H&&this.msq===this.q)return;this.W=W;this.H=H;this.msq=this.q;
     for(const k of ['scene','a','b','ao','ssr','fog','ray'])this[k]?.dispose();this.bl?.forEach(x=>x.dispose());this.st?.forEach(x=>x.dispose());
@@ -313,10 +327,10 @@ void main(){vec2 c=uv0-.5;vec3 h;if(uHit>.004){float k=uHit*dot(c,c)*.014;h=vec3
     const r=this.r,U=this.U;r.info.reset();cam.updateMatrixWorld();U.uPi.value.copy(cam.projectionMatrixInverse);U.uP.value.copy(cam.projectionMatrix);U.uVi.value.copy(cam.matrixWorld);
     r.autoClear=true;r.setRenderTarget(this.scene);r.render(scene,cam);r.autoClear=false;
     U.tCol.value=this.scene.texture;U.tDepth.value=this.scene.depthTexture;U.uRes.value.set(this.W,this.H);
-    const no=this.no,ao=FX.ao&&!no.ao,ssr=FX.ssr&&G.uWet.value>.05,D=this.mComp.defines;if(!!D.AO!==!!ao||!!D.SSR!==!!ssr){if(ao)D.AO=1;else delete D.AO;if(ssr)D.SSR=1;else delete D.SSR;this.mComp.needsUpdate=true}
-    if(ao)this.draw(this.mAO,this.ao);if(ssr)this.draw(this.mSSR,this.ssr);if(FX.fog)this.draw(this.mFog,this.fog);
+    const no=this.no,ao=(FX.ao||FX.gi)&&!no.ao,ssr=FX.ssr&&G.uWet.value>.05,D=this.mComp.defines;if(!!D.AO!==!!ao||!!D.SSR!==!!ssr){if(ao)D.AO=1;else delete D.AO;if(ssr)D.SSR=1;else delete D.SSR;this.mComp.needsUpdate=true}
+    {const g=this.mAO.defines;if(!!g.GI!==!!FX.gi){if(FX.gi)g.GI=1;else delete g.GI;this.mAO.needsUpdate=true}}if(ao)this.draw(this.mAO,this.ao);if(ssr)this.draw(this.mSSR,this.ssr);if(FX.fog)this.draw(this.mFog,this.fog);
     {const p=this.sp.copy(cam.position).addScaledVector(G.uSun.value,1000).project(cam),f=V3(0,0,-1).transformDirection(cam.matrixWorld).dot(G.uSun.value),k=f>.12&&FX.rays&&!no.rays?this.rayK*clamp((f-.12)*4,0,1)*clamp(1.9-Math.max(Math.abs(p.x),Math.abs(p.y))*.8,0,1):0;this.cU.uRayOn.value=k>.01?1:0;if(k>.01){this.mRay.uniforms.uSp.value.set(p.x*.5+.5,p.y*.5+.5);this.mRay.uniforms.uRk.value=k;this.draw(this.mRay,this.ray);this.cU.tRay.value=this.ray.texture}}
-    this.cU.tAO.value=this.ao.texture;this.cU.tSSR.value=this.ssr.texture;this.cU.tFog.value=this.fog.texture;this.cU.uK.value.set(ao?1:0,ssr?1:0,FX.fog);this.cU.uH.value.set(1/this.hw,1/this.hh);this.draw(this.mComp,this.a);
+    this.cU.tAO.value=this.ao.texture;this.cU.tSSR.value=this.ssr.texture;this.cU.tFog.value=this.fog.texture;this.cU.uK.value.set(ao&&FX.ao?1:0,ssr?1:0,FX.fog);this.cU.uH.value.set(1/this.hw,1/this.hh);this.draw(this.mComp,this.a);
     let out=this.a;this.cur.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
     if(FX.mblur&&!no.mblur&&o.blur!==0){U.tCol.value=this.a.texture;this.mbU.uPrev.value.copy(this.has?this.prev:this.cur);this.mbU.uS.value=o.blur??1;this.mbU.uZoom.value=o.zoom||0;if(o.car){this.mbU.uCar.value.copy(o.car.matrixWorld).invert();this.mbU.uBox.value.copy(o.box)}else this.mbU.uBox.value.set(0,0,0);this.draw(this.mMB,this.b);out=this.b}
     this.prev.copy(this.cur);this.has=true;

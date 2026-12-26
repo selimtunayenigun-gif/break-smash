@@ -7,12 +7,12 @@ import {loadGlb,bakedMaterial} from './glb.js';
 import {loadModel,raw,join,geometry,box,cyl,xform} from './models.js';
 /* kinds: half road width, grip (how fast sideways sliding stops), rolling drag, engine use */
 export const KIND={
-  toprak:{n:'Toprak',half:7,grip:4.6,drag:.045,pull:.94,rail:0,dust:'#a98458'},
-  su:{n:'Su',half:7.5,grip:4.2,drag:.05,pull:.94,rail:0,dust:'#b9c6c4'},
-  camur:{n:'Çamur',half:7.5,grip:2.7,drag:.10,pull:.9,rail:0,dust:'#4a3420'},
-  kar:{n:'Kar',half:7.5,grip:3.3,drag:.05,pull:.95,rail:0,dust:'#eef3f7'},
-  otoban:{n:'Otoban',half:9,grip:8,drag:.02,pull:1,rail:1,dust:'#b8b8b4'},
-  col:{n:'Çöl',half:7.5,grip:3.9,drag:.055,pull:.95,rail:0,dust:'#c79a62'}
+  toprak:{n:'Toprak',half:7,grip:4.6,mu:0.82,drag:.045,pull:.94,rail:0,dust:'#a98458'},
+  su:{n:'Su',half:7.5,grip:4.2,mu:0.78,drag:.05,pull:.94,rail:0,dust:'#b9c6c4'},
+  camur:{n:'Çamur',half:7.5,grip:2.7,mu:0.66,drag:.10,pull:.9,rail:0,dust:'#4a3420'},
+  kar:{n:'Kar',half:7.5,grip:3.3,mu:0.6,drag:.05,pull:.95,rail:0,dust:'#eef3f7'},
+  otoban:{n:'Otoban',half:9,grip:8,mu:1.08,drag:.02,pull:1,rail:1,dust:'#b8b8b4'},
+  col:{n:'Çöl',half:7.5,grip:3.9,mu:0.74,drag:.055,pull:.95,rail:0,dust:'#c79a62'}
 };
 /* sky: top, middle, horizon; sun: colour, strength, height, side; f: fog amount and height; r rain, w wet, n night, c clouds */
 export const SKY={

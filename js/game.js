@@ -42,14 +42,14 @@ export class Game{
   /* one after the other: the last wish is the one that stays */
   queue(f){return this.line=(this.line||Promise.resolve()).catch(()=>{}).then(f)}
   setCar(id,up){const n=this.wish=(this.wish||0)+1;return this.queue(()=>n===this.wish?this.fit(id,up):0)}
-  async fit(id,up={}){const d=await loadCar(id);if(this.car){this.scene.remove(this.car.root);this.car.dispose()}const c=d.c;if(!this.car&&this.state==='menu'&&this.x!==undefined)this.y=this.W.h(this.x,this.z)+.02;this.cid=id;this.up={e:0,a:0,t:0,n:0,...up};const car=this.car=new Car(d,{armor:c.arm*(1+.24*this.up.a)*(this.mode?.t==='cam'?.32:1),lean:this.R.q<2});this.mon=!!c.big;this.scene.add(car.root);
+  async fit(id,up={}){const d=await loadCar(id);if(this.car){this.scene.remove(this.car.root);this.car.dispose()}const c=d.c;if(!this.car&&this.state==='menu'&&this.x!==undefined)this.y=this.W.h(this.x,this.z)+.02;this.cid=id;this.up={e:0,a:0,t:0,n:0,...up};const car=this.car=new Car(d,{armor:c.arm*(1+.24*this.up.a)*(this.mode?.t==='cam'?.32:1),lean:this.R.q<2,look:up?.look});this.mon=!!c.big;this.scene.add(car.root);
     car.onPart=p=>this.loose(p);car.onWheel=w=>this.wheelOff(w);car.onGlass=w=>{const p=car.body.localToWorld(w.c.clone());this.fx.shards(p,this.vel(),26,'#bcd6d8',.034,5);Sound.glass(.9)};car.onLose=p=>{Sound.clank(.8);this.emit('part',p.name)};
     this.spec={v:c.v*(1+.045*this.up.e),a:c.a*(1+.09*this.up.e),g:c.g*(1+.07*this.up.t),m:c.m,n:1+.28*this.up.n};car.u.uMudC.value.set({toprak:'#8a6a45',su:'#4a3c2a',camur:'#4a301b',otoban:'#4b463e',kar:'#dfe5ea',col:'#b48c5a'}[this.W.kind]);return car}
   /* mode: null for the menu picture, else a level or a challenge */
   begin(...a){return this.queue(()=>this.start(...a))}
   async start(mode,scene,car,up){
     this.mode=mode;this.clearAll();const W=this.W;W.set(scene.kind,scene.s,scene.seed||(1+(scene.chap||0)+(scene.j||0)*2.3));W.boltCb=()=>Sound.thunder();W.stream(0,true);await Promise.all([this.fit(car,up),mode?this.hire(mode,scene.kind):0,mode&&scene.kind==='col'?wormFile().then(f=>this.worm??=new Worm(this.scene,f)).catch(()=>{}):0]);this.worm?.hide();this.nextW=R(260,380);this.eaten=this.gone=false;this.cw=mode?.t==='solucan'?{z:-70,v:18}:null;
-    const x=W.cx(0),lane=mode?-2.6:0;Object.assign(this,{x:x+lane,z:0,yaw:0,vx:0,vz:0,r:0,y:W.h(x,0)+.02,vy:0,pit:0,vp:0,rol:0,vr:0,steer:0,ground:4,dist:0,money:0,smashes:0,combo:0,comboT:0,best:0,lost:0,nitro:45,nOn:false,t:0,dead:false,deadT:0,body:null,next:mode&&!mode.jam?125:90,nextP:60,time0:0,left:mode?.time||0,gate:0,jamOn:false,fire:null,nextRear:14,free:0,toT:0,npD:0,npT:0,place:0,flip:0,stuck:0,mud:0,goalHit:false,hit:0,slow:0,shake:0,skid:0,scr:0,airT:0,wreckT:0,topV:0,boss:null,burn:0,cy:0,nextFix:mode?.jam?1e9:R(300,380),nextE:mode&&!mode.t?R(300,420):1e9,zone:null,said:null,rampZ:0,fixes:0});
+    const x=W.cx(0),lane=mode?-2.6:0;Object.assign(this,{x:x+lane,z:0,yaw:0,vx:0,vz:0,r:0,y:W.h(x,0)+.02,vy:0,pit:0,vp:0,rol:0,vr:0,steer:0,dft:0,dfT:0,heat:0,aL:0,aS:0,dp:0,dpQ:0,dsum:0,ground:4,dist:0,money:0,smashes:0,combo:0,comboT:0,best:0,lost:0,nitro:45,nOn:false,t:0,dead:false,deadT:0,body:null,next:mode&&!mode.jam?125:90,nextP:60,time0:0,left:mode?.time||0,gate:0,jamOn:false,fire:null,nextRear:14,free:0,toT:0,npD:0,npT:0,place:0,flip:0,stuck:0,mud:0,goalHit:false,hit:0,slow:0,shake:0,skid:0,scr:0,airT:0,wreckT:0,topV:0,boss:null,burn:0,cy:0,nextFix:mode?.jam?1e9:R(300,380),nextE:mode&&!mode.t?R(300,420):1e9,zone:null,said:null,rampZ:0,fixes:0});
     this.ghost.set(this.x,this.y,this.z);this.camYaw=0;this.camPos=null;this.state=mode?'count':'menu';this.cnt=mode?3.2:0;this.light.set(W.S.m).multiplyScalar(W.S.n>.8?.35:.85).add(new T.Color(W.S.s).multiplyScalar(.12*W.S.k*(W.S.n>.8?.2:1)));
     if(mode?.t==='yaris')await this.rivals(mode.riv);if(mode?.t==='tir'){await loadCar('kamyon');this.makeBoss()}if(mode)this.gates();
     this.place3d();await this.warm();
@@ -148,7 +148,7 @@ export class Game{
   impact(at,n,cl,t){const p=clamp(cl/26,.1,1.3),v=this.vel();this.fx.sparks(at,v,6+p*34,4+p*6);if(cl>6)this.fx.shards(at,v.clone().multiplyScalar(.7),4+p*14,t?'#'+t.s.u.uPaint.value.getHexString():'#777',.07,6);if(cl>11&&t){this.fx.shards(at.clone().add(V(0,.5,0)),v.clone().multiplyScalar(.6),10+p*16,'#bcd6d8',.034,6);Sound.glass(p*.7)}const du=KIND[this.W.kind].dust;for(let i=0;i<2+p*6;i++)this.fx.smoke(at,v.clone().multiplyScalar(.4),{c:du,s:.25+p*.2,ds:1.3,a:.16,T:.8,k:4});Sound.crash(p);this.shake=Math.min(1.3,this.shake+p*.75);this.hit=Math.min(1,this.hit+p*.7);if(cl>19)this.slow=Math.max(this.slow,.12+p*.22);if(navigator.vibrate&&save.set.snd)try{navigator.vibrate(Math.min(80,cl*3))}catch{}}
   /* fire: h in the car's own space, front = engine, back = fuel */
   ignite(h){if(this.fire||this.dead&&this.burn)return;this.fire={h:V(clamp(h.x*.6,-.5,.5),.82,h.z>-.3?this.car.d.M.wh.F[0]+.1:this.car.L[0]+.45),t:0,front:h.z>-.3};Sound.noise('lowpass',700,160,1.1,.6);this.emit('warn','Araba yanıyor!')}
-  hurt(at,dir,cl,k,w=1){/* world contact -> car space */const c=this.car;c.body.updateWorldMatrix(true,false);const h=c.body.worldToLocal(at.clone()),q=c.body.getWorldQuaternion(new T.Quaternion()).invert(),d=dir.clone().applyQuaternion(q);d.y*=.4;d.normalize();h.x=clamp(h.x,-c.half.x,c.half.x);h.y=clamp(h.y,.35,Math.max(1.05,c.half.y));h.z=clamp(h.z,c.L[0],c.L[1]);if(w>1.2)h.y=Math.min(1.15,h.y+.25);const o=c.smash(h,d,cl,k,w);if(cl*Math.sqrt(k)/Math.pow(c.armor,.35)>(c.eng<45?30:39))this.ignite(h);for(const p of o.lost||[]){this.emit('part',p.name);Sound.clank(.9)}if(c.eng<=0&&!this.dead)this.die(cl>9&&R()<.75);return o}
+  hurt(at,dir,cl,k,w=1){if(cl>5&&this.dp>=40){this.dp=0;this.dpT=0;this.emit('warn','Drift bozuldu')}/* world contact -> car space */const c=this.car;c.body.updateWorldMatrix(true,false);const h=c.body.worldToLocal(at.clone()),q=c.body.getWorldQuaternion(new T.Quaternion()).invert(),d=dir.clone().applyQuaternion(q);d.y*=.4;d.normalize();h.x=clamp(h.x,-c.half.x,c.half.x);h.y=clamp(h.y,.35,Math.max(1.05,c.half.y));h.z=clamp(h.z,c.L[0],c.L[1]);if(w>1.2)h.y=Math.min(1.15,h.y+.25);const o=c.smash(h,d,cl,k,w);if(cl*Math.sqrt(k)/Math.pow(c.armor,.35)>(c.eng<45?30:39))this.ignite(h);for(const p of o.lost||[]){this.emit('part',p.name);Sound.clank(.9)}if(c.eng<=0&&!this.dead)this.die(cl>9&&R()<.75);return o}
   /* player against one other box */
   bump(t,dt){
     if(this.mon&&!t.b&&!t.race&&t.s.half.y<=1.15)return;
@@ -225,7 +225,7 @@ export class Game{
     this.slow=1.6;Sound.lose();this.emit('dead')}
   finish(why){if(this.state==='done')return;this.state='done';this.emit('end',why)}
   step(dt){
-    const W=this.W,K=W.K,c=this.car,i=this.inp,run=this.state==='run'&&!this.dead,S=this.spec;let fx=Math.sin(this.yaw),fz=Math.cos(this.yaw),vf=this.vx*fx+this.vz*fz,vl=this.vx*fz-this.vz*fx;const lat=this.x-W.cx(this.z),off=Math.abs(lat)>W.half+1,sp=Math.hypot(this.vx,this.vz);
+    const W=this.W,K=W.K,c=this.car,i=this.inp,run=this.state==='run'&&!this.dead,S=this.spec;let fx=Math.sin(this.yaw),fz=Math.cos(this.yaw),vf=this.vx*fx+this.vz*fz,vl=this.vx*fz-this.vz*fx;const vf0=vf,lat=this.x-W.cx(this.z),off=Math.abs(lat)>W.half+1,sp=Math.hypot(this.vx,this.vz);
     /* wheels on springs, one by one */
     let gnd=0,ax=0,sumF=0,sp1=0,wd=0;const sinp=Math.sin(this.pit),sinr=Math.sin(this.rol);
     const rp=W.ramp?this.climb(fx,fz,sinp,sinr,dt):(this.ride=null);
@@ -239,12 +239,19 @@ export class Game{
     if(run&&this.nOn&&!on)this.push(fx,fz,5*dt);
     /* drag of ground, water and scraping metal */
     const dr=(K.drag*(off?2.2:1)+(W.kind==='camur'?.05*(1+Math.sin(this.z*.13)):0)+(on?.012:0))*on*vf+.00042*vf*Math.abs(vf)+wd*(.35*vf+.012*vf*Math.abs(vf))+(miss.length*.055+flat.length*.012)*vf*on+(run&&i.g?0:.10*vf*on);this.push(fx,fz,-dr*dt);
-    /* sideways grip, handbrake lets go */
-    vf=this.vx*fx+this.vz*fz;vl=this.vx*fz-this.vz*fx;let gr=K.grip*S.g*(1-.28*G.uWet.value*(W.kind==='otoban'?1:.35))*(i.h&&run?.28:1)*(1-.12*miss.length)*on;const k=1-Math.exp(-gr*dt);this.vx-=fz*vl*k;this.vz+=fx*vl*k;this.push(fx,fz,Math.abs(vl)*k*.35*Math.sign(vf));this.skid=clamp((Math.abs(vl)-1.5)/6,0,1)*on;
+    /* sideways grip, handbrake lets go. In a drift the tyres have reached their limit: they hold with a fixed force that gets a little weaker as they heat up */
+    vf=this.vx*fx+this.vz*fz;vl=this.vx*fz-this.vz*fx;const sl=vf>3?Math.atan2(vl,vf):0;let turn=0;
+    if(!this.dft){if(run&&i.h&&Math.abs(i.s)>.25&&vf>9&&on>.5&&!rp&&!this.mon){this.dft=1;this.dfT=0}}else{this.dfT+=dt;if(!run||vf<5.5||rp||(on<.25&&this.airT>.25)||(!i.h&&Math.abs(sl)<.09&&this.dfT>.45)){this.dft=0;this.dfT=0}}
+    if(this.dft&&on){const f=K.mu*S.g*9.81*(1-.28*G.uWet.value*(W.kind==='otoban'?1:.35))*(1-.14*this.heat)*(1-.1*miss.length)*on,d=Math.sign(vl)*Math.min(Math.abs(vl)*(1-Math.exp(-7*dt)),f*dt);this.vx-=fz*d;this.vz+=fx*d;turn=-d/dt*Math.cos(sl)/Math.max(7,sp);/* the engine gives back what the slide costs */const v2=Math.hypot(this.vx,this.vz)||1,b=(i.g?.55:.2)*Math.abs(d*Math.sin(sl));this.vx+=this.vx/v2*b;this.vz+=this.vz/v2*b;this.skid=clamp((Math.abs(vl)-1)/7,0,1)*on}
+    else{let gr=K.grip*S.g*(1-.28*G.uWet.value*(W.kind==='otoban'?1:.35))*(i.h&&run?.28:1)*(1-.12*miss.length)*on;const k=1-Math.exp(-gr*dt);this.vx-=fz*vl*k;this.vz+=fx*vl*k;this.push(fx,fz,Math.abs(vl)*k*.35*Math.sign(vf));this.skid=clamp((Math.abs(vl)-1.5)/6,0,1)*on}
+    this.heat+=(clamp(this.skid*sp/20,0,1)-this.heat)*Math.min(1,dt*(this.skid>.1?.7:.35));
     /* steering */
     const st=run?i.s:0;this.steer+=(st-this.steer)*Math.min(1,dt*(st?9:12));const hold=clamp(Math.abs(vf)/5,0,1)*Math.sign(vf||1),maxR=Math.min(1.75,(W.kind==='otoban'?17:13)*S.g/Math.max(6,Math.abs(vf)))*(i.h&&run?1.45:1);let want=-this.steer*maxR*hold;let pull=0;for(const w of c.wheels)pull+=(w.on?(w.flat?.12:0)+Math.abs(w.toe)*.3:w.f?.5:.3)*w.s;want+=pull*.24*hold;
-    if(run&&!st&&sp>6){/* gentle help back to the road's direction */const e=Math.atan(W.slope(this.z+sp*.25))-this.yaw;if(Math.abs(e)<.7)want+=e*1.1}
-    this.r+=(want-this.r)*Math.min(1,dt*(on?6.5*Math.min(1,K.grip/5+.25):.4));this.yaw+=this.r*dt;if(this.toT>0){const e=this.toYaw-this.yaw;this.yaw+=Math.atan2(Math.sin(e),Math.cos(e))*Math.min(1,dt/this.toT);this.toT-=dt;this.r=0}
+    /* in a drift the steering sets the angle of the slide, letting go straightens the car */if(this.dft){const to=clamp(this.steer*(.62+(i.h?.16:0)),-.8,.8);want=turn+clamp((sl-to)*4.6,-2.4,2.4)+pull*.12*hold}
+    if(run&&!st&&sp>6&&!this.dft){/* gentle help back to the road's direction */const e=Math.atan(W.slope(this.z+sp*.25))-this.yaw;if(Math.abs(e)<.7)want+=e*1.1}
+    this.r+=(want-this.r)*Math.min(1,dt*(on?this.dft?9:6.5*Math.min(1,K.grip/5+.25):.4));
+    /* weight moves: the nose dips under braking and lifts under power, the body leans out of a bend */if(gnd>2&&!rp&&dt>0){const e=1-Math.exp(-9*dt);this.aL+=(clamp((this.vx*fx+this.vz*fz-vf0)/dt,-15,11)-this.aL)*e;this.aS+=(clamp(vf*this.r,-13,13)-this.aS)*e;this.vp-=this.aL*.50*dt;this.vr+=this.aS*.62*dt}else{this.aL*=.9;this.aS*=.9}
+    this.yaw+=this.r*dt;if(this.toT>0){const e=this.toYaw-this.yaw;this.yaw+=Math.atan2(Math.sin(e),Math.cos(e))*Math.min(1,dt/this.toT);this.toT-=dt;this.r=0}
     this.x+=this.vx*dt;this.z+=this.vz*dt;
     /* road side */
     const H=W.half,l2=this.x-W.cx(this.z),yr=Math.atan(W.slope(this.z)),nx=Math.cos(yr),nz=-Math.sin(yr);
@@ -254,6 +261,10 @@ export class Game{
     if(this.land){const v=this.land;this.land=0;if((this.landT||0)<=0){this.landT=.4;Sound.crash(clamp((v-5)/16,.08,.5));this.shake+=clamp(v*.04,0,.6);if(v>11){this.hurt(V(this.x,this.y+.35,this.z).add(V(fx,0,fz).multiplyScalar(c.half.z)),V(0,1,0),v*.55,.5)}}}this.landT=Math.max(0,(this.landT||0)-dt);
     if(sp1&&R()<.4)for(const w of miss){const p=V(this.x+w.x*fz+w.z*fx,w.gy+.04,this.z-w.x*fx+w.z*fz);if(W.kind==='otoban'||R()<.4)this.fx.sparks(p,this.vel(),2,4);if(W.kind==='otoban')this.scr=Math.max(this.scr,.7)}
   }
+  /* a drift is worth points: angle times speed, longer slides count more. They are paid out when the car runs straight again */
+  slide(dt){const sp=Math.hypot(this.vx,this.vz),a=Math.abs(Math.atan2(this.vx*Math.cos(this.yaw)-this.vz*Math.sin(this.yaw),Math.max(.1,this.vx*Math.sin(this.yaw)+this.vz*Math.cos(this.yaw))));if(this.dead||this.state!=='run'){this.dp=0;return}
+    if(this.dft&&a>.14&&sp>7&&this.ground){this.dpQ=0;this.dpT=(this.dpT||0)+dt;this.dpM=Math.min(5,1+Math.floor(this.dpT/1.6));this.dp+=sp*Math.min(a,.9)*13*(.8+.2*this.dpM)*dt;this.nitro=Math.min(100,this.nitro+dt*5)}
+    else if(this.dp>0&&(this.dpQ+=dt)>.55){const n=Math.round(this.dp);this.dp=0;this.dpT=0;if(n>=40){this.dsum+=n;this.money+=Math.round(n/6);this.emit('drift',n);Sound.coin()}}}
   push(x,z,a){this.vx+=x*a;this.vz+=z*a}
   /* is the car on a ramp? One wheel is enough, then the whole car goes up with it: nobody tips over because he was half a metre beside it */
   climb(fx,fz,sinp,sinr,dt){let on=null;for(const r of this.W.ramp){const c=Math.cos(r.ry),s=Math.sin(r.ry),up=this.ride===r?.9:.42;for(const w of this.car.wheels){const dx=this.x+w.x*fz+w.z*fx-r.x,dz=this.z-w.x*fx+w.z*fz-r.z,lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)>2.45||lz<-3.65||lz>3.6)continue;const h=r.y+.9+lz*.25,ay=this.y-w.z*sinp+w.x*sinr;if(h<ay+up&&ay<h+.5){on=r;break}}if(on)break}
@@ -304,7 +315,7 @@ export class Game{
       const m0=this.mode?.jam;this.T=this.T.filter(t=>{const g=t.z<this.z-(t.race&&!t.b?400:45)||(t.dir<0&&t.z<this.z-30)||(m0&&t.z<this.z-15)||(t.z>this.z+420&&!t.race);if(g)this.kill(t);return !g});
       for(const p of this.props){const b=p.b;p.cd=(p.cd||0)-dt;if(p.on||(W.water!==null&&p.D.fl&&Math.abs(b.p.z-this.z)<60)){if(W.water!==null&&!p.on)b.sleep=0;this.under(b,dt)}}
       for(const b of this.bits)this.under(b.b,dt);
-      this.worms(dt);this.collect(dt);this.solid(dt);for(const p of this.props)p.b.sync();for(const b of this.bits)b.b.sync();
+      this.worms(dt);this.slide(dt);this.collect(dt);this.solid(dt);for(const p of this.props)p.b.sync();for(const b of this.bits)b.b.sync();
       this.props=this.props.filter(p=>{const g=p.gone||p.b.p.z<this.z-30;if(g)this.scene.remove(p.m);return !g});
       if(!this.body)this.roadside();
       this.bits=this.bits.filter(b=>{const g=b.b.p.z<this.z-60;if(g)this.rid(b);return !g});
@@ -327,19 +338,20 @@ export class Game{
       else if(m.t==='zaman'){if(this.z>=(this.gate+1)*m.step){this.gate++;this.left+=17;Sound.coin();this.emit('gate',this.gate);if(this.gate>=m.gates)this.finish('win')}else if(this.left<=0)this.finish('time')}
       else if(m.t==='tir'){if(this.boss.hp<=0||this.boss.b){if((this.bossT=(this.bossT||0)+dt)>2.2){this.bossT=0;this.finish('win')}}else if(this.left<=0)this.finish('time')}
       else if(m.t==='kacis'){if(this.left<=0)this.finish('win')}
+      else if(m.t==='drift'){if(this.dsum>=m.need)this.finish('win');else if(this.left<=0&&!(this.dp>0&&this.left>-6))this.finish('time')}
       else if((m.t==='cam'||m.t==='maraton'||m.t==='solucan')&&this.z>=m.goal)this.finish('win')}
     else if(!this.goalHit&&this.z>=m.goal){this.goalHit=true;this.money+=m.goal;this.nitro=100;Sound.win();this.emit('goal')}}
   place3d(dt=0){const c=this.car,r=c.root;if(this.body){const b=this.body;r.quaternion.copy(b.q);r.position.copy(b.p).sub(V(0,b.off,0).applyQuaternion(b.q));this.y=r.position.y}else{r.position.set(this.x,this.y,this.z);r.rotation.set(this.pit,this.yaw,this.rol,'YXZ')}
-    const f=this.vx*Math.sin(this.yaw)+this.vz*Math.cos(this.yaw);c.pose(-this.steer*.5,f,dt);this.ghost.set(this.x,this.y,this.z);c.u.uTail.value=this.dead?0:this.inp.b?1.8:.4;c.u.uBurn.value+=(this.burn-c.u.uBurn.value)*Math.min(1,dt*2);c.u.uFlash.value=this.burn?1:0;
+    const f=this.vx*Math.sin(this.yaw)+this.vz*Math.cos(this.yaw);c.pose(this.dft?clamp(Math.atan2(this.vx*Math.cos(this.yaw)-this.vz*Math.sin(this.yaw),Math.max(3,f))*.8,-.6,.6):-this.steer*.5,f,dt);this.ghost.set(this.x,this.y,this.z);c.u.uTail.value=this.dead?0:this.inp.b?1.8:.4;c.u.uBurn.value+=(this.burn-c.u.uBurn.value)*Math.min(1,dt*2);c.u.uFlash.value=this.burn?1:0;
     const h=this.W.head,k=(1-smooth(.15,.5,c.panels.filter(p=>p.k.startsWith('fend')&&p.st===2).length*.3)),n=G.uNight.value,s=this.W.S,dark=Math.max(n,s.r>.8?.35:0,s.f>.03?.3:0),fx=Math.sin(this.yaw),fz=Math.cos(this.yaw);h.intensity=this.dead?0:dark*420*k;const hz=c.L[1]-.1;h.position.set(this.x+fx*hz,this.y+.75,this.z+fz*hz);h.target.position.set(this.x+fx*22,this.y-.3-this.pit*18,this.z+fz*22);const fu=this.R.fogU;fu.uHp.value.copy(h.position);fu.uHd.value.set(fx,-.05,fz).normalize();fu.uHk.value=this.dead?0:dark*k*.7;fu.uFogY.value=this.W.base(this.z)-.5}
   emitters(dt){
     const c=this.car,W=this.W,v=this.vel(),sp=Math.hypot(this.vx,this.vz),fx=Math.sin(this.yaw),fz=Math.cos(this.yaw),K=W.K;if(!dt)return;
     if(!this.body&&this.ground)for(const w of c.wheels){const p=V(this.x+w.x*fz+w.z*fx,(w.gy||this.y)+.08,this.z-w.x*fx+w.z*fz),rear=!w.f,l=Math.abs(this.x-W.cx(this.z))>W.half;const wd=W.water!==null?W.water-w.gy:-1;
       if(rear&&w.on&&wd<0){const i=w.s>0?0:1,a=W.kind==='camur'?.75:W.kind==='toprak'?.34:W.kind==='su'?.4:W.kind==='kar'?.16:W.kind==='col'?.42:(this.skid>.25||(this.inp.b&&sp>8))?.6:0;this.fx.track(i,p.x,(w.gy||0)+.035,p.z,fz,-fx,.13,a)}
       if(wd>.05&&sp>3&&R()<dt*46){const u=p.clone();u.y=W.water+.05;const s=clamp(sp/20,.2,1.2);this.fx.drops(u,v.clone().multiplyScalar(.35).add(V(w.s*fz*4*s,3.4*s,-w.s*fx*4*s)),4,'#8d988f',3*s);this.fx.smoke(u,v.clone().multiplyScalar(.3).add(V(w.s*fz*3*s,2.2*s,-w.s*fx*3*s)),{c:'#c9d2cd',s:.25,ds:1.2,a:.16*s,T:.7,g:4,k:2})}
-      else if(sp>5&&rear){if(W.kind==='toprak'||W.kind==='kar'||W.kind==='col'||(l&&W.kind!=='su'&&!G.uWet.value)){const dry=1-G.uWet.value;if(R()<dt*30*dry)this.fx.smoke(p,v.clone().multiplyScalar(.25),{c:K.dust,s:.3,ds:1.7,a:(W.kind==='col'?.17:.12)*clamp(sp/18,.3,1),T:W.kind==='col'?2.4:1.9,g:-.3,k:1.4})}
+      else if(sp>5&&rear){if(W.kind==='toprak'||W.kind==='kar'||W.kind==='col'||(l&&W.kind!=='su'&&!G.uWet.value)){const dry=1-G.uWet.value;if(R()<dt*30*dry)this.fx.smoke(p,v.clone().multiplyScalar(.25),{c:K.dust,s:.3,ds:1.7,a:(W.kind==='col'?.17:.12)*clamp(sp/18,.3,1),T:W.kind==='col'?2.4:1.9,g:-.3,k:1.4});/* a slide throws up a wall of it */if(this.skid>.25&&R()<dt*42*this.skid*dry)this.fx.smoke(p,v.clone().multiplyScalar(.32).add(V(w.s*.4,.8,0)),{c:K.dust,s:.5,ds:3,a:.46*this.skid,T:2.6,g:-.2,k:1.8})}
         if((W.kind==='camur'||(G.uWet.value>.5&&W.kind==='toprak')||W.kind==='su')&&R()<dt*30)this.fx.drops(p,v.clone().multiplyScalar(.45).add(V(0,2.5,0)),this.inp.g?4:2,K===undefined?'#432':'#3b2715',2.4);
-        if(W.kind==='otoban'){if(G.uWet.value>.4&&R()<dt*34)this.fx.smoke(p,v.clone().multiplyScalar(.45),{c:'#aab4b8',s:.25,ds:2,a:.13,T:.9,g:-.2,k:1});if(this.skid>.3&&R()<dt*30)this.fx.smoke(p,v.clone().multiplyScalar(.2),{c:'#cfcfcc',s:.3,ds:1.8,a:.3*this.skid,T:1.3})}}}
+        if(W.kind==='otoban'){if(G.uWet.value>.4&&R()<dt*34)this.fx.smoke(p,v.clone().multiplyScalar(.45),{c:'#aab4b8',s:.25,ds:2,a:.13,T:.9,g:-.2,k:1});/* rubber smoke: thin at first, thick and white when the tyres are hot */const q=(this.skid>.2?this.skid:sp<8&&this.inp.g&&this.state==='run'&&!this.dead?.35:0)*(1-.8*G.uWet.value);if(q>.1){const h=.35+.65*this.heat;if(R()<dt*64*q)this.fx.smoke(p,v.clone().multiplyScalar(.24).add(V(0,.25,0)),{c:'#e4e4e2',s:.45,ds:2.6+1.8*h,a:.95*q*h,T:1.4+1.7*h,g:-.5,k:1.2,dr:1.6});if(this.skid>.75&&R()<dt*9)this.fx.sparks(p,v.clone().multiplyScalar(.3),1,2)}}}}
     /* dirt collects on the body, deep water and rain take some of it away */
     const mu=c.u.uMud,t={toprak:.55,su:.30,camur:1,kar:.5,col:.5,otoban:.12+.15*G.uWet.value}[W.kind];if(sp>4)mu.value+=(t-mu.value)*dt*(W.kind==='camur'?.055:.03);if((this.wd||0)>.5)mu.value*=1-.25*dt;
     if(W.water!==null){const a=W.wu.uTrail.value;for(const q of a)q.w=Math.max(0,q.w-dt*.55);if(this.wd>.04&&sp>2&&(this.tr-=dt)<0){this.tr=.13;const q=a.pop();q.set(this.x+fx*1.2,this.z+fz*1.2,clamp(sp/14,.2,1),1);a.unshift(q)}}

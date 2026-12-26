@@ -22,8 +22,11 @@ export const CHAL=[
   {id:'tirci',t:'hurda',car:'kamyon',n:'Tırcı',d:'Kamyonu sana verdik. 75 saniyede 30 araç ez.',kind:'otoban',s:'safak',time:75,need:30,den:3.4,prize:[8000]},
   {id:'oto',t:'zaman',car:'otobus',n:'Son Otobüs',d:'Otobüsle karda yetiş. Her kapı süre verir.',kind:'kar',s:'karli',time:30,step:400,gates:9,den:.8,prize:[8000]},
   {id:'mar',t:'maraton',n:'10 Kilometre',d:'Tek arabayla on kilometre. Tamir kutularını kaçırma.',kind:'otoban',s:'altin',goal:10000,den:1.3,prize:[25000]},
+  {id:'dri',t:'drift',n:'Drift Ustası',d:'100 saniyede 5000 drift puanı topla. El freni ve direksiyonla kay, sonra direksiyonla açıyı tut.',kind:'otoban',s:'altin',time:100,need:5000,den:.35,prize:[9000]},
   {id:'sol',t:'solucan',n:'Solucandan Kaç',d:'Arkanda dev bir solucan var. 3 kilometre boyunca yakalanma.',kind:'col',s:'colaltin',goal:3000,den:.55,prize:[10000]}
 ];
+/* paint shop: free, the look is kept with the car */
+export const PAINTS={'#b3121a':'Kırmızı','#e8590c':'Turuncu','#f2b705':'Sarı','#6aa51e':'Yeşil','#0f6b45':'Koyu yeşil','#12a5a0':'Turkuaz','#1f6fd6':'Mavi','#14234a':'Lacivert','#6b2fb0':'Mor','#e0569a':'Pembe','#6b4a2f':'Kahverengi','#0e0f11':'Siyah','#7d858c':'Gümüş','#f1efe8':'Beyaz'};
 export const UP={e:{n:'Motor',d:'Hız ve çekiş'},a:{n:'Zırh',d:'Geç parçalanır'},t:{n:'Lastik',d:'Yol tutuş'},n:{n:'Nitro',d:'Uzun basar'}};
 export const upCost=(car,l)=>Math.round((700+car.price*.07)*(l+1)*(1+l*.35)/50)*50;
 const K='breaksmash.v1',D={m:0,cur:'halk',own:{halk:{e:0,a:0,t:0,n:0}},best:{},ch:{},km:0,smash:0,set:{q:-1,snd:1,fx:{}}};

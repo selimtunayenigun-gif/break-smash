@@ -1,5 +1,5 @@
 // Cars that really come apart: panels, glass, wheels, crumpling metal
-import {T,carMat,freeMat,shadeMat,clamp,mix} from './gfx.js';
+import {T,dressPaint,carMat,freeMat,shadeMat,clamp,mix} from './gfx.js';
 import {loadModel,raw,join,geometry,box,cyl,xform} from './models.js';
 import {truck,bus,plain,top,melons} from './heavy.js';
 import {faces} from './unpack.js';
@@ -107,7 +107,7 @@ export class Car{
   /* o.lean: the shadow is cast by the light model instead of every single piece */
   constructor(d,o={}){
     this.d=d;this.id=d.id;this.root=new T.Group();this.body=new T.Group();this.root.add(this.body);this.body.position.y=d.lift||0;const c=d.c;this.lean=!!o.lean;this.hold=0;this.gone=false;
-    this.mat=carMat({paint:o.paint||c.paint,rust:o.rust??c.rust});this.gmat=carMat({glass:true});this.u=this.mat.userData.u;
+    this.mat=carMat({paint:o.paint||c.paint,rust:o.rust??c.rust});this.gmat=carMat({glass:true});this.u=this.mat.userData.u;this.repaint(o.look);
     if(d.under){const m=new T.Mesh(sheet(d.under).g,this.mat);m.castShadow=true;this.root.add(m)}
     if(this.lean){const m=this.sm=new T.Mesh(d.shade,shadeMat());m.castShadow=true;this.body.add(m)}
     this.core=new Shell(d.body,this.mat,{noShadow:this.lean});this.body.add(this.core.mesh);this.engine=new Shell(d.P.engine,this.mat,{noShadow:this.lean});this.body.add(this.engine.mesh);this.panels=[];this.wins=[];this.wheels=[];
@@ -117,6 +117,7 @@ export class Car{
     this.L=[d.M.L[0],d.M.L[1]];this.half=new T.Vector3(d.M.W,d.M.H/2,(d.M.L[1]-d.M.L[0])/2);
     this.eng=100;this.soft=1;this.armor=o.armor||c.arm;this.crush=0;this.jobs=[];this.onPart=null;this.onGlass=null;this.root.updateMatrixWorld(true);
   }
+  repaint(look){dressPaint(this.u,look,this.d.c.paint,this.d.c.rust)}
   panel(k){const q=k.replace(/\d?[LR]$/,''),t=k.startsWith('bump')?k:q,s=new Shell(this.d.P[k],this.mat,{soft:k==='ex'?.4:1.05,noShadow:this.lean}),b=s.bb,c=b.getCenter(V()),g=new T.Group(),piv=HINGE[t]?new T.Vector3(...HINGE[t](b)):c.clone(),hp=HP[t]||35;g.position.copy(piv);s.mesh.position.copy(piv).negate();g.add(s.mesh);this.body.add(g);return {k,name:NAMES[t]||k,s,g,piv,c,hp,max:hp,st:0,t:0,a:0,va:0}}
   wheel(w){const sp=w.sp=new T.Group(),m=w.m=new T.Mesh(this.d.wg[0],this.mat);m.scale.set(w.r*(this.d.M.tw||1),w.r,w.r);m.castShadow=true;sp.add(m);if(w.s<0)sp.rotation.y=Math.PI;w.g.add(sp);w.g.visible=true}
   /* the tyre is gone, the rim stays */
