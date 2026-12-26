@@ -45,7 +45,7 @@ vec3 airSky(vec3 d,vec3 S){vec2 a=normalize(d.xz+1e-5),s=normalize(S.xz+1e-5);re
 const CN=64;
 export class Clip{
   constructor(root,land,levels=6){
-    this.u={tE:{value:null},tG:{value:TEX.grass},tA:{value:TEX.dirt},tR:{value:TEX.rock},uOff:{value:new T.Vector4()},uWave:{value:new T.Vector4()},uK:{value:new T.Vector4(1,0,-.5,0)},uSpan:{value:new T.Vector2()},uTone:{value:new T.Color(1,1,1)},uSplat:{value:1}};
+    this.u={tMo:{value:null},tE:{value:null},tG:{value:TEX.grass},tA:{value:TEX.dirt},tR:{value:TEX.rock},uOff:{value:new T.Vector4()},uWave:{value:new T.Vector4()},uK:{value:new T.Vector4(1,0,-.5,0)},uSpan:{value:new T.Vector2()},uTone:{value:new T.Color(1,1,1)},uSplat:{value:1}};
     const pos=[],i0=[],i1=[];for(let j=0;j<=CN;j++)for(let i=0;i<=CN;i++)pos.push(i-CN/2,0,j-CN/2);const q=CN/4-2;for(let j=0;j<CN;j++)for(let i=0;i<CN;i++){const a=j*(CN+1)+i,t=[a,a+CN+1,a+1,a+1,a+CN+1,a+CN+2];i0.push(...t);const x=i-CN/2+.5,z=j-CN/2+.5;if(Math.abs(x)>q||Math.abs(z)>q)i1.push(...t)}
     const P=new T.BufferAttribute(new Float32Array(pos),3),Nn=new T.BufferAttribute(new Float32Array(pos.length).map((_,i)=>i%3===1?1:0),3);this.m=[];this.mat=this.material();
     for(let l=0;l<levels;l++){const g=new T.BufferGeometry();g.setAttribute('position',P);g.setAttribute('normal',Nn);g.setIndex(l?i1:i0);const m=new T.Mesh(g,this.mat);m.frustumCulled=false;const s=6*(1<<l);m.scale.set(s,1,s);m.userData.s=s;root.add(m);this.m.push(m)}
@@ -53,23 +53,25 @@ export class Clip{
   show(v){for(const m of this.m)m.visible=!!v}
   move(x,z){for(const m of this.m){const s=m.userData.s*2;m.position.set(Math.round(x/s)*s,0,Math.round(z/s)*s)}}
   material(){
-    const H=`uniform sampler2D tE;uniform vec4 uOff,uWave,uK;uniform vec2 uSpan;
+    const H=`uniform sampler2D tE,tMo;uniform float uSide;
+float shore(float s){return smoothstep(uHalf+14.,uHalf+50.,s*uSide);}
+uniform vec4 uOff,uWave,uK;uniform vec2 uSpan;
 float baseY(float z){return smoothstep(40.,200.,z)*(uWave.x*sin(z/uWave.y)+uWave.z*sin(z/uWave.w));}
-float landY(vec2 p,float lod){float a=abs(p.x-roadX(p.y));float h=baseY(p.y)*(1.-smoothstep(200.,900.,a)*.7)+uK.y+smoothstep(uHalf+8.,uHalf+70.,a)*(textureLod(tE,p/${HILL}.+uOff.xy,lod).r*${HILLH}.-3.);float e=textureLod(tE,p/${MOUNT}.+uOff.zw,lod).r;return h+smoothstep(170.,1500.,a)*(e*e*uK.x+20.*e);}`;
+float landY(vec2 p,float lod){float a=abs(p.x-roadX(p.y));float h=baseY(p.y)*(1.-smoothstep(200.,900.,a)*.7)+uK.y+smoothstep(uHalf+8.,uHalf+70.,a)*(textureLod(tE,p/${HILL}.+uOff.xy,lod).r*${HILLH}.-3.);float k=shore(p.x-roadX(p.y));if(k>=1.)return -14.;vec4 q=textureLod(tMo,p/${MOUNT}.+uOff.zw,lod);float e=q.r;return mix(h,-14.,k)+(1.-k)*smoothstep(170.,1500.,a)*(e*e*uK.x+20.*e);}`;
     const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.95});m.onBeforeCompile=s=>{Object.assign(s.uniforms,G,this.u);
       s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>\nvarying vec3 vW;varying float vA;${ROAD}${H}`).replace('#include <begin_vertex>',`vec3 transformed=position;{vec3 w=(modelMatrix*vec4(position,1.)).xyz;float cs=modelMatrix[0].x;
  /* the outer edge of each ring slides onto the coarser grid outside it, so there are no cracks */
  vec2 r=max(abs(position.xz)-${CN/2-8}.,0.);float mo=clamp(max(r.x,r.y)/6.,0.,1.);vec2 od=mod(position.xz+${CN}.,2.);float y=landY(w.xz,0.);if(mo>0.){float y2=.5*(landY(w.xz-od*cs,0.)+landY(w.xz+od*cs,0.));y=mix(y,y2,mo);}
  float a=abs(w.x-roadX(w.z));vA=a;float in_=(1.-smoothstep(112.,146.,a))*smoothstep(uSpan.x,uSpan.x+20.,w.z)*(1.-smoothstep(uSpan.y-30.,uSpan.y-6.,w.z));y-=in_*30.+(1.-smoothstep(30.,60.,a))*.6;transformed.y=y;vW=vec3(w.x,y,w.z);}`);
       s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vW;varying float vA;uniform sampler2D tG,tA,tR;uniform vec3 uTone;uniform float uWet,uNormK,uSplat;${NOISE}${ROAD}${H}vec3 gN;`)
-      .replace('#include <color_fragment>',`vec2 P=vW.xz;float D=length(vViewPosition),e=max(5.,D*.010),ld=log2(max(1.,D/900.));float hx=landY(P+vec2(e,0.),ld)-landY(P-vec2(e,0.),ld),hz=landY(P+vec2(0.,e),ld)-landY(P-vec2(0.,e),ld);gN=normalize(vec3(-hx,2.*e,-hz));
- vec4 E1=texture2D(tE,P/${HILL}.+uOff.xy),E2=texture2D(tE,P/${MOUNT}.+uOff.zw);float mt=smoothstep(250.,1200.,vA);vec2 fs=mix(E1.gb,E2.gb,mt);
+      .replace('#include <color_fragment>',`vec2 P=vW.xz;float D=length(vViewPosition),e=max(5.,D*.010),ld=log2(max(1.,D/900.));float hx=landY(P+vec2(e,0.),ld)-landY(P-vec2(e,0.),ld),hz=landY(P+vec2(0.,e),ld)-landY(P-vec2(0.,e),ld);float bo=1.+.9*smoothstep(400.,1200.,vA);gN=normalize(vec3(-hx*bo,2.*e,-hz*bo));
+ vec4 E1=texture2D(tE,P/${HILL}.+uOff.xy),E2=texture2D(tMo,P/${MOUNT}.+uOff.zw);float mt=smoothstep(250.,1200.,vA);vec2 fs=mix(E1.gb,E2.gb,mt);
  float big=fbm2(P*.012),near=exp(-D*.004);vec4 g=mix(texture2D(tG,P*.021),texture2D(tG,P*.2),near),a=texture2D(tA,P*.034),rx=texture2D(tR,vW.zy*.012),rz=texture2D(tR,vW.xy*.012);vec4 rk=mix(rz,rx,smoothstep(.35,.65,abs(gN.x)/(abs(gN.x)+abs(gN.z)+.001)));
  /* splat weights: steep = rock, gullies = gravel, flats = grass and fields, slopes = woods */
  float sl=1.-gN.y;vec4 w=vec4(1.,smoothstep(.45,.62,big+fs.y*.3)*(1.-mt*.6),smoothstep(.10,.30,sl+mt*.05)*1.6,smoothstep(.45,.8,fs.x)*.9);w=pow(w*(.35+vec4(g.z,a.z,rk.z,a.z)),vec4(3.));w/=dot(w,vec4(1.));if(uSplat<.5)w=vec4(1.,0.,0.,0.);
  float wood=smoothstep(.50,.58,fbm2(P*.02+4.)+.16*vn2(P*.12)-.05)*(1.-smoothstep(.22,.4,sl))*smoothstep(90.,200.,vA)*uSplat;
  vec3 c=w.x*mix(vec3(.10,.125,.040),vec3(.225,.20,.085),smoothstep(.3,.7,big))*(.5+1.*g.z)+w.y*vec3(.27,.20,.115)*(.5+.8*a.z)+w.z*mix(vec3(.17,.155,.14),vec3(.30,.275,.245),rk.z)*(.6+.6*rk.z)+w.w*vec3(.30,.275,.235)*(.5+.8*a.z);
- c=mix(c,vec3(.028,.050,.020)*(.5+1.2*vn2(P*.35)),wood);c=mix(c,vec3(.26,.18,.11),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*(1.-uK.w));c=mix(c,vec3(.07,.07,.072),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*uK.w);
+ c=mix(c,vec3(.028,.050,.020)*(.5+1.2*vn2(P*.35)),wood);/* snow lies on what is high and not too steep */{float sn=smoothstep(185.,285.,vW.y+big*60.-sl*150.+fs.x*40.)*smoothstep(400.,1100.,vA);c=mix(c,vec3(.74,.78,.84)*(.8+.3*rk.z),sn);}if(uSide!=0.)c=mix(c,vec3(.40,.32,.21)*(.6+.6*a.z),smoothstep(-5.2,-6.6,vW.y+(big-.5)*1.6));c=mix(c,vec3(.26,.18,.11),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*(1.-uK.w));c=mix(c,vec3(.07,.07,.072),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*uK.w);
  vec2 nn=(w.x*(g.xy*2.-1.)*.5+w.y*(a.xy*2.-1.)*.5+w.z*(rk.xy*2.-1.)*1.3)*uNormK;gN=normalize(gN+vec3(nn.x,0.,nn.y)*.7);diffuseColor.rgb=c*uTone*mix(1.,.72,uWet);`)
       .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')};return m}
 }

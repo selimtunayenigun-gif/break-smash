@@ -80,3 +80,4 @@ button:focus-visible{outline:3px solid var(--r);outline-offset:3px}
 @media(max-aspect-ratio:1/1) and (max-width:385px){.tl,.tr{width:60px;height:76px}.tr{left:calc(var(--sl) + 66px)}.tg,.tn{width:70px}.tk,.th{width:60px;right:calc(var(--sr) + 76px);font-size:13px}}
 @media(max-aspect-ratio:1/1){.cars{grid-template-columns:repeat(3,1fr);gap:6px}.ups{grid-template-columns:repeat(4,1fr);gap:6px}.cars .card,.ups .card{min-height:58px;padding:8px 9px;font-size:14.5px}.cars .card small,.ups .card small{font-size:12.5px}.slab.wide.mid1{max-height:68%}}
 @media(max-width:760px) and (orientation:landscape) and (max-height:480px){.slab.res{width:66vw}.res .sum{column-gap:14px}.res .sum div{font-size:13px;gap:6px}.res .sum .tot{font-size:22px}}
+@media(max-width:640px){.seg button{letter-spacing:-.04em;font-size:12.5px}.tog{font-size:13px;overflow-wrap:anywhere}}

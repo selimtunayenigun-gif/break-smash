@@ -251,10 +251,15 @@ export class Game{
     /* the engine: steam, black smoke, flames */
     const e=c.eng,p=c.body.localToWorld(V(0,.88,c.d.M.wh.F[0]+.1));if(this.state!=='menu'){if(e<50&&R()<dt*(8+(50-e)*.4)){const b=e<28;this.fx.smoke(p,v.clone().multiplyScalar(.55).add(V(0,1.2,0)),{c:e<20?'#121110':b?'#3a3734':'#c9cbca',s:.16,ds:1.1,a:b?.2:.09,T:1.1,g:-1.6,k:.9})}
       if(e<13&&!this.fire&&this.state==='run')this.ignite(V(0,.8,1));const F=this.fire;if(F){F.t+=dt;const q=c.body.localToWorld(F.h.clone()),big=clamp(.55+F.t*.09,0,1.35);if(R()<dt*38)this.fx.fire(q,v,big);if(R()<dt*22)this.fx.smoke(q.clone().add(V(0,.8,0)),v.clone().multiplyScalar(.5).add(V(0,2.4,0)),{c:'#0f0e0d',s:.3,ds:1.7,a:.34,T:1.9,g:-1.8,k:.8});if((F.w=(F.w||0)-dt)<0){F.w=.22;c.wear(F.h,.45+Math.min(1.5,F.t*.13),.075,1,1)}if(!this.dead)c.eng-=dt*(F.front?3.0:1.9)}}
+    this.plumes(v);
     for(const t of this.T)if(t.fire&&Math.abs(t.z-this.z)<70){const F=t.fire;F.t+=dt;if(F.t<14){const q=t.s.root.localToWorld(F.h.clone()),tv=t.b?t.b.v:V();if(R()<dt*26)this.fx.fire(q,tv,.95);if(R()<dt*12)this.fx.smoke(q.clone().add(V(0,.8,0)),V(0,2.4,0),{c:'#0f0e0d',s:.35,ds:1.7,a:.34,T:1.9,g:-1.6,k:.8});if((F.w=(F.w||0)-dt)<0){F.w=.3;t.s.wear(F.h,.5+F.t*.14,.1,1,1)}}}
     if(this.nOn){for(const s of [.4,-.4]){const q=c.body.localToWorld(V(s,.32,c.L[0]-.1));this.fx.glow.add({x:q.x,y:q.y,z:q.z,vx:v.x*.75,vy:0,vz:v.z*.75,s:.17,ds:-.5,T:.22,r:.7,gg:1.8,b:6,a:.8})}}
     const lk=W.S.n>.6?1:0;if(lk){}
   }
+  /* the three nearest plumes get a real volume */
+  plumes(v){const u=this.R.fogU,L=[];if(FX.vapor&&this.state!=='menu'){const c=this.car,e=c.eng,lag=V(-clamp(v.x,-30,30)*.07,1.7,-clamp(v.z,-30,30)*.07);if(this.fire)L.push([c.body.localToWorld(this.fire.h.clone()),lag.clone().multiply(V(1,1.9,1)),.8,1,-1]);else if(e<50)L.push([c.body.localToWorld(V(0,.9,c.d.M.wh.F[0]+.2)),lag,clamp((50-e)*.02,.15,.6),e<24?.85:0,-1]);
+      for(const t of this.T)if(t.fire&&t.fire.t<16){const d=Math.abs(t.z-this.z);if(d<75)L.push([t.s.root.localToWorld(t.fire.h.clone()),V(1.2,6.5,.6),Math.min(1,t.fire.t*.5)*clamp((16-t.fire.t)*.4,0,1),1,d])}L.sort((a,b)=>a[4]-b[4])}
+    for(let i=0;i<3;i++){const p=L[i];if(p){u.uVa.value[i].set(p[0].x,p[0].y,p[0].z,p[2]);u.uVd.value[i].set(p[1].x,p[1].y,p[1].z,p[3])}else u.uVa.value[i].w=0}}
   look(dt){
     const cam=this.cam,W=this.W,c=this.car;const asp=innerWidth/innerHeight;cam.aspect=asp;const sp=Math.hypot(this.vx,this.vz);this.shake=Math.max(0,this.shake-dt*2.6);this.hit=Math.max(0,this.hit-dt*1.8);let f=mix(52,66,clamp(sp/45,0,1))+(this.nOn?7:0);
     if(this.state==='menu'){const a=this.menuA??.6;this.orb=(this.orb||0)+dt*.07;const r=(this.menuR||6.6)*(asp<1?1.25:1),w=a+Math.sin(this.orb)*.35;const t=V(this.x,this.y+.55,this.z);cam.position.set(t.x+Math.sin(w)*r,t.y+1.0,t.z+Math.cos(w)*r);cam.position.y=Math.max(cam.position.y,W.h(cam.position.x,cam.position.z)+.4);cam.fov=asp<1?52:36;cam.updateProjectionMatrix();cam.lookAt(t);

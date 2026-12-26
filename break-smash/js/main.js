@@ -6,10 +6,10 @@ import {progress} from './models.js';
 import {Sound} from './sound.js';
 import {CHAP,LEVELS,CHAL,UP,upCost,save,store,open,stars,tl} from './data.js';
 const $=s=>document.querySelector(s),ui=$('#ui'),hud=$('#hud'),touch=$('#touch'),Q=new URLSearchParams(location.search);
-const FXN={noise:'Prosedürel gürültü',normal:'Normal haritası',rough:'Pürüz haritası',ao:'Ortam gölgesi (AO)',shadow:'Yumuşak gölge',rain:'Yağmur',ssr:'Ekran yansıması (SSR)',mblur:'Hareket bulanıklığı',rim:'Fresnel kenar ışığı',fog:'Hacimsel sis',bloom:'Işık taşması (bloom)',aces:'ACES film tonu',erode:'Hidrolik erozyon',clip:'Uzak arazi (clipmap)',splat:'Doku karışımı (splatting)',air:'Rayleigh saçılması',ibl:'Görüntü tabanlı ışık (IBL)',rays:'Işık huzmeleri',wfc:'Kendi kurulan şehir (WFC)',room:'Bina içi (interior mapping)'};
+const FXN={noise:'Prosedürel gürültü',normal:'Normal haritası',rough:'Pürüz haritası',ao:'Ortam gölgesi (AO)',shadow:'Yumuşak gölge',rain:'Yağmur',ssr:'Ekran yansıması (SSR)',mblur:'Hareket bulanıklığı',rim:'Fresnel kenar ışığı',fog:'Hacimsel sis',bloom:'Işık taşması (bloom)',aces:'ACES film tonu',erode:'Hidrolik erozyon',clip:'Uzak arazi (clipmap)',splat:'Doku karışımı (splatting)',air:'Rayleigh saçılması',ibl:'Görüntü tabanlı ışık (IBL)',rays:'Işık huzmeleri',wfc:'Kendi kurulan şehir (WFC)',room:'Bina içi (interior mapping)',pbr:'PBR boya (metalik pul)',ridge:'Sırtlı dağlar (ridged fractal)',sea:'Deniz (dalga spektrumu)',vapor:'Hacimsel buhar ve duman',cloud:'Hacimsel bulut',lens:'Anamorfik lens'};
 const coarse=matchMedia('(pointer:coarse)').matches||Q.has('touch');let R,G,last=0,mode=null,page='';
 const quality=()=>Q.has('q')?+Q.get('q'):save.set.q>=0?save.set.q:(coarse?1:2);
-const applyFx=()=>{for(const k in FX)FX[k]=save.set.fx[k]===0?0:1;import('./gfx.js').then(m=>{const g=m.G;g.uNoiseK.value=FX.noise;g.uNormK.value=FX.normal;g.uRoughK.value=FX.rough;g.uRimK.value=FX.rim;g.uRoom.value=FX.room;g.uSplatK.value=FX.splat});if(G)G.W.sun.castShadow=!!FX.shadow};
+const applyFx=()=>{for(const k in FX)FX[k]=save.set.fx[k]===0?0:1;import('./gfx.js').then(m=>{const g=m.G;g.uNoiseK.value=FX.noise;g.uNormK.value=FX.normal;g.uRoughK.value=FX.rough;g.uRimK.value=FX.rim;g.uRoom.value=FX.room;g.uPbr.value=FX.pbr;g.uSplatK.value=FX.splat});if(G)G.W.sun.castShadow=!!FX.shadow};
 const applyQ=()=>{const q=quality();R.scale=Q.has('q')?1:clamp(save.set['s'+q]||1,.62,1);R.setQuality(q);const s=G.W.sun.shadow,n=[1024,1536,2048][q];if(s.mapSize.x!==n){s.mapSize.set(n,n);s.map?.dispose();s.map=null}};
 const upg=()=>save.own[save.cur];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -85,7 +85,7 @@ function pace(dt){
 }
 async function boot(){
   const bar=$('#bootbar');progress.cb=()=>bar.style.width=progress.now/Math.max(4,progress.all)*85+'%';
-  try{R=new Renderer($('#view'));makeTextures(512);G=new Game(R);Sound.set(!!save.set.snd);await G.init();applyFx();applyQ();wire();$('#view').addEventListener('webglcontextlost',pause);$('#view').addEventListener('webglcontextrestored',()=>setTimeout(()=>{G.W.light();R.dirty=true},0));await backdrop();bar.style.width='100%';window.__g=G;window.__R=R;window.__play=play;window.__hud=drawHud;window.__L={LEVELS,CHAL};show('home');G.more();requestAnimationFrame(t=>{last=t;frame(t);$('#boot').classList.add('off')})}
+  try{R=new Renderer($('#view'));makeTextures(512);G=new Game(R);Sound.set(!!save.set.snd);await G.init();applyFx();applyQ();wire();$('#view').addEventListener('webglcontextlost',pause);$('#view').addEventListener('webglcontextrestored',()=>setTimeout(()=>{G.W.light(true);R.dirty=true},0));await backdrop();bar.style.width='100%';window.__g=G;window.__R=R;window.__play=play;window.__hud=drawHud;window.__L={LEVELS,CHAL};show('home');G.more();requestAnimationFrame(t=>{last=t;frame(t);$('#boot').classList.add('off')})}
   catch(e){console.error(e);$('#bootmsg').textContent=/webgl/i.test(e.message)?'Bu cihazda WebGL 2 açılamadı.':'Yüklenemedi: '+e.message}
 }
 boot();
