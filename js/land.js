@@ -63,7 +63,7 @@ float landY(vec2 p,float lod){float a=abs(p.x-roadX(p.y));float h=baseY(p.y)*(1.
  /* the outer edge of each ring slides onto the coarser grid outside it, so there are no cracks */
  vec2 r=max(abs(position.xz)-${CN/2-8}.,0.);float mo=clamp(max(r.x,r.y)/6.,0.,1.);vec2 od=mod(position.xz+${CN}.,2.);float y=landY(w.xz,0.);if(mo>0.){float y2=.5*(landY(w.xz-od*cs,0.)+landY(w.xz+od*cs,0.));y=mix(y,y2,mo);}
  float a=abs(w.x-roadX(w.z));vA=a;float in_=(1.-smoothstep(112.,146.,a))*smoothstep(uSpan.x,uSpan.x+20.,w.z)*(1.-smoothstep(uSpan.y-30.,uSpan.y-6.,w.z));y-=in_*30.+(1.-smoothstep(30.,60.,a))*.6;transformed.y=y;vW=vec3(w.x,y,w.z);}`);
-      s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vW;varying float vA;uniform sampler2D tG,tA,tR;uniform vec3 uTone;uniform float uWet,uNormK,uSplat;${NOISE}${ROAD}${H}vec3 gN;`)
+      s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vW;varying float vA;uniform sampler2D tG,tA,tR;uniform vec3 uTone;uniform float uWet,uNormK,uSplat,uSnow;${NOISE}${ROAD}${H}vec3 gN;`)
       .replace('#include <color_fragment>',`vec2 P=vW.xz;float D=length(vViewPosition),e=max(5.,D*.010),ld=log2(max(1.,D/900.));float hx=landY(P+vec2(e,0.),ld)-landY(P-vec2(e,0.),ld),hz=landY(P+vec2(0.,e),ld)-landY(P-vec2(0.,e),ld);float bo=1.+.9*smoothstep(400.,1200.,vA);gN=normalize(vec3(-hx*bo,2.*e,-hz*bo));
  vec4 E1=texture2D(tE,P/${HILL}.+uOff.xy),E2=texture2D(tMo,P/${MOUNT}.+uOff.zw);float mt=smoothstep(250.,1200.,vA);vec2 fs=mix(E1.gb,E2.gb,mt);
  float big=fbm2(P*.012),near=exp(-D*.004);vec4 g=mix(texture2D(tG,P*.021),texture2D(tG,P*.2),near),a=texture2D(tA,P*.034),rx=texture2D(tR,vW.zy*.012),rz=texture2D(tR,vW.xy*.012);vec4 rk=mix(rz,rx,smoothstep(.35,.65,abs(gN.x)/(abs(gN.x)+abs(gN.z)+.001)));
@@ -72,6 +72,7 @@ float landY(vec2 p,float lod){float a=abs(p.x-roadX(p.y));float h=baseY(p.y)*(1.
  float wood=smoothstep(.50,.58,fbm2(P*.02+4.)+.16*vn2(P*.12)-.05)*(1.-smoothstep(.22,.4,sl))*smoothstep(90.,200.,vA)*uSplat;
  vec3 c=w.x*mix(vec3(.10,.125,.040),vec3(.225,.20,.085),smoothstep(.3,.7,big))*(.5+1.*g.z)+w.y*vec3(.27,.20,.115)*(.5+.8*a.z)+w.z*mix(vec3(.17,.155,.14),vec3(.30,.275,.245),rk.z)*(.6+.6*rk.z)+w.w*vec3(.30,.275,.235)*(.5+.8*a.z);
  c=mix(c,vec3(.028,.050,.020)*(.5+1.2*vn2(P*.35)),wood);/* snow lies on what is high and not too steep */{float sn=smoothstep(185.,285.,vW.y+big*60.-sl*150.+fs.x*40.)*smoothstep(400.,1100.,vA);c=mix(c,vec3(.74,.78,.84)*(.8+.3*rk.z),sn);}if(uSide!=0.)c=mix(c,vec3(.40,.32,.21)*(.6+.6*a.z),smoothstep(-5.2,-6.6,vW.y+(big-.5)*1.6));c=mix(c,vec3(.26,.18,.11),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*(1.-uK.w));c=mix(c,vec3(.07,.07,.072),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*uK.w);
+ /* winter: white fields, dark woods with snow between the trees, bare rock on steep faces */if(uSnow>0.){float sn=1.-smoothstep(.30,.62,sl+rk.z*.12)*.8;sn*=1.-wood*.62;c=mix(c,vec3(.70,.745,.80)*(.86+.2*g.z)*mix(1.,.93,big),sn*uSnow);}
  vec2 nn=(w.x*(g.xy*2.-1.)*.5+w.y*(a.xy*2.-1.)*.5+w.z*(rk.xy*2.-1.)*1.3)*uNormK;gN=normalize(gN+vec3(nn.x,0.,nn.y)*.7);diffuseColor.rgb=c*uTone*mix(1.,.72,uWet);`)
       .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')};return m}
 }

@@ -83,3 +83,18 @@ button:focus-visible{outline:3px solid var(--r);outline-offset:3px}
 @media(max-width:640px){.seg button{letter-spacing:-.04em;font-size:12.5px}.tog{font-size:13px;overflow-wrap:anywhere}}
 .touching .spd{font-size:24px;bottom:calc(var(--sb) + 18px);white-space:nowrap;text-shadow:0 1px 4px #000}.touching .spd small{display:inline;margin-left:4px}.dmg .hot{animation:hot .5s steps(2) infinite}@keyframes hot{50%{fill:#ff8a1e}}
 @media(orientation:landscape){.touching .dmg{width:min(62px,calc((100dvh - var(--st) - var(--sb) - 186px)*.535))}}
+
+/* chapters as tabs, five roads each */
+.roads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-right:22px}.roads .card{margin:0}.roads .card[disabled] .st{opacity:.35}
+.radio{display:grid;grid-template-columns:auto 1fr 1.25fr;gap:10px;align-items:center;padding-right:22px}.radio .seg{margin:0}.radio h3,.box h3{font-weight:800;font-stretch:115%;font-size:18px}
+.box .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.box .seg{margin:0}
+/* the garage is a shelf that slides sideways */
+.cars,.slab.wide .cars{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-columns:minmax(124px,1fr);overflow-x:auto;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:var(--k) transparent;padding-bottom:6px;margin-right:22px;padding-right:0;flex:none}
+.pop.good{color:#8dff9a}.pop.event{color:#fff;background:var(--r);padding:2px 14px;text-shadow:none;animation-duration:2.2s}
+.song{position:absolute;left:var(--sl);top:calc(var(--st) + 92px);font-size:14px;font-weight:600;opacity:0}.song.on{animation:song 4s}@keyframes song{0%,100%{opacity:0}12%,80%{opacity:.9}}
+@media(max-aspect-ratio:1/1){.roads{grid-template-columns:1fr 1fr;padding-right:0}.radio{grid-template-columns:1fr;gap:6px;padding-right:0}.cars,.slab.wide .cars{grid-auto-columns:minmax(112px,1fr);margin-right:0}.slab .seg{margin-right:0}}
+@media(max-height:480px) and (orientation:landscape){.radio h3{display:none}.radio{grid-template-columns:1fr 1.25fr;gap:8px}.box{padding:14px 20px;gap:7px}.box h2{font-size:24px}.box h3{display:none}.box .big{min-height:42px}}
+.tog::after{white-space:nowrap;flex:none}
+.cars,.slab.wide .cars{grid-auto-columns:max(104px,27%)}
+@media(max-aspect-ratio:1/1){.cars,.slab.wide .cars{grid-auto-columns:max(94px,27%)}}
+@media(max-height:480px) and (orientation:landscape){.radio{grid-template-columns:1fr}}

@@ -23,12 +23,16 @@ export class Body{
   }
   sync(){if(this.obj){this.obj.position.copy(this.p);this.obj.quaternion.copy(this.q)}}
 }
-/* two upright boxes seen from above: returns contact point, normal from b to a, depth */
-export function overlap(a,b){
-  const ax=[Math.cos(a.yaw),-Math.sin(a.yaw)],az=[Math.sin(a.yaw),Math.cos(a.yaw)],bx=[Math.cos(b.yaw),-Math.sin(b.yaw)],bz=[Math.sin(b.yaw),Math.cos(b.yaw)],dx=a.x-b.x,dz=a.z-b.z;let best=1e9,N=null;
-  for(const X of [ax,az,bx,bz]){const d=dx*X[0]+dz*X[1],ra=a.hw*Math.abs(ax[0]*X[0]+ax[1]*X[1])+a.hl*Math.abs(az[0]*X[0]+az[1]*X[1]),rb=b.hw*Math.abs(bx[0]*X[0]+bx[1]*X[1])+b.hl*Math.abs(bz[0]*X[0]+bz[1]*X[1]),o=ra+rb-Math.abs(d);if(o<=0)return null;if(o<best){best=o;const s=d<0?-1:1;N=[X[0]*s,X[1]*s]}}
+/* two upright boxes seen from above: returns contact point, normal from b to a, depth.
+   rx, rz: speed of a against b. With it the side that was touched LAST decides, not the shallow one: at 40 m/s a car is half a metre
+   inside the other one within a single picture, and a crash with the corner must not count as a brush along the door.
+   side: depth across, sx sz: the way out across */
+export function overlap(a,b,rx,rz){
+  const ax=[Math.cos(a.yaw),-Math.sin(a.yaw)],az=[Math.sin(a.yaw),Math.cos(a.yaw)],bx=[Math.cos(b.yaw),-Math.sin(b.yaw)],bz=[Math.sin(b.yaw),Math.cos(b.yaw)],dx=a.x-b.x,dz=a.z-b.z;let best=1e9,N=null,bt=.08,F=null;const L=rx===undefined?null:[];
+  for(const X of [ax,az,bx,bz]){const d=dx*X[0]+dz*X[1],ra=a.hw*Math.abs(ax[0]*X[0]+ax[1]*X[1])+a.hl*Math.abs(az[0]*X[0]+az[1]*X[1]),rb=b.hw*Math.abs(bx[0]*X[0]+bx[1]*X[1])+b.hl*Math.abs(bz[0]*X[0]+bz[1]*X[1]),o=ra+rb-Math.abs(d);if(o<=0)return null;const s=d<0?-1:1;if(L){const c=-(rx*X[0]+rz*X[1])*s,t=c>1?o/c:9;L.push([X[0]*s,X[1]*s,o]);if(t<bt){bt=t;F=L[L.length-1]}}if(o<best){best=o;N=[X[0]*s,X[1]*s]}}
+  let side=9,sx=0,sz=0;if(F){N=F;best=F[2]}if(L)for(const l of L)if(Math.abs(l[0]*N[0]+l[1]*N[1])<.6&&l[2]<side){side=l[2];sx=l[0];sz=l[1]}
   let cx=0,cz=0,k=0;const add=(P,Px,Pz,hw,hl,Q,Qx,Qz,qw,ql)=>{for(const i of [1,-1])for(const j of [1,0,-1]){const x=P.x+Px[0]*hw*i+Pz[0]*hl*j,z=P.z+Px[1]*hw*i+Pz[1]*hl*j,u=x-Q.x,v=z-Q.z;if(Math.abs(u*Qx[0]+v*Qx[1])<qw+.05&&Math.abs(u*Qz[0]+v*Qz[1])<ql+.05){cx+=x;cz+=z;k++}}for(const j of [1,-1]){const x=P.x+Pz[0]*hl*j,z=P.z+Pz[1]*hl*j,u=x-Q.x,v=z-Q.z;if(Math.abs(u*Qx[0]+v*Qx[1])<qw+.05&&Math.abs(u*Qz[0]+v*Qz[1])<ql+.05){cx+=x;cz+=z;k++}}};
   add(a,ax,az,a.hw,a.hl,b,bx,bz,b.hw,b.hl);add(b,bx,bz,b.hw,b.hl,a,ax,az,a.hw,a.hl);
   if(k){cx/=k;cz/=k}else{cx=a.x-N[0]*a.hw;cz=a.z-N[1]*a.hw}
-  return {x:cx,z:cz,nx:N[0],nz:N[1],d:best};
+  return {x:cx,z:cz,nx:N[0],nz:N[1],d:best,side,sx,sz};
 }

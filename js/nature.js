@@ -58,7 +58,7 @@ export class Sea{
       /* i*kx*h + i*(i*kz*h) */b[i*2]=-kx[i]*im-kz[i]*re;b[i*2+1]=kx[i]*re-kz[i]*im}
     for(const D of [a,b]){for(let y=0;y<N;y++)this.fft(D,y*N,1);for(let x=0;x<N;x++)this.fft(D,x,N)}
     for(let i=0;i<N*N;i++){d[i*4]=half(a[i*2]);d[i*4+1]=half(b[i*2]);d[i*4+2]=half(b[i*2+1]);d[i*4+3]=half(clamp(Math.hypot(b[i*2],b[i*2+1])*1.6-.35+a[i*2]*.5,0,1))}this.t.needsUpdate=true}
-  update(t){if(t-(this.last??-9)<.03&&t>=this.last)return;this.last=t;this.step(t)}
+  update(t,every=.03){if(t-(this.last??-9)<every&&t>=this.last)return;this.last=t;this.step(t)}
 }
 export const SEAY=-7.5,SEALEN=LEN;
 /* a net that is fine near the camera and reaches the horizon; the land is dry because it lies higher */
@@ -79,7 +79,7 @@ uniform sampler2D tSea;varying vec3 vW;varying float vH;uniform float uTime,uSid
 
 /* ---------- clouds: a layer of density, rays marched through it, light marched towards the sun. Drawn once into a round sky map ---------- */
 export class Clouds{
-  constructor(r){this.r=r;this.u={uSun:G.uSun,uCl:{value:.4},uS:{value:new T.Color()},uA:{value:new T.Color()},uB:{value:new T.Color()},uSeed:{value:0},uHz:{value:new T.Color()}};
+  constructor(r){this.r=r;this.u={tN:G.tN,uSun:G.uSun,uCl:{value:.4},uS:{value:new T.Color()},uA:{value:new T.Color()},uB:{value:new T.Color()},uSeed:{value:0},uHz:{value:new T.Color()}};
     this.m=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:this.u,defines:{ST:36},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 v;uniform vec3 uSun,uS,uA,uB,uHz;uniform float uCl,uSeed;${NOISE}
 float base(vec3 p){return vn(p)*.55+vn(p*2.03+7.)*.27+vn(p*4.1+3.)*.13;}
 float dens(vec3 p,float h,bool fine){float g=smoothstep(0.,.16,h)*smoothstep(1.,.35+.35*uCl,h);vec3 q=p*vec3(.62,.95,.62)+vec3(uSeed,0.,uSeed*1.7);float cov=vn2(p.xz*.21+uSeed*3.)*.55+vn2(p.xz*.47+uSeed)*.25;float d=base(q)+cov*.55-(1.07-uCl*.62);d=d*g;if(fine&&d>0.)d-=(1.-smoothstep(0.,.25,d))*.16*(vn(p*7.)*.65+vn(p*15.)*.35);return clamp(d*3.4,0.,1.);}
