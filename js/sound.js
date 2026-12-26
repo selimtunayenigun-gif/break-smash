@@ -1,5 +1,5 @@
 // All sounds are made here. The songs are our own too (tools/music.py), they are fetched one at a time when needed
-let C=null,out,eng=null,noiseB,on=true;
+const voices=[];let C=null,out,eng=null,noiseB,on=true;
 const mk=()=>{const n=C.sampleRate*2,b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b};
 /* ---------- background radio: quiet, and quieter still for a moment when something crashes ---------- */
 export const SONGS=[['hurdalik','Hurdalık','rock'],['sokak','Sokak Lambası','rap'],['camkirigi','Cam Kırığı','pop'],['lastik','Lastik Yakan','rap'],['tamgaz','Tam Gaz','rock'],['sanayi','Sanayi','rap'],['yazyolu','Yaz Yolu','pop']];
@@ -21,7 +21,17 @@ export const Music={
   room(v){this.low=v;this.gain(this.level(),.8)},
   duck(p){if(!this.g||p<.25||!this.lv)return;const t=this.ctx.currentTime,v=this.level();this.g.gain.cancelScheduledValues(t);this.g.gain.setTargetAtTime(v*(1-.7*p),t,.02);this.g.gain.setTargetAtTime(v,t+.35,.5)}
 };
+/* sounds with a place: left or right of the car, softer and duller far away */
+let dst=null;const ear={x:0,z:0,s:0,c:1},place=(x,z)=>{const dx=x-ear.x,dz=z-ear.z,d=Math.hypot(dx,dz);return {p:Math.max(-.92,Math.min(.92,(dz*ear.s-dx*ear.c)/(d+3))),g:1/(1+Math.pow(d/17,1.6)),f:700+17000*Math.exp(-d/32),d}};
+const spot=()=>{const f=C.createBiquadFilter(),g=C.createGain(),p=C.createStereoPanner?.();f.type='lowpass';f.Q.value=.3;f.connect(g);if(p){g.connect(p);p.connect(out)}else g.connect(out);return {f,g,p}};
 export const Sound={
+  hear(x,z,yaw){ear.x=x;ear.z=z;ear.s=Math.sin(yaw);ear.c=Math.cos(yaw)},
+  at(x,z,f){if(!C||!on)return;const q=place(x,z);if(q.g<.03)return;const n=spot();n.f.frequency.value=q.f;n.g.gain.value=q.g;if(n.p)n.p.pan.value=q.p;dst=n.f;try{f()}finally{dst=null}},
+  /* the engines of the cars around: a voice each for the nearest ones, higher while they come, lower when they are past */
+  others(l){if(!eng)return;const t=C.currentTime;for(let i=0;i<2;i++){const v=voices[i]??=(()=>{const o=C.createOscillator(),n=C.createBufferSource(),h=C.createBiquadFilter(),k=C.createGain(),m=C.createGain(),q=spot();o.type='sawtooth';n.buffer=noiseB;n.loop=true;h.type='bandpass';h.frequency.value=420;h.Q.value=.6;k.gain.value=.5;m.gain.value=0;o.connect(m);n.connect(h);h.connect(k);k.connect(m);m.connect(q.f);o.start();n.start();return {o,h,m,q}})(),c=l[i];if(!c){v.m.gain.setTargetAtTime(0,t,.1);continue}
+      const q=place(c.x,c.z),d=Math.max(.7,Math.min(1.5,1+c.near/70));v.m.gain.setTargetAtTime(.20*q.g*Math.min(1,.35+c.v/22),t,.06);v.o.frequency.setTargetAtTime((c.big?34:52)*(1+c.v/28)*d,t,.05);v.h.frequency.setTargetAtTime(380*d+c.v*12,t,.05);v.q.f.frequency.setTargetAtTime(Math.min(q.f,2600),t,.06);v.q.p?.pan.setTargetAtTime(q.p,t,.05)}},
+  whoosh(k){this.noise('bandpass',900,240,.32,.42*k,.7)},
+  worm(up){this.tone('sawtooth',up>0?46:74,up>0?88:30,1.5,.30);this.tone('square',31,24,2.1,.22);this.noise('lowpass',up>0?260:520,70,2.2,.9);this.noise('bandpass',up>0?300:620,up>0?760:170,1.3,.42,2.2)},
   get on(){return on},set(v){on=v;if(out)out.gain.setTargetAtTime(v?.8:0,C.currentTime,.05)},
   init(){if(C){if(C.state==='suspended')C.resume().catch(()=>{});return}try{C=new (window.AudioContext||window.webkitAudioContext)()}catch{return}
     const cp=C.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;out=C.createGain();out.gain.value=on?.8:0;out.connect(cp);cp.connect(C.destination);Music.wire(C);noiseB=mk();
@@ -32,9 +42,9 @@ export const Sound={
   /* every frame */
   drive(o){if(!eng||!isFinite(o.rpm+o.v))return;const t=C.currentTime,s=(p,v,k=.06)=>p.setTargetAtTime(v,t,k);const r=o.rpm;const hz=26+r*88;const mis=o.sick>.4&&Math.random()<o.sick*.25?.6:1;s(eng.o[0].frequency,hz*mis,.03);s(eng.o[1].frequency,hz*.5*mis,.03);s(eng.o[2].frequency,hz*1.503*mis,.03);s(eng.f.frequency,260+r*1500+o.gas*900);s(eng.g.gain,o.live?(.10+.11*o.gas+.05*r)*mis:0,.05);
     s(eng.wind.k.gain,Math.min(.16,o.v*o.v*.00010));s(eng.road.k.gain,o.ground?Math.min(.4,o.v*.010)*o.rough:0);s(eng.skid.k.gain,o.skid*.16);s(eng.skid.h.frequency,o.hard?1050:420);s(eng.rain.k.gain,o.rain*.055);s(eng.water.k.gain,o.water*.4);s(eng.scrape.k.gain,o.scrape*.22);s(eng.fire.k.gain,o.fire*.3)},
-  quiet(){if(eng)for(const k of [eng.g,...['wind','road','skid','rain','water','scrape','fire'].map(x=>eng[x].k)])k.gain.setTargetAtTime(0,C.currentTime,.1)},
-  noise(type,f0,f1,T,g,q=.7,delay=0){if(!C||!on)return;const t=C.currentTime+delay,s=C.createBufferSource(),h=C.createBiquadFilter(),k=C.createGain();s.buffer=noiseB;h.type=type;h.Q.value=q;h.frequency.setValueAtTime(f0,t);h.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+T);k.gain.setValueAtTime(g,t);k.gain.exponentialRampToValueAtTime(.0008,t+T);s.connect(h);h.connect(k);k.connect(out);s.start(t,Math.random()*1.5);s.stop(t+T+.02)},
-  tone(type,f0,f1,T,g,delay=0){if(!C||!on)return;const t=C.currentTime+delay,s=C.createOscillator(),k=C.createGain();s.type=type;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+T);k.gain.setValueAtTime(g,t);k.gain.exponentialRampToValueAtTime(.0008,t+T);s.connect(k);k.connect(out);s.start(t);s.stop(t+T+.02)},
+  quiet(){for(const v of voices)v?.m.gain.setTargetAtTime(0,C.currentTime,.1);if(eng)for(const k of [eng.g,...['wind','road','skid','rain','water','scrape','fire'].map(x=>eng[x].k)])k.gain.setTargetAtTime(0,C.currentTime,.1)},
+  noise(type,f0,f1,T,g,q=.7,delay=0){if(!C||!on)return;const t=C.currentTime+delay,s=C.createBufferSource(),h=C.createBiquadFilter(),k=C.createGain();s.buffer=noiseB;h.type=type;h.Q.value=q;h.frequency.setValueAtTime(f0,t);h.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+T);k.gain.setValueAtTime(g,t);k.gain.exponentialRampToValueAtTime(.0008,t+T);s.connect(h);h.connect(k);k.connect(dst||out);s.start(t,Math.random()*1.5);s.stop(t+T+.02)},
+  tone(type,f0,f1,T,g,delay=0){if(!C||!on)return;const t=C.currentTime+delay,s=C.createOscillator(),k=C.createGain();s.type=type;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+T);k.gain.setValueAtTime(g,t);k.gain.exponentialRampToValueAtTime(.0008,t+T);s.connect(k);k.connect(dst||out);s.start(t);s.stop(t+T+.02)},
   crash(p){p=Math.min(1,p);Music.duck(p);this.tone('sine',110+40*p,32,.35+.25*p,.75*p+.15);this.noise('lowpass',2600*p+500,140,.4+.45*p,.75*p+.12);this.noise('bandpass',1700,600,.22,.5*p,1.5);for(let i=0;i<2+p*5;i++){const f=380+Math.random()*2400;this.tone(i%2?'triangle':'square',f,f*.93,.12+Math.random()*.35,.045*p+.012,Math.random()*.16)}},
   glass(k=1){this.noise('highpass',3800,6500,.35,.3*k);for(let i=0;i<9;i++)this.tone('sine',2600+Math.random()*5200,2400+Math.random()*4000,.08+Math.random()*.2,.035*k,Math.random()*.4)},
   clank(k=1){for(let i=0;i<4;i++){const f=240+Math.random()*900;this.tone('square',f,f*.9,.10+Math.random()*.12,.05*k,i*.05+Math.random()*.05)}this.noise('bandpass',1500,500,.12,.2*k,2)},

@@ -20,6 +20,15 @@ export function erode(drops=26000){
   return {on:{H,t:pack(H,1)},off:{H:raw0,t:pack(raw0,0)}};
 }
 export const sampleH=(H,u,v)=>{u=u*N-.5;v=v*N-.5;const i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,M=N-1,a=(j&M)*N,b=((j+1)&M)*N,c=i&M,d=(i+1)&M;return mix(mix(H[a+c],H[a+d],f),mix(H[b+c],H[b+d],f),g)};
+/* dunes: the wind piles sand into long ridges, slow rise, sharp crest, steep fall. Same picture size as the hills, so every shader can use it as it is.
+   g: how close to the hard ground between two dunes */
+export function dunes(){
+  const r=rng(41),L=[3,5,9,18].map(n=>{const a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=r();return [n,a]}),no=(o,u,v)=>{const [n,l]=L[o],x=u*n,y=v*n,i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*(3-2*f);g=g*g*(3-2*g);const a=((j%n)+n)%n*n,b=(((j+1)%n)+n)%n*n,c=((i%n)+n)%n,d=(((i+1)%n)+n)%n;return mix(mix(l[a+c],l[a+d],f),mix(l[b+c],l[b+d],f),g)};
+  const wave=p=>{const t=((p%1)+1)%1;return t<.72?Math.pow(Math.sin(t/.72*1.5708),1.5):1-smooth(0,1,(t-.72)/.28)},H=new Float32Array(N*N),K=new Float32Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x+.5)/N,v=(y+.5)/N,w=no(0,u,v)*1.5+no(1,u+.3,v)*.7+no(2,u,v+.4)*.2,a=.30+.85*smooth(.2,.75,no(1,u+.6,v+.1)*.7+no(0,u,v+.5)*.3),b=wave(5*u+2*v+w),c=wave(9*u-7*v+w*1.6+no(2,u,v)*.6);H[y*N+x]=b*a+c*.20*(1-.5*b)+no(0,u+.5,v)*.35;K[y*N+x]=smooth(.30,.06,b)*smooth(.55,.25,c*.5+a*.3)}
+  let lo=1e9,hi=-1e9;for(const q of H){lo=Math.min(lo,q);hi=Math.max(hi,q)}const d=new Uint16Array(N*N*4),h=T.DataUtils.toHalfFloat;for(let i=0;i<N*N;i++){H[i]=(H[i]-lo)/(hi-lo);d[i*4]=h(H[i]);d[i*4+1]=h(K[i]);d[i*4+2]=h(0);d[i*4+3]=h(1)}
+  const t=new T.DataTexture(d,N,N,T.RGBAFormat,T.HalfFloatType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return {H,t};
+}
 /* both the game and the shader use these numbers */
 export const HILL=620,HILLH=17,MOUNT=3600;
 
@@ -45,7 +54,7 @@ vec3 airSky(vec3 d,vec3 S){vec2 a=normalize(d.xz+1e-5),s=normalize(S.xz+1e-5);re
 const CN=64;
 export class Clip{
   constructor(root,land,levels=6){
-    this.u={tMo:{value:null},tE:{value:null},tG:{value:TEX.grass},tA:{value:TEX.dirt},tR:{value:TEX.rock},uOff:{value:new T.Vector4()},uWave:{value:new T.Vector4()},uK:{value:new T.Vector4(1,0,-.5,0)},uSpan:{value:new T.Vector2()},uTone:{value:new T.Color(1,1,1)},uSplat:{value:1}};
+    this.u={tMo:{value:null},tE:{value:null},tG:{value:TEX.grass},tA:{value:TEX.dirt},tR:{value:TEX.rock},uOff:{value:new T.Vector4()},uWave:{value:new T.Vector4()},uK:{value:new T.Vector4(1,0,-.5,0)},uSpan:{value:new T.Vector2()},uTone:{value:new T.Color(1,1,1)},uSplat:{value:1},uSand:{value:0},tW:{value:TEX.sand}};
     const pos=[],i0=[],i1=[];for(let j=0;j<=CN;j++)for(let i=0;i<=CN;i++)pos.push(i-CN/2,0,j-CN/2);const q=CN/4-2;for(let j=0;j<CN;j++)for(let i=0;i<CN;i++){const a=j*(CN+1)+i,t=[a,a+CN+1,a+1,a+1,a+CN+1,a+CN+2];i0.push(...t);const x=i-CN/2+.5,z=j-CN/2+.5;if(Math.abs(x)>q||Math.abs(z)>q)i1.push(...t)}
     const P=new T.BufferAttribute(new Float32Array(pos),3),Nn=new T.BufferAttribute(new Float32Array(pos.length).map((_,i)=>i%3===1?1:0),3);this.m=[];this.mat=this.material();
     for(let l=0;l<levels;l++){const g=new T.BufferGeometry();g.setAttribute('position',P);g.setAttribute('normal',Nn);g.setIndex(l?i1:i0);const m=new T.Mesh(g,this.mat);m.frustumCulled=false;const s=6*(1<<l);m.scale.set(s,1,s);m.userData.s=s;root.add(m);this.m.push(m)}
@@ -63,16 +72,18 @@ float landY(vec2 p,float lod){float a=abs(p.x-roadX(p.y));float h=baseY(p.y)*(1.
  /* the outer edge of each ring slides onto the coarser grid outside it, so there are no cracks */
  vec2 r=max(abs(position.xz)-${CN/2-8}.,0.);float mo=clamp(max(r.x,r.y)/6.,0.,1.);vec2 od=mod(position.xz+${CN}.,2.);float y=landY(w.xz,0.);if(mo>0.){float y2=.5*(landY(w.xz-od*cs,0.)+landY(w.xz+od*cs,0.));y=mix(y,y2,mo);}
  float a=abs(w.x-roadX(w.z));vA=a;float in_=(1.-smoothstep(112.,146.,a))*smoothstep(uSpan.x,uSpan.x+20.,w.z)*(1.-smoothstep(uSpan.y-30.,uSpan.y-6.,w.z));y-=in_*30.+(1.-smoothstep(30.,60.,a))*.6;transformed.y=y;vW=vec3(w.x,y,w.z);}`);
-      s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vW;varying float vA;uniform sampler2D tG,tA,tR;uniform vec3 uTone;uniform float uWet,uNormK,uSplat,uSnow;${NOISE}${ROAD}${H}vec3 gN;`)
+      s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vW;varying float vA;uniform sampler2D tG,tA,tR,tW;uniform vec3 uTone;uniform float uWet,uNormK,uSplat,uSnow,uSand,uWindK;${NOISE}${ROAD}${H}vec3 gN;`)
       .replace('#include <color_fragment>',`vec2 P=vW.xz;float D=length(vViewPosition),e=max(5.,D*.010),ld=log2(max(1.,D/900.));float hx=landY(P+vec2(e,0.),ld)-landY(P-vec2(e,0.),ld),hz=landY(P+vec2(0.,e),ld)-landY(P-vec2(0.,e),ld);float bo=1.+.9*smoothstep(400.,1200.,vA);gN=normalize(vec3(-hx*bo,2.*e,-hz*bo));
  vec4 E1=texture2D(tE,P/${HILL}.+uOff.xy),E2=texture2D(tMo,P/${MOUNT}.+uOff.zw);float mt=smoothstep(250.,1200.,vA);vec2 fs=mix(E1.gb,E2.gb,mt);
  float big=fbm2(P*.012),near=exp(-D*.004);vec4 g=mix(texture2D(tG,P*.021),texture2D(tG,P*.2),near),a=texture2D(tA,P*.034),rx=texture2D(tR,vW.zy*.012),rz=texture2D(tR,vW.xy*.012);vec4 rk=mix(rz,rx,smoothstep(.35,.65,abs(gN.x)/(abs(gN.x)+abs(gN.z)+.001)));
  /* splat weights: steep = rock, gullies = gravel, flats = grass and fields, slopes = woods */
  float sl=1.-gN.y;vec4 w=vec4(1.,smoothstep(.45,.62,big+fs.y*.3)*(1.-mt*.6),smoothstep(.10,.30,sl+mt*.05)*1.6,smoothstep(.45,.8,fs.x)*.9);w=pow(w*(.35+vec4(g.z,a.z,rk.z,a.z)),vec4(3.));w/=dot(w,vec4(1.));if(uSplat<.5)w=vec4(1.,0.,0.,0.);
- float wood=smoothstep(.50,.58,fbm2(P*.02+4.)+.16*vn2(P*.12)-.05)*(1.-smoothstep(.22,.4,sl))*smoothstep(90.,200.,vA)*uSplat;
+ float wood=smoothstep(.50,.58,fbm2(P*.02+4.)+.16*vn2(P*.12)-.05)*(1.-smoothstep(.22,.4,sl))*smoothstep(90.,200.,vA)*uSplat*(1.-uSand);
  vec3 c=w.x*mix(vec3(.10,.125,.040),vec3(.225,.20,.085),smoothstep(.3,.7,big))*(.5+1.*g.z)+w.y*vec3(.27,.20,.115)*(.5+.8*a.z)+w.z*mix(vec3(.17,.155,.14),vec3(.30,.275,.245),rk.z)*(.6+.6*rk.z)+w.w*vec3(.30,.275,.235)*(.5+.8*a.z);
- c=mix(c,vec3(.028,.050,.020)*(.5+1.2*vn2(P*.35)),wood);/* snow lies on what is high and not too steep */{float sn=smoothstep(185.,285.,vW.y+big*60.-sl*150.+fs.x*40.)*smoothstep(400.,1100.,vA);c=mix(c,vec3(.74,.78,.84)*(.8+.3*rk.z),sn);}if(uSide!=0.)c=mix(c,vec3(.40,.32,.21)*(.6+.6*a.z),smoothstep(-5.2,-6.6,vW.y+(big-.5)*1.6));c=mix(c,vec3(.26,.18,.11),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*(1.-uK.w));c=mix(c,vec3(.07,.07,.072),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*uK.w);
+ c=mix(c,vec3(.028,.050,.020)*(.5+1.2*vn2(P*.35)),wood);/* snow lies on what is high and not too steep */{float sn=smoothstep(185.,285.,vW.y+big*60.-sl*150.+fs.x*40.)*smoothstep(400.,1100.,vA)*(1.-uSand);c=mix(c,vec3(.74,.78,.84)*(.8+.3*rk.z),sn);}if(uSide!=0.)c=mix(c,vec3(.40,.32,.21)*(.6+.6*a.z),smoothstep(-5.2,-6.6,vW.y+(big-.5)*1.6));c=mix(c,vec3(.26,.18,.11),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*(1.-uK.w));c=mix(c,vec3(.07,.07,.072),(1.-smoothstep(uHalf-1.,uHalf+2.,vA))*uK.w);
  /* winter: white fields, dark woods with snow between the trees, bare rock on steep faces */if(uSnow>0.){float sn=1.-smoothstep(.30,.62,sl+rk.z*.12)*.8;sn*=1.-wood*.62;c=mix(c,vec3(.70,.745,.80)*(.86+.2*g.z)*mix(1.,.93,big),sn*uSnow);}
+ /* desert: sand up to the horizon, hard ground in the hollows, bare rock where the far mountains are steep */
+ if(uSand>0.){vec3 sd=mix(vec3(.47,.315,.165),vec3(.60,.425,.24),big);vec4 wv=texture2D(tW,mat2(.8,.6,-.6,.8)*P*.031+.3);sd*=mix(1.,.80+.36*wv.z,uWindK*near);sd=mix(sd,vec3(.44,.345,.24)*(.8+.3*a.z),E1.g*(1.-mt));float ro=smoothstep(.07,.20,sl+rk.z*.05)*mt;sd=mix(sd,mix(vec3(.23,.145,.095),vec3(.38,.25,.16),rk.z),ro);c=mix(sd,vec3(.31,.215,.13),1.-smoothstep(uHalf-1.,uHalf+2.,vA));w=vec4(1.-ro,0.,ro,0.);g.xy=mix(vec2(.5),wv.xy,near*uWindK);}
  vec2 nn=(w.x*(g.xy*2.-1.)*.5+w.y*(a.xy*2.-1.)*.5+w.z*(rk.xy*2.-1.)*1.3)*uNormK;gN=normalize(gN+vec3(nn.x,0.,nn.y)*.7);diffuseColor.rgb=c*uTone*mix(1.,.72,uWet);`)
       .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')};return m}
 }
