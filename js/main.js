@@ -8,7 +8,7 @@ import {progress} from './models.js';
 import {Sound,Music} from './sound.js';
 import {CHAP,LEVELS,CHAL,UP,upCost,save,store,open,stars,tl,PAINTS,RIDE,SHOP,SETS,has} from './data.js';
 const $=s=>document.querySelector(s),ui=$('#ui'),hud=$('#hud'),touch=$('#touch'),Q=new URLSearchParams(location.search);
-const FXN={trim:'Tek dokudan duvar, kiremit, tahta (trim sheet)',imp:'Uzak ağaç resimleri (impostor)',lm:'Önceden hesaplanmış gölge (light baking)',noise:'Prosedürel gürültü',normal:'Normal haritası',rough:'Pürüz haritası',ao:'Ortam gölgesi (AO)',gi:'Küresel aydınlatma (seken ışık)',shadow:'Gölge',soft:'Yumuşak gölge (yakında keskin, uzakta yumuşak)',sss:'İçinden geçen ışık (subsurface)',planar:'Ayna yansıması (planar)',rain:'Yağmur',ssr:'Ekran yansıması (SSR)',mblur:'Hareket bulanıklığı',rim:'Fresnel kenar ışığı',fog:'Hacimsel sis',bloom:'Işık taşması (bloom)',aces:'ACES film tonu',erode:'Hidrolik erozyon',clip:'Uzak arazi (clipmap)',splat:'Doku karışımı (splatting)',air:'Rayleigh saçılması',ibl:'Görüntü tabanlı ışık (IBL)',rays:'Işık huzmeleri',wfc:'Kendi kurulan şehir (WFC)',room:'Bina içi (interior mapping)',pbr:'PBR boya (metalik pul)',ridge:'Sırtlı dağlar (ridged fractal)',sea:'Deniz (dalga spektrumu)',vapor:'Hacimsel buhar ve duman',cloud:'Hacimsel bulut',lens:'Anamorfik lens',dune:'Kum tepeleri (displacement)',bake:'Blender kayaları ve pas (bake)',wind:'Rüzgâr izi ve çatlak',occ:'Tepe arkasını çizme (occlusion)',grade:'Renk ayarı (soğuk gölge, sıcak ışık)'};
+const FXN={taa:'Titreme giderme (TAA)',trim:'Tek dokudan duvar, kiremit, tahta (trim sheet)',imp:'Uzak ağaç resimleri (impostor)',lm:'Önceden hesaplanmış gölge (light baking)',noise:'Prosedürel gürültü',normal:'Normal haritası',rough:'Pürüz haritası',ao:'Ortam gölgesi (AO)',gi:'Küresel aydınlatma (seken ışık)',shadow:'Gölge',soft:'Yumuşak gölge (yakında keskin, uzakta yumuşak)',sss:'İçinden geçen ışık (subsurface)',planar:'Ayna yansıması (planar)',rain:'Yağmur',ssr:'Ekran yansıması (SSR)',mblur:'Hareket bulanıklığı',rim:'Fresnel kenar ışığı',fog:'Hacimsel sis',bloom:'Işık taşması (bloom)',aces:'ACES film tonu',erode:'Hidrolik erozyon',clip:'Uzak arazi (clipmap)',splat:'Doku karışımı (splatting)',air:'Rayleigh saçılması',ibl:'Görüntü tabanlı ışık (IBL)',rays:'Işık huzmeleri',wfc:'Kendi kurulan şehir (WFC)',room:'Bina içi (interior mapping)',pbr:'PBR boya (metalik pul)',ridge:'Sırtlı dağlar (ridged fractal)',sea:'Deniz (dalga spektrumu)',vapor:'Hacimsel buhar ve duman',cloud:'Hacimsel bulut',lens:'Anamorfik lens',dune:'Kum tepeleri (displacement)',bake:'Blender kayaları ve pas (bake)',wind:'Rüzgâr izi ve çatlak',occ:'Tepe arkasını çizme (occlusion)',grade:'Renk ayarı (soğuk gölge, sıcak ışık)'};
 const coarse=matchMedia('(pointer:coarse)').matches||Q.has('touch');let busy=false,R,G,last=0,mode=null,page='';
 const quality=()=>Q.has('q')?+Q.get('q'):save.set.q>=0?save.set.q:(save.set.aq??(coarse?1:2));
 const applyFx=()=>{for(const k in FX)FX[k]=save.set.fx[k]===0?0:1;import('./gfx.js').then(m=>{const g=m.G;g.uNoiseK.value=FX.noise;g.uTrim.value=FX.trim;g.uNormK.value=FX.normal;g.uRoughK.value=FX.rough;g.uRimK.value=FX.rim;g.uRoom.value=FX.room;g.uPbr.value=FX.pbr;g.uSplatK.value=FX.splat;g.uBake.value=FX.bake;g.uWindK.value=FX.wind;soft()});if(G)G.W.sun.castShadow=!!FX.shadow};
@@ -71,7 +71,7 @@ const fade=async f=>{$('#fade').classList.add('on');await new Promise(r=>setTime
 const backdrop=()=>{const s=[['toprak','altin'],['col','colaltin'],['kar','ayaz'],['otoban','aksam'],['camur','kapali'],['su','kapali']][Math.floor(Date.now()/60000)%6];return G.begin(null,{kind:s[0],s:s[1],seed:2},save.cur,upg())};
 const ride=()=>{const k=['toprak','otoban','col','kar','camur','su'];return {...RIDE,kind:k[Math.random()*k.length|0],seed:1+Math.random()*40}};
 function toMenu(p='home'){if(busy)return;busy=true;Sound.quiet();Music.room(.7);hud.hidden=touch.hidden=true;document.body.classList.remove('touching');fade(async()=>{await backdrop();show(p)}).finally(()=>busy=false)}
-async function play(m){if(busy)return;busy=true;mode=m;Sound.init();Music.room(1);if(!Q.has('q')&&(R.q!==quality()))applyQ();try{await fade(async()=>{await G.begin(m,m,m.car||save.cur,m.car?{}:upg());ui.innerHTML='';page='';fing.clear();readT();makeHud();hud.hidden=false;touch.hidden=!coarse;document.body.classList.toggle('touching',coarse);if(coarse&&document.documentElement.requestFullscreen&&!document.fullscreenElement&&innerWidth<1000)document.documentElement.requestFullscreen().catch(()=>{})})}finally{busy=false}}
+async function play(m){if(busy)return;busy=true;mode=m;Sound.init();Music.room(1);better();if(!Q.has('q')&&(R.q!==quality()||Math.abs(R.scale-(save.set['r'+R.q]||1))>.01))applyQ();try{await fade(async()=>{await G.begin(m,m,m.car||save.cur,m.car?{}:upg());await native();ui.innerHTML='';page='';fing.clear();readT();makeHud();hud.hidden=false;touch.hidden=!coarse;document.body.classList.toggle('touching',coarse);if(coarse&&document.documentElement.requestFullscreen&&!document.fullscreenElement&&innerWidth<1000)document.documentElement.requestFullscreen().catch(()=>{})})}finally{busy=false}}
 function pause(){if(!['run','count'].includes(G.state))return;G.was=G.state;G.state='pause';Sound.quiet();Music.room(.6);pauseBox()}
 function pauseBox(){ui.innerHTML=`<div class="mid"><div class="box"><h2>Mola</h2><button class="big red" data-act="resume">Devam</button>${mode.free?'<button class="big" data-act="bank">Bitir, parayı al</button>':''}<div class="two"><button class="big" data-act="again">Baştan</button><button class="big alt" data-act="menu">Menü</button></div><h3>Müzik</h3>${seg([['Kapalı',0],['Kısık',1],['Normal',2]],'mus',save.set.mus??1)}<button class="big alt" data-skip>Sonraki şarkı</button></div></div>`}
 function resume(){if(G.state!=='pause')return;ui.innerHTML='';G.state=G.was;Music.room(1)}
@@ -111,20 +111,25 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();So
 /* ---------- frame ---------- */
 let gap=16,odd=0,even=.0167;
 function frame(t){
-  if(!G.manual)requestAnimationFrame(frame);const ms=t-(frame.t??t-16);frame.t=t;if(ms>2&&ms<60)gap+=(ms-gap)*.05;
+  if(!G.manual)requestAnimationFrame(frame);const ms=t-(frame.t??t-16);frame.t=t;if(probe){last=t;probe.push(ms);if(probe.length>9)probe.end();return}if(ms>2&&ms<60)gap+=(ms-gap)*.05;
   /* 120 pictures a second only heat a phone up: every second one is enough */if(gap<10.6&&(odd^=1)&&!G.manual)return;
   let dt=Math.min(.1,(t-last)/1000||.016);last=t;const real=dt;/* the clock of the screen trembles a little, the car must not */if(Math.abs(dt-even)<even*.3){even+=(dt-even)*.1;dt=even}else even+=(Math.min(dt,.05)-even)*.1;
   read();G.auto?.();G.update(dt);if(mode&&!hud.hidden)drawHud();if(R.dirty)R.size();G.render();
   if(!G.manual)pace(real)}
 /* the picture inside follows the speed of the device: slow frames in the middle of a second decide, single hitches do not count.
-   What was found is kept for the next start, and a step that did not help is taken back (battery saver holds 30 pictures a second).
-   When the smallest picture is still slow, the next run starts one quality step lower */
-let win=[],rest=1.5,was=0,up=0,capped=false;
+   What was found is kept for the next start. A step that did not help at once is no reason to stop: many screens only show 60 or 30
+   pictures a second and nothing in between. When the smallest picture is still slow, the quality goes one step down */
+let win=[],rest=1,lim=16.7,seen=0,bad=0,probe=null;
+/* how fast does the screen itself run? A few pictures without any drawing while it is black tell. A battery saver holds 30 a second: then slow pictures are not our fault */
+const native=()=>G.manual||Q.has('q')?null:new Promise(r=>{const p=probe=[];p.end=()=>{if(probe!==p)return;probe=null;if(p.length>5)lim=p.sort((a,b)=>a-b)[1]>28?33.4:16.7;r()};setTimeout(p.end,700)});
+/* after a run without a single slow second the picture may get a little sharper again, but never as sharp as what was too much before */
+function better(){const k=R.q,v=Math.min(1,R.scale*1.1);if(!Q.has('q')&&seen>8&&!bad&&R.scale<1&&v<(save.set['h'+k]||9)*.98){save.set['r'+k]=v;store()}seen=bad=0}
 function pace(dt){
-  if(Q.has('q')||document.hidden||dt>=.1||!['run','count'].includes(G.state)){win.length=0;return}
-  if((rest-=dt)>0)return;win.push(dt*1000);if(win.length<50)return;const m=win.sort((a,b)=>a-b)[25];win=[];const k='r'+R.q,set=v=>{was=R.scale;R.scale=v;R.dirty=true;rest=.5;save.set[k]=v;store()};
-  if(up<0){/* judge the last step down */if(m>-up*.93){capped=true;up=0;set(Math.min(1,was));return}up=0}
-  if(!capped&&m>19.5){if(R.scale>.62){up=-m;set(Math.max(.62,R.scale-(m>30?.2:.12)))}else if(m>21&&!R.thin&&R.pU.uPlK.value){/* the mirror is the first thing to go, long before the whole picture gets poorer */R.thin=1;rest=.5}else if(m>21&&save.set.q<0&&R.q>0){save.set.aq=R.q-1;store()}}
+  if(Q.has('q')||busy||document.hidden||!['run','count'].includes(G.state)){win.length=0;rest=Math.max(rest,.6);return}
+  if((rest-=dt)>0)return;win.push(dt*1000);if(win.length<(seen<4?24:48))return;/* the mean without the best and the worst tenth: a screen that drops every third picture shows here, a single hitch does not */const n=win.length,c=n/10|0,m=win.sort((a,b)=>a-b).slice(c,n-c).reduce((a,b)=>a+b)/(n-2*c),k=R.q;win=[];seen++;if(m<=lim*1.15)return;bad++;rest=.35;
+  if(R.scale>.62){save.set['h'+k]=R.scale;R.scale=save.set['r'+k]=Math.max(.62,R.scale*(m>lim*1.7?.72:.86));R.dirty=true;store()}
+  else if(!R.thin&&R.pU.uPlK.value)/* the mirror is the first thing to go, long before the whole picture gets poorer */R.thin=1;
+  else if(save.set.q<0&&k>0&&save.set.aq!==k-1){save.set.aq=k-1;store();/* far too slow: not only from the next run on */if(m>lim*1.45){applyQ();rest=1.2}}
 }
 async function boot(){
   const bar=$('#bootbar');progress.cb=()=>bar.style.width=progress.now/Math.max(4,progress.all)*85+'%';

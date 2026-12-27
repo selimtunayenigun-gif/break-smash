@@ -5,6 +5,7 @@ import {FX} from './gfx.js';
 import {Trim,Cards,CARDV,CARDF,GroundLight,LMF} from './far.js';
 import {ridged,tree,Sea,seaMesh,SEAY,Clouds,CLOUDF} from './nature.js';
 import {Tunnel,TL} from './tunnel.js';
+import {overlap} from './phys.js';
 import {loadGlb,bakedMaterial,roundTips} from './glb.js';
 import {loadModel,raw,join,geometry,box as plate,cyl as pipe,xform} from './models.js';
 /* kinds: half road width, grip (how fast sideways sliding stops), rolling drag, engine use */
@@ -59,12 +60,12 @@ export class World{
   constructor(scene,R){
     this.scene=scene;this.R=R;this.tops={};this.oc=0;this.root=new T.Group();scene.add(this.root);
     const su=this.su={tN:G.tN,cT:{value:new T.Color()},cM:{value:new T.Color()},cH:{value:new T.Color()},cS:{value:new T.Color()},uCl:{value:0},uNight:G.uNight,uTime:G.uTime,uBolt:{value:0},uSun:G.uSun,uHill:{value:1},tAir:{value:null},uAirK:{value:1},uSunD:{value:1},uGr:{value:new T.Color()},tCld:{value:null},uCldK:{value:0}};
-    this.sky=new T.Mesh(new T.SphereGeometry(1,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:su,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:`precision highp float;varying vec3 vD;uniform float uSunD;${NOISE}${SKYF}void main(){gl_FragColor=vec4(sky(normalize(vD),uSunD>.5),1.);}`}));this.sky.frustumCulled=false;this.sky.renderOrder=-10;scene.add(this.sky);
+    this.sky=new T.Mesh(new T.SphereGeometry(1,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:su,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:`precision highp float;varying vec3 vD;uniform float uSunD;${NOISE}${SKYF}void main(){gl_FragColor=vec4(sky(normalize(vD),uSunD>.5),1.);}`}));this.sky.frustumCulled=false;this.sky.renderOrder=4;scene.add(this.sky);
     this.envS=new T.Scene();this.envM=new T.Mesh(new T.SphereGeometry(50,40,24),new T.ShaderMaterial({side:T.BackSide,uniforms:su,vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`precision highp float;varying vec3 vD;uniform vec3 uGr;${NOISE}${SKYF}void main(){vec3 d=normalize(vD);vec3 c=d.y>-.02?sky(vec3(d.x,max(d.y,.004),d.z),false):mix(cH,uGr,.8)*.55;gl_FragColor=vec4(c,1.);}`}));this.envS.add(this.envM);this.pm=new T.PMREMGenerator(R.r);
     this.sun=new T.DirectionalLight('#fff',3);this.sun.castShadow=true;const c=this.sun.shadow.camera;c.near=1;c.far=220;/* the light versions of the cars are seen by the lamp only */{const s=this.sun.shadow,f=s.updateMatrices;s.updateMatrices=function(...a){shadeOn(true);f.apply(this,a)};scene.onAfterRender=()=>shadeOn(false)}this.reach(46);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.05;this.sun.shadow.radius=3.2;scene.add(this.sun,this.sun.target);
     this.hemi=new T.HemisphereLight('#fff','#655',.4);scene.add(this.hemi);
     this.head=new T.SpotLight('#ffe9c4',0,75,.52,.65,1.35);scene.add(this.head,this.head.target);
-    this.air=new Air();su.tAir.value=this.air.t;this.ero=erode(R.q>1?34000:20000);this.E=this.ero.on.H;this.ridge=ridged(R.q>0?384:256);this.clip=new Clip(this.root,this.ero);this.sea=new Sea();this.seaM=seaMesh(this.sea,{});this.seaM.visible=false;this.seaM.layers.set(1);this.root.add(this.seaM);this.cld=new Clouds(R.r);this.chunks=new Map();this.pool=[];this.wpool=[];this.gpool=[];this.trim=new Trim(R.r,G);this.gl=new GroundLight();this.gm=this.groundMat();this.wm=this.waterMat();this.kind='toprak';this.water=null;
+    this.air=new Air();su.tAir.value=this.air.t;this.ero=erode(R.q>1?34000:20000);this.E=this.ero.on.H;this.ridge=ridged(R.q>0?384:256);this.clip=new Clip(this.root,this.ero);this.sea=new Sea();this.seaM=seaMesh(this.sea,{});this.seaM.visible=false;this.seaM.renderOrder=3;this.seaM.layers.set(1);this.root.add(this.seaM);this.cld=new Clouds(R.r);this.chunks=new Map();this.pool=[];this.wpool=[];this.gpool=[];this.trim=new Trim(R.r,G);this.gl=new GroundLight();this.gm=this.groundMat();this.wm=this.waterMat();this.kind='toprak';this.water=null;
   }
   /* how far the sharp shadows go; a smaller map covers less ground */
   reach(r){this.sr=r;const c=this.sun.shadow.camera;c.left=-r;c.right=r;c.top=r;c.bottom=-r;c.updateProjectionMatrix();G.uSoft.value.y=1/(2*r)}
@@ -154,7 +155,7 @@ export class World{
     G.uSunK.value=S.k/4.6;this.scene.environmentIntensity=FX.ibl?S.amb*dk(1.05,1.5):0;this.hemi.intensity=this.hemi0=(FX.ibl?.42:1.6)*S.amb;
   }
   drop(c){if(c.g){c.g.visible=false;this.gpool.push(c.g)}c.m.visible=false;this.pool.push(c.m);if(c.w){c.w.visible=false;this.wpool.push(c.w)}}
-  grid(water){const n=LAT.length*(NZ+1),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aLat',new T.BufferAttribute(new Float32Array(n*2),2));const ix=[];for(let j=0;j<NZ;j++)for(let i=0;i<LAT.length-1;i++){const a=j*LAT.length+i,b=a+1,c=a+LAT.length,d=c+1;ix.push(a,c,b,b,c,d)}g.setIndex(ix);const m=new T.Mesh(g,water?this.wm:this.gm);if(water)m.layers.set(1);m.receiveShadow=true;m.frustumCulled=true;this.root.add(m);return m}
+  grid(water){const n=LAT.length*(NZ+1),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aLat',new T.BufferAttribute(new Float32Array(n*2),2));const ix=[];for(let j=0;j<NZ;j++)for(let i=0;i<LAT.length-1;i++){const a=j*LAT.length+i,b=a+1,c=a+LAT.length,d=c+1;ix.push(a,c,b,b,c,d)}g.setIndex(ix);const m=new T.Mesh(g,water?this.wm:this.gm);if(water)m.layers.set(1);/* what is near goes first and the sky last: nothing is painted that something else covers afterwards */m.renderOrder=water?3:1;m.receiveShadow=true;m.frustumCulled=true;this.root.add(m);return m}
   /* one row of ground */
   row(m,k,j){
     const g=m.geometry.attributes,p=g.position.array,n=g.normal.array,l=g.aLat.array,z=k*CL+j*CL/NZ,e=.7,c=this.cx(z),b=this.base(z),c1=this.cx(z-e),b1=this.base(z-e),c2=this.cx(z+e),b2=this.base(z+e),N=LAT.length;m.Y??=new Float32Array(N*(NZ+1));m.C??=new Float32Array(NZ+1);m.C[j]=c;
@@ -164,7 +165,7 @@ export class World{
   /* the water above a finished piece of ground */
   flood(m,s){const p=m.geometry.attributes.position.array,n=m.geometry.attributes.normal.array,l=m.geometry.attributes.aLat.array;p.set(s.geometry.attributes.position.array);l.set(s.geometry.attributes.aLat.array);for(let q=0;q<s.Y.length;q++){p[q*3+1]=this.water;l[q*2+1]=this.water-s.Y[q];n[q*3]=n[q*3+2]=0;n[q*3+1]=1}this.ready(m);m.visible=true}
   step(J){const {k,m}=J,s=J.s++;if(s<=NZ){this.row(m,k,s);return}
-    if(s===NZ+1){this.ready(m);const c=J.c={m,y:m.Y,cx:m.C};if(this.water!==null){c.w=this.wpool.pop()||this.grid(true);this.flood(c.w,m)}m.visible=true;this.chunks.set(k,c)}else if(s===NZ+2){this.scatter(k);this.woods(k);if(FX.lm)for(const q of [k-1,k])if(this.chunks.has(q))this.shade(q)}else{this.grass(J.c,k);this.job=null}}
+    if(s===NZ+1){this.ready(m);const c=J.c={m,y:m.Y,cx:m.C};if(this.water!==null){c.w=this.wpool.pop()||this.grid(true);this.flood(c.w,m)}m.visible=true;this.chunks.set(k,c)}else if(s===NZ+2){this.scatter(k);this.woods(k);this.settle(k);if(FX.lm)for(const q of [k-1,k])if(this.chunks.has(q))this.shade(q)}else{this.grass(J.c,k);this.job=null}}
   /* light and shade that far things leave on the ground, worked out piece by piece */
   shade(k){const sz=this.sz??={};this.gl.bake(k,CL,this.items,t=>sz[t]??=(()=>{const m=/^(t_|b_|w_|kaya|kaktus|konteyner|depo|rampa|telgraf)/.exec(t)?.[1],g=this.geo[t];if(!m||!g)return 0;g.boundingBox||g.computeBoundingBox();const b=g.boundingBox,r=Math.min(b.max.x-b.min.x,b.max.z-b.min.z)/2,h=b.max.y;return t==='t_cinar'||t==='t_erguvan'?[r*.82,h*.45,h*.92,.72,.42]:t==='t_servi'?[r*.8,.5,h*.95,.8,.6]:m==='t_'?[r*.85,0,h*.8,.6,.55]:m==='kaya'?[r*.8,0,h*.8,.7,.55]:m==='kaktus'||m==='telgraf'?[.22,0,h,.5,.3]:[r,0,h,.85,.6]})()||0,z=>this.cx(z),G.uSun.value)}
   halt(){const J=this.job;this.job=null;if(J&&!J.c){J.m.visible=false;this.pool.push(J.m)}}
@@ -178,7 +179,7 @@ export class World{
     if(Math.abs(z-this.lastI)>9||all||(this.eye&&this.eye.y>(this.lastY??0)+1)){this.lastI=z;this.instances(z)}
   }
   /* real blades beside the road, denser near it */
-  grass(c,k){const N=[200,460,1100][this.R.q]*({kar:.4,col:.14}[this.kind]||1),m=c.g=this.gpool.pop()||(()=>{const g=new T.InstancedMesh(this.geo.ot,this.blade,1100);g.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3300),3);g.receiveShadow=true;g.frustumCulled=true;g.layers.set(1);this.root.add(g);return g})();const r=rnd(k*77+this.seed*13+5),M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),U=new T.Vector3(0,1,0),H=this.half+(this.kind==='otoban'?4:.6),dry=['toprak','otoban','col'].includes(this.kind);let n=0;
+  grass(c,k){const N=[200,460,1100][this.R.q]*({kar:.4,col:.14}[this.kind]||1),m=c.g=this.gpool.pop()||(()=>{const g=new T.InstancedMesh(this.geo.ot,this.blade,1100);g.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3300),3);g.receiveShadow=true;g.renderOrder=1;g.frustumCulled=true;g.layers.set(1);this.root.add(g);return g})();const r=rnd(k*77+this.seed*13+5),M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),U=new T.Vector3(0,1,0),H=this.half+(this.kind==='otoban'?4:.6),dry=['toprak','otoban','col'].includes(this.kind);let n=0;
     for(let i=0;i<N;i++){const z=(k+r())*CL,l=(r()<.5?-1:1)*(H+Math.pow(r(),1.7)*30),x=this.cx(z)+l,y=this.h(x,z);if(this.side&&y<-5.4)continue;if(this.tz&&this.inTun(z,2)!==null&&Math.abs(l)<H+24)continue;if(this.water!==null&&y<this.water+.05)continue;const s=.55+r()*.75;P.set(x,y-.03,z);Q.setFromAxisAngle(U,r()*6.28);S.set(s*1.25,s*(.7+r()*.6),s*1.25);m.setMatrixAt(n,M.compose(P,Q,S));const d=dry?r():r()*.35;if(this.kind==='col')m.instanceColor.setXYZ(n,2.6+d*1.6,1.6+d,2+d*1.4);else m.instanceColor.setXYZ(n,mix(.75,1.75,d),mix(.95,1.35,d),mix(.7,.85,d));n++}
     m.count=m.n=n;this.stale=true;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.visible=true}
   scatter(k){
@@ -225,6 +226,14 @@ export class World{
       if(k>4&&k%9===4&&!su)ramp();else bend();
     }
   }
+  /* houses are solid. Their footprint is measured at the foot of the walls: awnings and balconies do not count */
+  foot(t){let f=(this.ft??={})[t];if(!f){const p=this.geo[t].attributes.position;f=this.ft[t]={a:9e9,b:-9e9,c:9e9,d:-9e9,h:0};for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);f.h=Math.max(f.h,y);if(y<-.5||y>.8)continue;f.a=Math.min(f.a,x);f.b=Math.max(f.b,x);f.c=Math.min(f.c,z);f.d=Math.max(f.d,z)}}return f}
+  /* they keep clear of the road and of each other, and no tree or rock grows through a wall */
+  settle(k){const A=this.items,H=this.half,box=i=>{const f=this.foot(i.t),c=Math.cos(i.ry),s=Math.sin(i.ry),u=(f.a+f.b)/2*i.s,v=(f.c+f.d)/2*i.s;return {x:i.x+u*c+v*s,z:i.z-u*s+v*c,yaw:i.ry,hw:(f.b-f.a)/2*i.s,hl:(f.d-f.c)/2*i.s,top:i.y+f.h*i.s}};
+    for(const i of A){if(i.home||i.gone||!/^[bw]_/.test(i.t)||i.z<k*CL||i.z>=(k+1)*CL)continue;
+      let b=box(i);{const s=Math.sign(i.l),q=i.ry-Math.atan(this.slope(b.z)),e=Math.abs(b.x-this.cx(b.z))-b.hw*Math.abs(Math.cos(q))-b.hl*Math.abs(Math.sin(q))-H-3.4;if(e<0){i.l-=s*e;i.x-=s*e;i.y+=this.h(i.x,i.z)-this.h(i.x+s*e,i.z);b=box(i)}}
+      if((this.side&&i.l*this.side>H+13)||A.some(j=>j.home&&Math.abs(j.z-i.z)<24&&overlap(j.home,b))){i.gone=true;continue}
+      i.home=b;const c=Math.cos(b.yaw),s=Math.sin(b.yaw);for(const j of A){if(j===i||Math.abs(j.z-b.z)>16||!/^(t_|kaya|kaktus|cit|telgraf|konteyner|depo|kemik|_)/.test(j.t))continue;const x=j.x-b.x,z=j.z-b.z,m=(j.solid||.4)+.5;if(Math.abs(x*c-z*s)<b.hw+m&&Math.abs(x*s+z*c)<b.hl+m)j.gone=true}}}
   /* woods on the hills: where a slow noise is high they stand close together. Only pictures of trees, so many of them cost little */
   woods(k){if(!FX.imp||this.kind==='col')return;const r=rnd(k*53+this.seed*331+19),z0=k*CL,ot=this.kind==='otoban',a=ot?84:66,n=[16,30,46][this.R.q];for(let i=0;i<n;i++){const s=r()<.5?1:-1,l=s*(a+r()*(146-a)),z=z0+r()*CL,x=this.cx(z)+l,q=r(),w=r(),e=r(),f=r();if(s===this.side||n2(x*.017+this.seed*3.1,z*.013+7)*.75+n2(x*.05,z*.05+this.seed)*.25<.40+.22*q||(this.tz&&this.inTun(z,12)!==null))continue;const y=this.h(x,z);if(this.water!==null&&y<this.water+.2)continue;this.items.push({t:w<(this.kind==='kar'?.85:n2(z*.01+3,x*.01+this.seed)>.55?.75:.15)?'t_servi':w>.96?'t_erguvan':'t_cinar',x,y,z,s:.95+e*.8,ry:f*6.28,l,hp:1,solid:.5,o:false,w:1})}}
   /* is a thing covered by a hill (or by the tunnel around the camera), seen from here and from a little further on? */
@@ -235,6 +244,7 @@ export class World{
   from(c){return {x:c.x,y:c.y,z:c.z,l:c.x-this.cx(c.z),t:FX.occ?this.inTun(c.z,-8):null}}
   instances(z){
     {const c=this.eye||{x:this.cx(z),y:this.base(z)+3.5,z:z-6},E=this.from(c);this.oc^=1;this.lastY=c.y;let n=0;for(const i of this.items){if(i.w)continue;if(i.o===undefined||(n++&1)===this.oc)i.o=FX.occ?this.hid(i,E):false}}
+    /* houses near enough to be driven into */this.homes=this.items.filter(i=>i.home&&!i.gone&&Math.abs(i.z-z)<70);
     this.zi=z;this.stale=true}
   /* where a thing stands and how big it is, worked out once */
   still(i){const o=this.tm??={m:new T.Matrix4(),q:new T.Quaternion(),e:new T.Euler(),p:new T.Vector3(),s:new T.Vector3()},g=this.geo[i.t],b=g.boundingSphere;i.R=(b.center.length()+b.radius)*i.s;i.H=b.center.y*2*i.s;return i.M=new Float32Array(o.m.compose(o.p.set(i.x,i.y,i.z),o.q.setFromEuler(o.e.set(0,i.ry,0)),o.s.setScalar(i.s)).elements)}
@@ -252,7 +262,7 @@ export class World{
     /* blades of grass get thinner with the distance */
     for(const [k,c] of this.chunks)if(c.g){const d=Math.max(0,(k+.5)*CL-Z);c.g.count=Math.round(c.g.n*clamp(1.35-d/170,0,1));c.g.visible=c.g.count>0}
     /* a piece of ground whose eight corners all lie beyond the same edge of the view */
-    for(const [k,c] of this.chunks){const x=(c.cx[0]+c.cx[NZ])/2,w=162+Math.abs(c.cx[0]-c.cx[NZ])/2;let o=7;for(let j=0;j<8&&o;j++){const a=x+(j&1?w:-w)-X,b=(j&2?45:-45),q=(j&4?k+1:k)*CL-Z,d=a*fx+b*fy+q*fz,l=a*rx+b*ry+q*rz,m=d*(tx*1.03+.045)+8;if(d>-8)o&=6;if(l<m)o&=5;if(-l<m)o&=3}c.m.visible=!o;if(c.w)c.w.visible=!o}
+    const k0=Math.floor(Z/CL);for(const [k,c] of this.chunks){c.m.renderOrder=1+clamp(k-k0,0,40)*.01;const x=(c.cx[0]+c.cx[NZ])/2,w=162+Math.abs(c.cx[0]-c.cx[NZ])/2;let o=7;for(let j=0;j<8&&o;j++){const a=x+(j&1?w:-w)-X,b=(j&2?45:-45),q=(j&4?k+1:k)*CL-Z,d=a*fx+b*fy+q*fz,l=a*rx+b*ry+q*rz,m=d*(tx*1.03+.045)+8;if(d>-8)o&=6;if(l<m)o&=5;if(-l<m)o&=3}c.m.visible=!o;if(c.w)c.w.visible=!o}
     this.see=see;this.clip.view(fx,fy,fz,tx,ty);
   }
   update(dt,cam,focus){

@@ -63,7 +63,7 @@ export class Clip{
     const P=new T.BufferAttribute(new Float32Array(pos),3),Nn=new T.BufferAttribute(new Float32Array(pos.length).map((_,i)=>i%3===1?1:0),3);this.m=[];this.mat=this.material();
     /* a ring is cut like a cake: only the pieces in front of the eye are drawn. The list goes round twice, so that any run of pieces is one stretch */
     let ring=null;{const a=Array.from({length:SEC},()=>[]);for(let t=0;t<i1.length;t+=6){const i=i1[t],x=i%(CN+1)-CN/2+.5,z=Math.floor(i/(CN+1))-CN/2+.5;a[Math.floor((Math.atan2(x,z)/6.28319+1)%1*SEC)].push(...i1.slice(t,t+6))}this.at=[0];i1.length=0;for(let r=0;r<2;r++)for(const q of a){i1.push(...q);this.at.push(i1.length)}}
-    for(let l=0;l<levels;l++){const g=new T.BufferGeometry();g.setAttribute('position',P);g.setAttribute('normal',Nn);g.setIndex(l?ring??=new T.BufferAttribute(Uint16Array.from(i1),1):i0);const m=new T.Mesh(g,this.mat);m.frustumCulled=false;const s=6*(1<<l);m.scale.set(s,1,s);m.userData.s=s;root.add(m);this.m.push(m)}
+    for(let l=0;l<levels;l++){const g=new T.BufferGeometry();g.setAttribute('position',P);g.setAttribute('normal',Nn);g.setIndex(l?ring??=new T.BufferAttribute(Uint16Array.from(i1),1):i0);const m=new T.Mesh(g,this.mat);m.frustumCulled=false;m.renderOrder=2;const s=6*(1<<l);m.scale.set(s,1,s);m.userData.s=s;root.add(m);this.m.push(m)}
   }
   show(v){for(const m of this.m)m.visible=!!v}
   /* f: where the eye looks, tx ty: how wide and high */

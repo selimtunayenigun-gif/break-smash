@@ -6,21 +6,21 @@ export const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=
 
 /* the twelve effects, each can be switched off in the graphics menu */
 /* cars whose own movement counts in the motion blur */
-const MV=[0,1,2,3,4,5];
-export const FX={noise:1,normal:1,rough:1,ao:1,gi:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1,occ:1,soft:1,sss:1,planar:1,imp:1,lm:1,trim:1};
+const MV=[0,1,2,3,4,5],JIT=[2,3,4,5,6,7,8,9].map(i=>[2,3].map(b=>{let f=1,r=0,k=i;while(k){f/=b;r+=f*(k%b);k=Math.floor(k/b)}return r-.5}));
+export const FX={noise:1,normal:1,rough:1,ao:1,gi:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1,occ:1,soft:1,sss:1,planar:1,imp:1,lm:1,trim:1,taa:1};
 /* what all materials know about the scene */
-export const G={uTime:{value:0},uRimC:{value:new T.Color()},uRimK:{value:1},uSun:{value:V3(.4,.6,.5)},uNight:{value:0},uRain:{value:0},uWet:{value:0},uNoiseK:{value:1},uNormK:{value:1},uRoughK:{value:1},/* light inside of things: 0 off, 1 simple, 2 with the depth the lamp has seen. Shadows: quality, picture widths per metre, depth per metre, how soft the sky is */uSss:{value:1},uSoft:{value:new T.Vector4(0,1/92,1/219,1)},
+export const G={uTime:{value:0},/* number of the picture: noise that changes every time is averaged away */uFr:{value:0},uRimC:{value:new T.Color()},uRimK:{value:1},uSun:{value:V3(.4,.6,.5)},uNight:{value:0},uRain:{value:0},uWet:{value:0},uNoiseK:{value:1},uNormK:{value:1},uRoughK:{value:1},/* light inside of things: 0 off, 1 simple, 2 with the depth the lamp has seen. Shadows: quality, picture widths per metre, depth per metre, how soft the sky is */uSss:{value:1},uSoft:{value:new T.Vector4(0,1/92,1/219,1)},
   uTun:{value:new T.Vector4()},uLampS:{value:0},uLampC:{value:new T.Color('#ffb867')},uRoadA:{value:new T.Vector4()},uRoadB:{value:new T.Vector4()},uHalf:{value:8},uRoom:{value:1},uSplatK:{value:1},tTr:{value:null},uTs:{value:[]},uTrim:{value:1},uSide:{value:0},uSunK:{value:1},uPbr:{value:1},uSnow:{value:0},/* wind marks and cracks, baked pictures, dust on top of things */uWindK:{value:1},uBake:{value:1},uDust:{value:0},uDustC:{value:new T.Color('#b98e58')}};
 
 /* Soft shadows: sharp where a thing touches the ground, wider the further away it is. The lamp's picture only answers "covered or not", so the same spots are asked again for things that are at least 1, 4 and 10 m away.
    The ground under the filter is a tilted plane, not a step: g follows it, otherwise a low sun would shade flat ground */
 {const C=T.ShaderChunk,k='shadowmap_pars_fragment',s=C[k],i=s.indexOf('if ( frustumTest ) {',s.indexOf('float getShadow( sampler2DShadow'));
-C[k]='uniform vec4 uSoft;\n'+s.slice(0,i)+`
+C[k]='uniform vec4 uSoft;uniform float uFr;\n'+s.slice(0,i)+`
 /* four neighbouring pixels share what they found: four times the samples for the price of two subtractions. Some chips measure only one row of the four; the other row then keeps its own value */
 #define QUAD(v) v-=dFdx(v)*(qm.x-.5)*qf.x;v-=dFdy(v)*(qm.y-.5)*qf.y;
 #define SMP(o,m) texture(shadowMap,vec3(shadowCoord.xy+(o),shadowCoord.z+clamp(dot(g,o),-3.*uSoft.z,3.*uSoft.z)-(m)*uSoft.z))
 if(uSoft.x>.5){vec3 dx=dFdx(shadowCoord.xyz),dy=dFdy(shadowCoord.xyz);float det=dx.x*dy.y-dx.y*dy.x;vec2 g=abs(det)<1e-12?vec2(0.):vec2(dy.y*dx.z-dx.y*dy.z,dx.x*dy.z-dy.x*dx.z)/det;
- float ph=interleavedGradientNoise(gl_FragCoord.xy)*PI2,s=0.,far=0.,hit=0.,r=1.;int n=uSoft.x>1.5?4:3;float R=.5*uSoft.y;vec2 qm=mod(floor(gl_FragCoord.xy),2.),qf=step(abs(vec2(dFdx(qm.x*qm.y),dFdy(qm.x*qm.y))-qm.yx),vec2(.5));
+ float ph=interleavedGradientNoise(gl_FragCoord.xy+uFr*5.588)*PI2,s=0.,far=0.,hit=0.,r=1.;int n=uSoft.x>1.5?4:3;float R=.5*uSoft.y;vec2 qm=mod(floor(gl_FragCoord.xy),2.),qf=step(abs(vec2(dFdx(qm.x*qm.y),dFdy(qm.x*qm.y))-qm.yx),vec2(.5));
  if(frustumTest){for(int i=0;i<4;i++){if(i>=n)break;s+=SMP(vogelDiskSample(i,n,ph)*R,.06);}float c=SMP(vec2(0.),.0);if(s+c<=float(n)+.999){hit=1.;
  for(int i=0;i<4;i++){if(i>=n)break;vec2 o=vogelDiskSample(i,n,ph)*R*.8;far+=(1.-SMP(o,1.))*1.2+(1.-SMP(o,4.))*3.2+(1.-SMP(o,10.))*6.;}far/=max(1.,float(n)+1.-s-c);}}
  QUAD(far)QUAD(hit)if(frustumTest&&hit>.01){far/=hit;float w=clamp((.030+.042*far)*uSoft.w,.030,uSoft.x>1.5?.85:.5)*uSoft.y;int m=uSoft.x>1.5?10:7;r=0.;for(int i=0;i<10;i++){if(i>=m)break;r+=SMP(vogelDiskSample(i,m,ph)*w,.03);}r/=float(m);}QUAD(r)return mix(1.,clamp(r,0.,1.),shadowIntensity);}
@@ -31,7 +31,7 @@ const SSS=`uniform float uSss;
 vec3 wrapL(float nl,vec3 w){return clamp((vec3(nl)+w)/(1.+w),0.,1.)-max(nl,0.);}
 float thru(float m){
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
- vec3 c=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;if(uSss>1.5&&c.x>0.&&c.x<1.&&c.y>0.&&c.y<1.&&c.z<1.){float p=interleavedGradientNoise(gl_FragCoord.xy)*PI2;vec2 o=vec2(cos(p),sin(p))*.09*uSoft.y;c.z-=m*uSoft.z;return .5*(texture(directionalShadowMap[0],vec3(c.xy+o,c.z))+texture(directionalShadowMap[0],vec3(c.xy-o,c.z)));}
+ vec3 c=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;if(uSss>1.5&&c.x>0.&&c.x<1.&&c.y>0.&&c.y<1.&&c.z<1.){float p=interleavedGradientNoise(gl_FragCoord.xy+uFr*5.588)*PI2;vec2 o=vec2(cos(p),sin(p))*.09*uSoft.y;c.z-=m*uSoft.z;return .5*(texture(directionalShadowMap[0],vec3(c.xy+o,c.z))+texture(directionalShadowMap[0],vec3(c.xy-o,c.z)));}
 #endif
  return -1.;}`;
 /* Ls towards the sun, Cs its light here (shadow included), C0 the same without shadow, Vs towards the eye; adds to sub */
@@ -125,7 +125,7 @@ vW=(modelMatrix*vec4(position,1.)).xyz;
 #endif`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec4 vPro;varying float vDmg;varying vec2 vWear;varying vec3 vO,vOn,vW;uniform vec3 uPaint,uPaint2,uStrC,uFin,uMudC,uRimC,uSun,uCal,uHeadC;uniform vec4 uDim,uRimP,uTyr,uTint;uniform vec2 uRimF;uniform float uTyI,uHead,uTail,uMud,uBurn,uRust,uRimK,uTime,uRain,uWet,uNormK,uRoughK,uNoiseK,uNight,uFlash,uPbr;${NOISE}${ROAD}${LAMP}${WRAP}vec3 flk;`)
-    .replace('#include <color_fragment>',`int id=int(vPro.w+.5);bool isP=id==0;vec3 fO=fwidth(vO),bc=vColor.rgb;float ro=vPro.x,me=vPro.y,cc=isP||id==2?1.:0.;if(isP){vec3 pc=uPaint;
+    .replace('#include <color_fragment>',`int id=int(vPro.w+.5);bool isP=id==0;vec3 fO=fwidth(vO),bc=vColor.rgb;/* size of a pixel on the metal: what is finer than that melts together, or it would flicker */float fl=length(fO);float ro=vPro.x,me=vPro.y,cc=isP||id==2?1.:0.;if(isP){vec3 pc=uPaint;
 #ifndef GLASSY
  /* chosen in the garage: x = finish (1 matt, 3 satin metal, 4 chrome, 5 carbon), y = pearl (another colour at a flat angle), z = drawing */
  if(uFin.y>0.)pc=mix(uPaint,uPaint2,uFin.y*smoothstep(.15,.85,1.-abs(dot(normalize(vNormal),normalize(vViewPosition)))));
@@ -140,17 +140,17 @@ varying vec4 vPro;varying float vDmg;varying vec2 vWear;varying vec3 vO,vOn,vW;u
  float dm=clamp(vDmg,0.,1.);
 #ifdef GLASSY
  float ck=0.;if(dm>.02){vec2 q=(abs(vOn.x)>.7?vO.zy:vec2(vO.x,vO.y-vO.z*sign(vOn.z)))*9.;vec2 g=floor(q),f=fract(q);float d1=9.,d2=9.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=vec2(i,j),c=o+vec2(h21(g+o),h21(g+o+17.))-f;float d=dot(c,c);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
-  ck=(1.-smoothstep(.0,.05,sqrt(d2)-sqrt(d1)))*smoothstep(.05,.5,dm);}
+  float cw=max(.05,fl*11.);ck=(1.-smoothstep(.0,cw,sqrt(d2)-sqrt(d1)))*smoothstep(.05,.5,dm)*min(1.,.075/cw);}
  diffuseColor.rgb=mix(mix(vec3(.015,.02,.024),uTint.rgb,uTint.a),vec3(.85),ck);diffuseColor.a=mix(mix(.48,.95,uTint.a),.9,ck)+dm*.1;ro=mix(.05,.6,ck);me=.9*uTint.a*step(.05,max(uTint.r,uTint.b))*(1.-ck);
 #else
- float n1=vn(vO*9.),n2=vn(vO*vec3(30.,190.,7.)),n3=vn(vO*38.);
+ float n1=vn(vO*9.),n2=vn(vO*vec3(30.,190.,7.)),n3=mix(vn(vO*38.),.5,smoothstep(.4,1.2,fl*38.)),ew=min(.12,fl*3.);
  if(isP&&uRust>0.){float r=smoothstep(.80-.16*uRust,.86,vn(vO*2.3+3.)*.45+n1*.35+n3*.2+.12*smoothstep(.6,.3,vO.y));bc=mix(bc,vec3(.20,.075,.03)*(.6+n3),r);ro=mix(ro,.95,r);cc*=1.-r;}
  /* scratches first, then primer, then bare torn metal */
- float ke=isP?1.:.45,scr=smoothstep(.60,.70,n2)*smoothstep(.04,.4,dm)*smoothstep(.35,.6,n1)*ke,chip=smoothstep(.56,.60,dm*.40+n1*.52+n3*.16-.10)*step(.01,dm)*ke,bare=smoothstep(.64,.69,dm*.42+n1*.50+n3*.18-.12)*step(.05,dm)*ke;
+ float ke=isP?1.:.45,scr=mix(smoothstep(.60,.70,n2),.2,smoothstep(.5,1.5,dot(fO,vec3(30.,190.,7.))))*smoothstep(.04,.4,dm)*smoothstep(.35,.6,n1)*ke,chip=smoothstep(.56-ew,.60+ew,dm*.40+n1*.52+n3*.16-.10)*step(.01,dm)*ke,bare=smoothstep(.64-ew,.69+ew,dm*.42+n1*.50+n3*.18-.12)*step(.05,dm)*ke;
  if(id!=15&&id!=5){bc=mix(bc,vec3(.32,.31,.30),scr*.7*uNoiseK);bc=mix(bc,vec3(.24,.235,.23),chip*uNoiseK);bc=mix(bc,vec3(.42,.41,.40)*(.55+.5*n3),bare*uNoiseK);ro=mix(ro,.42+.3*n3,max(chip,scr*.6));me=mix(me,.85,bare);cc*=1.-max(chip,scr);}
  else bc=mix(bc,vec3(.05),smoothstep(.25,.6,dm));
  /* rubbed paint: thin lines that follow the touch, deeper ones show bare metal */
- float sw=clamp(vWear.x,0.,1.);if(sw>.01&&(isP||id==1||id==7)){vec3 q=abs(vOn.y)>.7?vO.xzy:vO;float a1=vn(vec3(q.x*3.,q.y*150.+q.z*3.,q.z*1.6)),a2=vn(vec3(q.x*3.+9.,q.y*62.-q.z*2.,q.z*2.3)),br=vn(vec3(q.x*2.,q.y*7.,q.z*3.1));float f1=smoothstep(.80-.22*sw,.86-.18*sw,a1)*smoothstep(.55-.45*sw,.75-.4*sw,br),f2=smoothstep(.86-.16*sw,.90-.14*sw,a2)*smoothstep(.62-.4*sw,.8-.35*sw,br);bc=mix(bc,mix(bc,vec3(.62),.62),f1*.85);bc=mix(bc,vec3(.33,.33,.34),f2);ro=mix(ro,.5,max(f1,f2));me=mix(me,.7,f2*.8);cc*=1.-max(f1,f2);}
+ float sw=clamp(vWear.x,0.,1.);if(sw>.01&&(isP||id==1||id==7)){vec3 q=abs(vOn.y)>.7?vO.xzy:vO;float a1=vn(vec3(q.x*3.,q.y*150.+q.z*3.,q.z*1.6)),a2=vn(vec3(q.x*3.+9.,q.y*62.-q.z*2.,q.z*2.3)),br=vn(vec3(q.x*2.,q.y*7.,q.z*3.1));float f1=smoothstep(.80-.22*sw,.86-.18*sw,a1)*smoothstep(.55-.45*sw,.75-.4*sw,br),f2=smoothstep(.86-.16*sw,.90-.14*sw,a2)*smoothstep(.62-.4*sw,.8-.35*sw,br);f1*=1.-.75*smoothstep(.5,1.5,fO.y*150.);f2*=1.-.7*smoothstep(.5,1.5,fO.y*62.);bc=mix(bc,mix(bc,vec3(.62),.62),f1*.85);bc=mix(bc,vec3(.33,.33,.34),f2);ro=mix(ro,.5,max(f1,f2));me=mix(me,.7,f2*.8);cc*=1.-max(f1,f2);}
  /* metal flakes under the lacquer: each one tilted its own way, gone where the eye cannot split them */
  flk=vec3(0.);if(isP&&uPbr>.5&&uRust<.5&&uFin.x<4.5){float pw=length(fO)*260.,fd=1.-smoothstep(.5,1.6,pw);me=mix(me,.42,cc);ro=mix(ro,.34,cc);if(fd>0.){vec3 q=floor(vO*260.);flk=(vec3(h31(q),h31(q+7.),h31(q+13.))-.5)*.42*fd*cc;}}
  /* soot and burnt paint only where the fire is */
@@ -163,9 +163,9 @@ varying vec4 vPro;varying float vDmg;varying vec2 vWear;varying vec3 vO,vOn,vW;u
 #endif`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(.5,ro,uRoughK),.04,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=me;')
     .replace('#include <normal_fragment_maps>',`#ifndef GLASSY
- {float e=.02;float k=dm*uNormK;vec3 bump=vec3(0.);if(k>.01){vec3 q=vO*8.;float c=vn(q);bump+=(vec3(vn(q+vec3(.2,0,0)),vn(q+vec3(0,.2,0)),vn(q+vec3(0,0,.2)))-c)*2.6*k;q=vO*27.;c=vn(q);bump+=(vec3(vn(q+vec3(.25,0,0)),vn(q+vec3(0,.25,0)),vn(q+vec3(0,0,.25)))-c)*1.1*k;}
+ {float e=.02;float k=dm*uNormK;vec3 bump=vec3(0.);if(k>.01){vec3 q=vO*8.;float c=vn(q);bump+=(vec3(vn(q+vec3(.2,0,0)),vn(q+vec3(0,.2,0)),vn(q+vec3(0,0,.2)))-c)*2.6*k*(1.-.8*smoothstep(.5,1.5,fl*8.));q=vO*27.;c=vn(q);bump+=(vec3(vn(q+vec3(.25,0,0)),vn(q+vec3(0,.25,0)),vn(q+vec3(0,0,.25)))-c)*1.1*k*(1.-smoothstep(.4,1.2,fl*27.));}
  if(uWet>.3&&vOn.y>.2&&uNormK>.5){vec3 q=vO*vec3(46.,46.,46.);float c=vn(q);bump+=(vec3(vn(q+vec3(.3,0,0)),0.,vn(q+vec3(0,0,.3)))-vec3(c,0.,c))*.5*smoothstep(.55,.8,c)*uWet;}
- normal=normalize(normal-(viewMatrix*vec4(bump-flk,0.)).xyz);}
+ normal=normalize(normal-(viewMatrix*vec4(bump-flk,0.)).xyz);vec3 dn=fwidth(normal);roughnessFactor=sqrt(min(1.,roughnessFactor*roughnessFactor+min(.4*dot(dn,dn),.2)));}
 #endif`)
     .replace('#include <emissivemap_fragment>',`
 #ifndef GLASSY
@@ -306,7 +306,7 @@ const VS=`varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.
 /* thin edges sometimes give numbers below zero, far too big or none at all; the glow would spread a single one over the whole screen */
 const OKN='float ok1(float x){return x>0.?(x<64.?x:64.):0.;}vec3 ok3(vec3 c){return vec3(ok1(c.r),ok1(c.g),ok1(c.b));}';
 const COMMON=`precision highp float;${OKN}varying vec2 uv0;uniform sampler2D tCol,tDepth;uniform mat4 uPi,uP,uVi;uniform vec2 uRes;
-float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+uniform float uFr;float ign(vec2 p){return fract(52.9829189*fract(dot(p+uFr*5.588,vec2(.06711056,.00583715))));}
 vec3 vpos(vec2 u,float d){vec4 p=uPi*vec4(vec3(u,d)*2.-1.,1.);return p.xyz/p.w;}`;
 const pass=(fs,u,o={})=>new T.ShaderMaterial({vertexShader:VS,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false,...o});
 export class Renderer{
@@ -315,7 +315,7 @@ export class Renderer{
     this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFShadowMap;this.r.toneMapping=T.NoToneMapping;this.r.info.autoReset=false;
     this.scale=1;this.q=2;this.rayK=0;this.quad=new T.Mesh(new T.BufferGeometry(),null);const g=this.quad.geometry;g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,0,2,0,0,2]),2));this.quad.frustumCulled=false;
     this.qs=new T.Scene();this.qs.add(this.quad);this.qc=new T.Camera();
-    const c=this.U={tN:G.tN,tCol:{value:null},tDepth:{value:null},uPi:{value:new T.Matrix4()},uP:{value:new T.Matrix4()},uVi:{value:new T.Matrix4()},uRes:{value:V2()}};
+    const c=this.U={tN:G.tN,uFr:G.uFr,tCol:{value:null},tDepth:{value:null},uPi:{value:new T.Matrix4()},uP:{value:new T.Matrix4()},uVi:{value:new T.Matrix4()},uRes:{value:V2()}};
     this.prev=new T.Matrix4();this.cur=new T.Matrix4();
     this.fogU={uFogC:{value:new T.Color()},uSunC:{value:new T.Color()},uSun:G.uSun,uDen:{value:.01},uFogH:{value:6},uFogY:{value:0},uTime:G.uTime,uHp:{value:V3()},uHd:{value:V3(0,0,1)},uHk:{value:0},uShK:{value:0},tSh:{value:null},uShM:{value:new T.Matrix4()},uTun:G.uTun,uLampS:G.uLampS,uLampC:G.uLampC,uRoadA:G.uRoadA,uRoadB:G.uRoadB,uHalf:G.uHalf,uVa:{value:[0,1,2].map(()=>new T.Vector4())},uVd:{value:[0,1,2].map(()=>new T.Vector4())}};
     this.mAO=pass(`${COMMON}
@@ -396,6 +396,38 @@ void main(){vec3 c=ok3(texture2D(tCol,uv0).rgb);float z=lz(uv0),ao=0.,w=0.;vec3 
 int own(vec3 w){for(int i=0;i<uN;i++){vec3 q=abs((uCar[i]*vec4(w,1.)).xyz-vec3(0.,uBox[i].y+.06,0.));if(q.x<uBox[i].x&&q.y<uBox[i].y&&q.z<uBox[i].z)return i;}return -1;}
 void main(){float d=texture2D(tDepth,uv0).x;vec3 P=vpos(uv0,d);vec3 w=(uVi*vec4(P,1.)).xyz;int me=own(w);vec4 p=uPrev*(me>0?uMv[me]*vec4(w,1.):vec4(w,1.));vec2 v=(uv0-(p.xy/p.w*.5+.5))*uS;vec2 cc=uv0-vec2(.5,.45);v+=cc*dot(cc,cc)*uZoom;if(me==0)v=vec2(0.);float l=length(v);v*=min(1.,.038/max(l,1e-5));
  vec3 c=ok3(texture2D(tCol,uv0).rgb);float n=1.;if(l>.0008){float j=ign(gl_FragCoord.xy)-.5;for(int i=0;i<MS;i++){vec2 u=uv0-v*((float(i)+.5+j)/float(MS));float dd=texture2D(tDepth,u).x;if(own((uVi*vec4(vpos(u,dd),1.)).xyz)!=me)continue;c+=min(ok3(texture2D(tCol,u).rgb),vec3(20.));n+=1.;}}gl_FragColor=vec4(c/n,1.);}`,this.mbU,{defines:{MS:8}});
+    /* every picture is mixed with the ones before it. A point is looked up where it was a moment ago (cars by their own movement), and an old colour
+       that no longer fits its neighbours is pulled back to them: fine lines, scratches and splinters stop flickering and nothing leaves a trail */
+    this.tU={...c,tHis:{value:null},uPrev:{value:new T.Matrix4()},uCur:{value:new T.Matrix4()},uCar:this.mbU.uCar,uMv:this.mbU.uMv,uBox:this.mbU.uBox,uN:this.mbU.uN,uHas:{value:0}};
+    this.mTA=pass(`${COMMON}uniform sampler2D tHis;uniform mat4 uPrev,uCur,uCar[6],uMv[6];uniform vec3 uBox[6];uniform int uN;uniform float uHas;
+int own(vec3 w){for(int i=0;i<uN;i++){vec3 q=abs((uCar[i]*vec4(w,1.)).xyz-vec3(0.,uBox[i].y+.06,0.));if(q.x<uBox[i].x&&q.y<uBox[i].y&&q.z<uBox[i].z)return i;}return -1;}
+vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 un(vec3 c){return c/max(.002,1.-max(c.r,max(c.g,c.b)));}
+vec3 S(vec2 u){return tm(ok3(texture2D(tCol,u).rgb));}vec3 H(vec2 u){return tm(ok3(texture2D(tHis,u).rgb));}
+void main(){vec2 px=1./uRes,o=vec2(0.);vec3 c=S(uv0);if(uHas<.5){gl_FragColor=vec4(un(c),-vpos(uv0,texture2D(tDepth,uv0).x).z);return;}
+ /* the nearest thing round here says where to look: edges move with what is in front */
+ float d=texture2D(tDepth,uv0).x;float d0=d;vec3 a=c,b=c*c,hi=vec3(0.);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){if(i==0&&j==0)continue;
+#ifdef FEW
+  if(i*j!=0)continue;
+#endif
+  vec2 q=vec2(i,j)*px;float e=texture2D(tDepth,uv0+q).x;if(e<d){d=e;o=q;}vec3 s=S(uv0+q);a+=s;b+=s*s;hi=max(hi,s);}
+#ifdef FEW
+ a/=5.;b/=5.;
+#else
+ a/=9.;b/=9.;
+#endif
+ float z0=-vpos(uv0,d0).z;vec3 w=(uVi*vec4(vpos(uv0+o,d),1.)).xyz;int me=own(w);vec4 p=uPrev*(me>=0?uMv[me]*vec4(w,1.):vec4(w,1.)),q=uCur*vec4(w,1.);vec2 v=(q.xy/q.w-p.xy/p.w)*.5,h=uv0-v;
+ if(p.w<=0.||h.x<0.||h.x>1.||h.y<0.||h.y>1.){gl_FragColor=vec4(un(a),z0);return;}
+ /* a single glaring dot on a car is a glint caught by chance */if(me>=0)c=min(c,hi);
+ /* was something else in front of it a moment ago? then the old colour says nothing */float was=texture2D(tHis,h).a;if(was<p.w*.86-.6){gl_FragColor=vec4(un(mix(a,c,.45)),z0);return;}
+#ifdef FEW
+ vec3 x=H(h);
+#else
+ /* sharp look-up: five bilinear reads make a Catmull-Rom filter */
+ vec2 st=h*uRes,t=floor(st-.5)+.5,f=st-t,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w4=w1+w2,t0=(t-1.)*px,t3=(t+2.)*px,t4=(t+w2/w4)*px;
+ vec3 x=H(vec2(t4.x,t0.y))*(w4.x*w0.y)+H(vec2(t0.x,t4.y))*(w0.x*w4.y)+H(t4)*(w4.x*w4.y)+H(vec2(t3.x,t4.y))*(w3.x*w4.y)+H(vec2(t4.x,t3.y))*(w4.x*w3.y);x/=w4.x*w0.y+w0.x*w4.y+w4.x*w4.y+w3.x*w4.y+w4.x*w3.y;x=max(x,vec3(0.));
+#endif
+ float sp=length(v*uRes);vec3 g=sqrt(max(vec3(0.),b-a*a))*mix(2.4,1.1,smoothstep(.3,3.,sp))+.0005+a*.015,r=x-a,k=abs(r)/g;float m=max(k.x,max(k.y,k.z));if(m>1.)x=a+r/m;
+ gl_FragColor=vec4(un(mix(x,c,mix(.08,.16,smoothstep(1.,14.,sp)))),z0);}`,this.tU);
     const bu=this.bU={tCol:{value:null},uPx:{value:V2()},uTh:{value:0},uW:{value:1}};
     const B=`precision highp float;${OKN}varying vec2 uv0;uniform sampler2D tCol;uniform vec2 uPx;uniform float uTh,uW;`;
     this.mDn=pass(`${B}void main(){vec3 c=texture2D(tCol,uv0).rgb*4.;c+=texture2D(tCol,uv0+uPx).rgb+texture2D(tCol,uv0-uPx).rgb+texture2D(tCol,uv0+vec2(uPx.x,-uPx.y)).rgb+texture2D(tCol,uv0+vec2(-uPx.x,uPx.y)).rgb;c=ok3(c/8.);if(uTh>0.){c=min(c,vec3(24.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(uTh,uTh*2.4,l);}gl_FragColor=vec4(c,1.);}`,bu);
@@ -418,17 +450,17 @@ void main(){vec2 c=uv0-.5;vec3 h;if(uHit>.004){float k=uHit*dot(c,c)*.014;h=vec3
  h*=1.-smoothstep(.25,.95,length(c*vec2(1.05,1.)))*.16;h+=(fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.008;gl_FragColor=vec4(h,1.);}`,this.fU);
     this.setQuality(2);
   }
-  setQuality(q){this.q=q;this.thin=0;this.maxPR=[1.2,1.6,2][q];this.div=[4,3,2][q];/* what a slow device does without */this.no=q?{}:{ao:1,rays:1,mblur:1,lens:1};this.mAO.defines.AS=[6,6,10][q];this.mAO.defines.GS=[4,5,9][q];this.mAO.needsUpdate=true;this.mMB.defines.MS=[4,5,8][q];this.mMB.needsUpdate=true;this.mComp.defines.TAPS=q>1?9:4;this.mComp.needsUpdate=true;this.mSSR.defines.STEPS=[14,20,28][q];this.mSSR.defines.GROW=[.5,.33,.22][q];this.mSSR.needsUpdate=true;this.mFog.defines.FS=[6,9,14][q];this.mFog.defines.VS=[5,8,12][q];this.mFog.needsUpdate=true;this.mRay.defines.RS=[10,16,26][q];this.mRay.needsUpdate=true;this.size()}
+  setQuality(q){this.q=q;this.thin=0;this.maxPR=[1.2,1.6,2][q];this.div=[4,3,2][q];/* what a slow device does without */this.no=q?{}:{ao:1,rays:1,mblur:1,lens:1};this.mAO.defines.AS=[6,6,10][q];this.mAO.defines.GS=[4,5,9][q];this.mAO.needsUpdate=true;this.mMB.defines.MS=[4,5,8][q];this.mMB.needsUpdate=true;if(q)delete this.mTA.defines.FEW;else this.mTA.defines.FEW=1;this.mTA.needsUpdate=true;this.mComp.defines.TAPS=q>1?9:4;this.mComp.needsUpdate=true;this.mSSR.defines.STEPS=[14,20,28][q];this.mSSR.defines.GROW=[.5,.33,.22][q];this.mSSR.needsUpdate=true;this.mFog.defines.FS=[6,9,14][q];this.mFog.defines.VS=[5,8,12][q];this.mFog.needsUpdate=true;this.mRay.defines.RS=[10,16,26][q];this.mRay.needsUpdate=true;this.size()}
   size(){
-    const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,this.maxPR),cw=Math.floor(w*pr),ch=Math.floor(h*pr);this.dirty=false;/* the canvas keeps its size, only the picture inside follows the speed: resizing a canvas wipes it */if(this.cw!==cw||this.ch!==ch){this.cw=cw;this.ch=ch;this.r.setPixelRatio(pr);this.r.setSize(w,h,false)}const W=Math.max(2,Math.floor(w*pr*this.scale)),H=Math.max(2,Math.floor(h*pr*this.scale));if(this.W===W&&this.H===H&&this.msq===this.q)return;this.W=W;this.H=H;this.msq=this.q;
-    for(const k of ['scene','a','b','ao','ssr','fog','ray','pl'])this[k]?.dispose();this.pl=null;this.bl?.forEach(x=>x.dispose());this.st?.forEach(x=>x.dispose());
+    const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,this.maxPR),cw=Math.floor(w*pr),ch=Math.floor(h*pr);this.dirty=false;/* the canvas keeps its size, only the picture inside follows the speed: resizing a canvas wipes it */if(this.cw!==cw||this.ch!==ch){this.cw=cw;this.ch=ch;this.r.setPixelRatio(pr);this.r.setSize(w,h,false)}/* a tablet has four times the dots of a phone and hardly more strength: there is a limit to how many are painted */const bs=this.scale*Math.min(1,Math.sqrt([.62e6,1.3e6,3.4e6][this.q]/(w*pr*h*pr))),W=Math.max(2,Math.floor(w*pr*bs)),H=Math.max(2,Math.floor(h*pr*bs));if(this.W===W&&this.H===H&&this.msq===this.q+FX.taa*9)return;this.W=W;this.H=H;this.msq=this.q+FX.taa*9;
+    for(const k of ['scene','a','b','h0','h1','ao','ssr','fog','ray','pl'])this[k]?.dispose();this.has=false;this.pl=null;this.bl?.forEach(x=>x.dispose());this.st?.forEach(x=>x.dispose());
     const O={type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,generateMipmaps:false};
-    this.scene=new T.WebGLRenderTarget(W,H,{...O,depthBuffer:true,samples:[0,2,4][this.q]});this.scene.depthTexture=new T.DepthTexture(W,H,T.UnsignedIntType);
-    this.a=new T.WebGLRenderTarget(W,H,O);this.b=new T.WebGLRenderTarget(W,H,O);const hw=Math.max(2,Math.floor(W/this.div)),hh=Math.max(2,Math.floor(H/this.div));this.hw=hw;this.hh=hh;this.ao=new T.WebGLRenderTarget(hw,hh,{...O,type:T.UnsignedByteType});this.ssr=new T.WebGLRenderTarget(hw,hh,O);this.fog=new T.WebGLRenderTarget(hw,hh,O);this.ray=new T.WebGLRenderTarget(hw,hh,O);
+    this.scene=new T.WebGLRenderTarget(W,H,{...O,depthBuffer:true,samples:(FX.taa?[0,0,2]:[0,2,4])[this.q]});this.scene.depthTexture=new T.DepthTexture(W,H,T.UnsignedIntType);
+    this.a=new T.WebGLRenderTarget(W,H,O);this.b=new T.WebGLRenderTarget(W,H,O);if(FX.taa){this.h0=new T.WebGLRenderTarget(W,H,O);this.h1=new T.WebGLRenderTarget(W,H,O)}else this.h0=this.h1=null;const hw=Math.max(2,Math.floor(W/this.div)),hh=Math.max(2,Math.floor(H/this.div));this.hw=hw;this.hh=hh;this.ao=new T.WebGLRenderTarget(hw,hh,{...O,type:T.UnsignedByteType});this.ssr=new T.WebGLRenderTarget(hw,hh,O);this.fog=new T.WebGLRenderTarget(hw,hh,O);this.ray=new T.WebGLRenderTarget(hw,hh,O);
     this.bl=[];let x=W>>1,y=H>>1;for(let i=0;i<5;i++){this.bl.push(new T.WebGLRenderTarget(Math.max(2,x),Math.max(2,y),O));x>>=1;y>>=1}this.st=[0,1].map(()=>new T.WebGLRenderTarget(Math.max(2,W>>4),Math.max(2,H>>2),O));
   }
   /* prepares every step of the picture and everything in the scene for the target it is really drawn to */
-  async ready(scene,cam){if(this.dirty||!this.scene)this.size();const r=this.r,m=[this.mRay,this.mAO,this.mSSR,this.mFog,this.mComp,this.mMB,this.mDn,this.mUp,this.mSt];r.setRenderTarget(this.scene);const a=[r.compileAsync(scene,cam)];r.setRenderTarget(this.a);for(const x of m){this.quad.material=x;a.push(r.compileAsync(this.qs,this.qc))}r.setRenderTarget(null);this.quad.material=this.mFin;a.push(r.compileAsync(this.qs,this.qc));await Promise.all(a)}
+  async ready(scene,cam){if(this.dirty||!this.scene)this.size();const r=this.r,m=[this.mRay,this.mAO,this.mSSR,this.mFog,this.mComp,this.mTA,this.mMB,this.mDn,this.mUp,this.mSt];r.setRenderTarget(this.scene);const a=[r.compileAsync(scene,cam)];r.setRenderTarget(this.a);for(const x of m){this.quad.material=x;a.push(r.compileAsync(this.qs,this.qc))}r.setRenderTarget(null);this.quad.material=this.mFin;a.push(r.compileAsync(this.qs,this.qc));await Promise.all(a)}
   /* the scene once more, seen by an eye below the mirror. Everything under the mirror is cut off by a slanted near plane.
      m: n (upwards) and d of the plane, water or road. Grass, water and dust sit in layer 1, which only the real camera sees */
   reflect(scene,cam,m){
@@ -443,7 +475,9 @@ void main(){vec2 c=uv0-.5;vec3 h;if(uHit>.004){float k=uHit*dot(c,c)*.014;h=vec3
     const a=r.shadowMap.autoUpdate,b=scene.matrixWorldAutoUpdate;r.shadowMap.autoUpdate=false;scene.matrixWorldAutoUpdate=false;const H=m.hide||[];for(let i=0;i<H.length;i++){if(!H[i].visible)H[i]=null;else H[i].visible=false}r.autoClear=true;r.setRenderTarget(this.pl);r.render(scene,c);r.autoClear=false;for(const x of H)if(x)x.visible=true;r.shadowMap.autoUpdate=a;scene.matrixWorldAutoUpdate=b;return m.water?2:1}
   draw(mat,to){this.quad.material=mat;this.r.setRenderTarget(to);this.r.render(this.qs,this.qc)}
   render(scene,cam,o={}){
-    const r=this.r,U=this.U;r.info.reset();cam.updateMatrixWorld();U.uPi.value.copy(cam.projectionMatrixInverse);U.uP.value.copy(cam.projectionMatrix);U.uVi.value.copy(cam.matrixWorld);
+    const r=this.r,U=this.U;r.info.reset();cam.updateMatrixWorld();if(!!this.h0!==!!FX.taa)this.size();this.cur.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+    /* each picture is taken a fraction of a pixel aside; together they hold more than one of them */
+    const ta=!!this.h0,pe=cam.projectionMatrix.elements,j8=pe[8],j9=pe[9];if(ta){const n=this.jn=((this.jn||0)+1)%64,J=JIT[n&7];G.uFr.value=n;pe[8]+=J[0]*2/this.W;pe[9]+=J[1]*2/this.H;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();this.eye??=V3(1e6);(this.ep??=V3()).setFromMatrixPosition(cam.matrixWorld);if(this.eye.distanceTo(this.ep)>9)this.has=false;this.eye.copy(this.ep)}else G.uFr.value=0;U.uPi.value.copy(cam.projectionMatrixInverse);U.uP.value.copy(cam.projectionMatrix);U.uVi.value.copy(cam.matrixWorld);
     r.autoClear=true;r.setRenderTarget(this.scene);r.render(scene,cam);r.autoClear=false;
     U.tCol.value=this.scene.texture;U.tDepth.value=this.scene.depthTexture;U.uRes.value.set(this.W,this.H);
     {const s=o.sun?.shadow,m=s?.map?.depthTexture;this.fogU.uShK.value=m&&FX.rays&&o.sun.castShadow?1:0;this.fogU.tSh.value=m||null;if(m)this.fogU.uShM.value.copy(s.matrix)}
@@ -451,12 +485,14 @@ void main(){vec2 c=uv0-.5;vec3 h;if(uHit>.004){float k=uHit*dot(c,c)*.014;h=vec3
     {const g=this.mAO.defines;if(!!g.GI!==!!FX.gi){if(FX.gi)g.GI=1;else delete g.GI;this.mAO.needsUpdate=true}}if(ao)this.draw(this.mAO,this.ao);if(ssr)this.draw(this.mSSR,this.ssr);if(FX.fog)this.draw(this.mFog,this.fog);
     {const p=this.sp.copy(cam.position).addScaledVector(G.uSun.value,1000).project(cam),f=V3(0,0,-1).transformDirection(cam.matrixWorld).dot(G.uSun.value),k=f>.12&&FX.rays&&!no.rays?this.rayK*clamp((f-.12)*4,0,1)*clamp(1.9-Math.max(Math.abs(p.x),Math.abs(p.y))*.8,0,1):0;this.cU.uRayOn.value=k>.01?1:0;if(k>.01){this.mRay.uniforms.uSp.value.set(p.x*.5+.5,p.y*.5+.5);this.mRay.uniforms.uRk.value=k;this.draw(this.mRay,this.ray);this.cU.tRay.value=this.ray.texture}}
     this.cU.tAO.value=this.ao.texture;this.cU.tSSR.value=this.ssr.texture;this.cU.tFog.value=this.fog.texture;this.cU.uK.value.set(ao&&FX.ao?1:0,ssr?1:0,FX.fog);this.cU.uH.value.set(1/this.hw,1/this.hh);this.draw(this.mComp,this.a);
-    let out=this.a;this.cur.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
-    if(FX.mblur&&!no.mblur&&o.blur!==0){U.tCol.value=this.a.texture;this.mbU.uPrev.value.copy(this.has?this.prev:this.cur);this.mbU.uS.value=o.blur??1;this.mbU.uZoom.value=o.zoom||0;{const u=this.mbU,L=o.cars||[];u.uN.value=Math.min(L.length,MV.length);L.forEach((c,i)=>{if(i>=MV.length)return;const a=u.uCar.value[i].copy(c.m).invert();u.uBox.value[i].copy(c.box);if(i&&c.was)u.uMv.value[i].multiplyMatrices(c.was,a);else u.uMv.value[i].identity()})}this.draw(this.mMB,this.b);out=this.b}
+    let out=this.a;if(ta){pe[8]=j8;pe[9]=j9;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
+    {const u=this.mbU,L=o.cars||[];u.uN.value=Math.min(L.length,MV.length);L.forEach((c,i)=>{if(i>=MV.length)return;const a=u.uCar.value[i].copy(c.m).invert();u.uBox.value[i].copy(c.box);if(c.was)u.uMv.value[i].multiplyMatrices(c.was,a);else u.uMv.value[i].identity()})}
+    if(ta){const t=this.tU;U.tCol.value=this.a.texture;t.tHis.value=this.h0.texture;t.uHas.value=this.has?1:0;t.uPrev.value.copy(this.prev);t.uCur.value.copy(this.cur);this.draw(this.mTA,this.h1);out=this.h1;[this.h0,this.h1]=[this.h1,this.h0]}
+    if(FX.mblur&&!no.mblur&&o.blur!==0){U.tCol.value=out.texture;this.mbU.uPrev.value.copy(this.has?this.prev:this.cur);this.mbU.uS.value=o.blur??1;this.mbU.uZoom.value=o.zoom||0;this.draw(this.mMB,this.b);out=this.b}
     this.prev.copy(this.cur);this.has=true;
     if(FX.bloom){const b=this.bl,u=this.bU;let s=out;for(let i=0;i<b.length;i++){u.tCol.value=s.texture;u.uPx.value.set(.5/b[i].width,.5/b[i].height).multiplyScalar(1);u.uTh.value=i?0:1.9;this.draw(this.mDn,b[i]);s=b[i]}
       if(FX.lens&&!no.lens){const s=this.st;let from=this.bl[1].texture;[1,3.2,9].forEach((k,i)=>{u.tCol.value=from;u.uPx.value.set(k/s[0].width,0);u.uTh.value=i?0:1.3;this.draw(this.mSt,s[i%2]);from=s[i%2].texture});this.fU.tSt.value=from}
       for(let i=b.length-1;i>0;i--){u.tCol.value=b[i].texture;u.uPx.value.set(1/b[i].width,1/b[i].height);u.uW.value=.85;this.draw(this.mUp,b[i-1])}}
-    const f=this.fU;f.uAn.value=FX.lens&&FX.bloom&&!no.lens?.26:0;f.uTint.value.setScalar(1-(this.black||0));f.tCol.value=out.texture;f.tBl.value=this.bl[0].texture;f.uBl.value=FX.bloom?.2:0;f.uAces.value=FX.aces;f.uGrade.value=FX.grade;f.uPx.value.set(1/this.W,1/this.H);f.uAA.value=this.q>1?0:1;f.uSh.value=clamp(.55+(1-this.scale)*1.2,0,1);this.draw(this.mFin,null);
+    const f=this.fU;f.uAn.value=FX.lens&&FX.bloom&&!no.lens?.26:0;f.uTint.value.setScalar(1-(this.black||0));f.tCol.value=out.texture;f.tBl.value=this.bl[0].texture;f.uBl.value=FX.bloom?.2:0;f.uAces.value=FX.aces;f.uGrade.value=FX.grade;f.uPx.value.set(1/this.W,1/this.H);f.uAA.value=this.q>1||ta?0:1;f.uSh.value=clamp(.55+(1-this.scale)*1.2,0,1);this.draw(this.mFin,null);
   }
 }
