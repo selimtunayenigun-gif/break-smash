@@ -391,7 +391,7 @@ float gR;vec3 gN;`)
 #endif
  diffuseColor.rgb=bc;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
-      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*lampPool(vW)*1.3*step(vL.y,49.);').replace('#include <lights_fragment_begin>',LMF+T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );directLight.color*=lmS;')).replace('#include <aomap_fragment>','{reflectedLight.indirectDiffuse*=lmA;float tn=1.-.95*tunIn(vW)*step(vL.y,49.);reflectedLight.directDiffuse*=tn;reflectedLight.directSpecular*=tn;reflectedLight.indirectDiffuse*=tn;reflectedLight.indirectSpecular*=tn;}')
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(lampPool0(vW)*step(vL.y,49.)+fireOn(vW,gN)*.7)*1.3;').replace('#include <lights_fragment_begin>',LMF+T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );directLight.color*=lmS;')).replace('#include <aomap_fragment>','{reflectedLight.indirectDiffuse*=lmA;float tn=1.-.95*tunIn(vW)*step(vL.y,49.);reflectedLight.directDiffuse*=tn;reflectedLight.directSpecular*=tn;reflectedLight.indirectDiffuse*=tn;reflectedLight.indirectSpecular*=tn;}')
       .replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=1.-refl*uRoughK;');
       /* snow swallows red first, so its shade begins blue; loose sand lets a little warm light through its ripples */
       s.fragmentShader=subsurface(s.fragmentShader,`

@@ -14,7 +14,7 @@ const quality=()=>Q.has('q')?+Q.get('q'):save.set.q>=0?save.set.q:(save.set.aq??
 const applyFx=()=>{for(const k in FX)FX[k]=save.set.fx[k]===0?0:1;import('./gfx.js').then(m=>{const g=m.G;g.uNoiseK.value=FX.noise;g.uTrim.value=FX.trim;g.uNormK.value=FX.normal;g.uRoughK.value=FX.rough;g.uRimK.value=FX.rim;g.uRoom.value=FX.room;g.uPbr.value=FX.pbr;g.uSplatK.value=FX.splat;g.uBake.value=FX.bake;g.uWindK.value=FX.wind;soft()});if(G)G.W.sun.castShadow=!!FX.shadow};
 /* soft shadows and light inside of things: the short version on slow devices */
 const soft=()=>{GG.uSoft.value.x=FX.soft&&R.q>0?R.q:0;GG.uSss.value=FX.sss?(R.q>0?2:1):0};
-const applyQ=()=>{const q=quality();R.scale=Q.has('q')?1:clamp(save.set['r'+q]||1,.62,1);R.dirty=true;if(R.q!==q||!R.set_){R.set_=1;R.setQuality(q)}G.W.reach([32,40,46][q]);soft();const s=G.W.sun.shadow,n=[1024,1536,2048][q];if(s.mapSize.x!==n){s.mapSize.set(n,n);s.map?.dispose();s.map=null}};
+const applyQ=()=>{const q=quality();R.scale=Q.has('q')?1:clamp(save.set['r'+q]||1,.62,1);R.dirty=true;if(R.q!==q||!R.set_){R.set_=1;R.setQuality(q)}G.W.reach([32,40,46][q]);G.flames.quality(q);soft();const s=G.W.sun.shadow,n=[1024,1536,2048][q];if(s.mapSize.x!==n){s.mapSize.set(n,n);s.map?.dispose();s.map=null}};
 const upg=()=>save.own[save.cur];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 

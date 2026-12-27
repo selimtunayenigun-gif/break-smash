@@ -4,7 +4,7 @@ export const TL=74;/* half length */
 const HI=6.6;
 export class Tunnel{
   constructor(root){
-    this.root=root;this.g=new T.BufferGeometry();this.m=new T.Mesh(this.g,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{tN:G.tN,uTun:G.uTun,uLampS:G.uLampS,uLampC:G.uLampC,uRoadA:G.uRoadA,uRoadB:G.uRoadB,uHalf:G.uHalf,uDay:{value:new T.Color()}},vertexShader:'attribute vec3 aT;varying vec3 vT,vW;void main(){vT=aT;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+    this.root=root;this.g=new T.BufferGeometry();this.m=new T.Mesh(this.g,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{tN:G.tN,uTun:G.uTun,uLampS:G.uLampS,uLampC:G.uLampC,uFire:G.uFire,uRoadA:G.uRoadA,uRoadB:G.uRoadB,uHalf:G.uHalf,uDay:{value:new T.Color()}},vertexShader:'attribute vec3 aT;varying vec3 vT,vW;void main(){vT=aT;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
       /* aT: metres along the arch, height, end distance. Panels, soot near the crown, two strings of lamps, light from outside near the mouths */
       fragmentShader:`precision highp float;varying vec3 vT,vW;uniform vec3 uDay;${NOISE}${ROAD}${LAMP}void main(){float n=vn2(vec2(vT.x*.9,vW.z*.7)),f=vn2(vec2(vT.x*7.,vW.z*6.)),st=vn2(vec2(vW.z*2.3,vT.y*.18+9.));vec3 c=vec3(.40,.385,.36)*(.55+.5*n+.25*f);
  vec2 pn=vec2(fract(vW.z/5.),vT.y);float j=smoothstep(.0,.006,min(pn.x,1.-pn.x));c*=mix(.35,1.,j);c*=mix(1.,.62,smoothstep(.5,.75,st)*smoothstep(5.,1.,vT.y));if(vT.y<1.15){float s=step(.5,fract(vW.z*.5+vT.y*.5));c=mix(vec3(.62,.50,.05),vec3(.05),s)*(.5+.5*n);}

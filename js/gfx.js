@@ -9,7 +9,7 @@ export const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=
 const MV=[0,1,2,3,4,5],JIT=[2,3,4,5,6,7,8,9].map(i=>[2,3].map(b=>{let f=1,r=0,k=i;while(k){f/=b;r+=f*(k%b);k=Math.floor(k/b)}return r-.5}));
 export const FX={noise:1,normal:1,rough:1,ao:1,gi:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1,occ:1,soft:1,sss:1,planar:1,imp:1,lm:1,trim:1,taa:1};
 /* what all materials know about the scene */
-export const G={uTime:{value:0},/* number of the picture: noise that changes every time is averaged away */uFr:{value:0},uRimC:{value:new T.Color()},uRimK:{value:1},uSun:{value:V3(.4,.6,.5)},uNight:{value:0},uRain:{value:0},uWet:{value:0},uNoiseK:{value:1},uNormK:{value:1},uRoughK:{value:1},/* light inside of things: 0 off, 1 simple, 2 with the depth the lamp has seen. Shadows: quality, picture widths per metre, depth per metre, how soft the sky is */uSss:{value:1},uSoft:{value:new T.Vector4(0,1/92,1/219,1)},
+export const G={uTime:{value:0},/* burning cars: place and strength of the two nearest, they light up everything around them */uFire:{value:[new T.Vector4(),new T.Vector4()]},/* number of the picture: noise that changes every time is averaged away */uFr:{value:0},uRimC:{value:new T.Color()},uRimK:{value:1},uSun:{value:V3(.4,.6,.5)},uNight:{value:0},uRain:{value:0},uWet:{value:0},uNoiseK:{value:1},uNormK:{value:1},uRoughK:{value:1},/* light inside of things: 0 off, 1 simple, 2 with the depth the lamp has seen. Shadows: quality, picture widths per metre, depth per metre, how soft the sky is */uSss:{value:1},uSoft:{value:new T.Vector4(0,1/92,1/219,1)},
   uTun:{value:new T.Vector4()},uLampS:{value:0},uLampC:{value:new T.Color('#ffb867')},uRoadA:{value:new T.Vector4()},uRoadB:{value:new T.Vector4()},uHalf:{value:8},uRoom:{value:1},uSplatK:{value:1},tTr:{value:null},uTs:{value:[]},uTrim:{value:1},uSide:{value:0},uSunK:{value:1},uPbr:{value:1},uSnow:{value:0},/* wind marks and cracks, baked pictures, dust on top of things */uWindK:{value:1},uBake:{value:1},uDust:{value:0},uDustC:{value:new T.Color('#b98e58')}};
 
 /* Soft shadows: sharp where a thing touches the ground, wider the further away it is. The lamp's picture only answers "covered or not", so the same spots are asked again for things that are at least 1, 4 and 10 m away.
@@ -58,8 +58,13 @@ float roadX(float z){float k=smoothstep(30.,260.,z);return k*(uRoadA.x*sin(z/uRo
 export const LAMP=`uniform float uLampS;uniform vec3 uLampC;uniform vec4 uTun;
 /* how deep a point is inside the tunnel; its lamps hang every 7 m */
 float tunIn(vec3 p){if(uTun.w<.5||p.z<uTun.x-2.||p.z>uTun.y+2.||abs(p.x-roadX(p.z))>uTun.z)return 0.;return smoothstep(-2.,15.,min(p.z-uTun.x,uTun.y-p.z));}
-vec3 lampPool(vec3 p){float tn=tunIn(p);if(tn>0.)return vec3(1.,.77,.54)*.86*tn*(.55+.75*pow(.5+.5*cos(p.z*.8976),2.));if(uLampS<=0.)return vec3(0.);float c=floor(p.z/44.+.5),z=c*44.,s=mod(c,2.)<.5?1.:-1.;vec2 d=vec2(p.x-roadX(z)-s*(uHalf-2.2),p.z-z);float a=exp(-dot(d,d)*.011);
- float z2=z+(p.z>z?44.:-44.);vec2 e=vec2(p.x-roadX(z2)+s*(uHalf-2.2),p.z-z2);a+=exp(-dot(e,e)*.011);return uLampC*a*uLampS;}`;
+uniform vec4 uFire[2];
+vec3 fireAt(vec3 p){vec3 c=vec3(0.);for(int i=0;i<2;i++)if(uFire[i].w>.01){vec3 d=p-uFire[i].xyz;c+=vec3(1.,.36,.075)*uFire[i].w*2.6/(1.+dot(d,d)*.6);}return c;}
+/* the same light on a surface: only the side that looks at the fire gets it */
+vec3 fireOn(vec3 p,vec3 n){vec3 c=vec3(0.);if(uFire[0].w<=0.)return c;for(int i=0;i<2;i++)if(uFire[i].w>.01){vec3 d=uFire[i].xyz-p;float l=dot(d,d);c+=vec3(1.,.36,.075)*uFire[i].w*4.2/(1.+l*.6)*max(0.,dot(n,d)/sqrt(l+.01)*.85+.15);}return c;}
+vec3 lampPool0(vec3 p){float tn=tunIn(p);if(tn>0.)return vec3(1.,.77,.54)*.86*tn*(.55+.75*pow(.5+.5*cos(p.z*.8976),2.));if(uLampS<=0.)return vec3(0.);float c=floor(p.z/44.+.5),z=c*44.,s=mod(c,2.)<.5?1.:-1.;vec2 d=vec2(p.x-roadX(z)-s*(uHalf-2.2),p.z-z);float a=exp(-dot(d,d)*.011);
+ float z2=z+(p.z>z?44.:-44.);vec2 e=vec2(p.x-roadX(z2)+s*(uHalf-2.2),p.z-z2);a+=exp(-dot(e,e)*.011);return uLampC*a*uLampS;}
+vec3 lampPool(vec3 p){return lampPool0(p)+(uFire[0].w>0.?fireAt(p):vec3(0.));}`;
 
 /* ---------- textures made of noise: xy normal, z height, w roughness ---------- */
 export const TEX={};
@@ -158,7 +163,10 @@ varying vec4 vPro;varying float vDmg;varying vec2 vWear;varying vec3 vO,vOn,vW;u
  if(!gl_FrontFacing){bc=bc*.18+.012;ro=.85;me=0.;cc=0.;}
  float mh=uMud*(1.25-.9*smoothstep(.15,1.35,vO.y)),mm=smoothstep(.56,.62,mh*.75+vn(vO*5.)*.38+vn(vO*21.)*.22-.12)*step(.001,uMud);
  bc=mix(bc,uMudC*(.6+.6*n3),mm);ro=mix(ro,mix(.95,.35,uWet),mm);me*=1.-mm;cc*=1.-mm;
- bc=mix(bc,mix(vec3(.012),vec3(.17,.155,.14),smoothstep(.5,.85,vn(vO*3.1))*.6)*(.5+n3),uBurn);ro=mix(ro,.95,uBurn);me*=1.-uBurn;cc*=1.-uBurn;
+ /* burnt: the fire eats its way back from the engine. Soot first, then blistered paint, steel gone blue and brown, pale ash where it can settle */
+ if(uBurn>.003){float b0=vn(vO*3.1),b1=vn(vO*9.7+3.),b2=vn(vO*31.),bu=smoothstep(0.,.42,uBurn*2.1-.62+vO.z*.17-b0*.62-(b1-.5)*.25);
+  vec3 q=mix(vec3(.011,.010,.010),vec3(.035,.032,.031),b2);float st=isP?smoothstep(.50,.66,b1*.6+b0*.4+(b2-.5)*.2):0.;q=mix(q,mix(vec3(.105,.060,.036),vec3(.060,.064,.074),smoothstep(.35,.65,b0))*(.65+.7*b2),st);
+  q=mix(q,vec3(.23,.215,.20)*(.7+.6*b2),smoothstep(.25,.9,vOn.y)*smoothstep(.45,.75,b1*.5+b2*.5)*.62);bc=mix(bc,q,bu);ro=mix(ro,mix(.96,.62,st),bu);me*=1.-bu*(1.-.55*st);cc*=1.-smoothstep(0.,.35,bu);}
  diffuseColor.rgb=bc*mix(.5,1.,vPro.z);
 #endif`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(.5,ro,uRoughK),.04,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=me;')
@@ -170,10 +178,10 @@ varying vec4 vPro;varying float vDmg;varying vec2 vWear;varying vec3 vO,vOn,vW;u
     .replace('#include <emissivemap_fragment>',`
 #ifndef GLASSY
  {float ok=1.-smoothstep(.22,.5,dm);if(id==15)totalEmissiveRadiance+=uHeadC*uHead*ok*(.5+3.*uNight);if(id==5)totalEmissiveRadiance+=vec3(1.,.035,.015)*uTail*ok*(1.+1.6*uNight);if(id==6)totalEmissiveRadiance+=vec3(1.,.35,.02)*.15*ok;if(id==30||id==31)totalEmissiveRadiance+=bc*6.*ok*step(.5,fract(uTime*2.2+(id==30?0.:.5)))*step(.01,uHead);
- totalEmissiveRadiance+=vec3(1.,.25,.05)*uBurn*pow(1.-abs(2.*vn(vO*9.)-1.),9.)*smoothstep(.45,.75,vn(vO*2.3+vec3(0.,uTime*.25,0.)))*(.6+.4*vn(vO*30.+uTime*2.))*.55*max(0.,uFlash);/* embers glow in thin cracks */}
+ if(uFlash>.01&&uBurn>.1){/* embers: here and there something still glows, and breathes with the wind */float g=smoothstep(.50,.78,vn(vO*2.1+vec3(0.,uTime*.12,0.)+7.)),w=vn(vO*8.),k=vn(vO*24.+w*4.)*.6+vn(vO*61.-w*5.)*.4;k=smoothstep(.54,.80,k)*(.3+.7*vn(vO*5.+uTime*1.4));totalEmissiveRadiance+=vec3(1.,.17,.022)*uBurn*g*(k*1.1+.035)*uFlash;}}
 #endif
  {vec3 vv=normalize(vViewPosition);float f=pow(1.-clamp(abs(dot(normalize(normal),vv)),0.,1.),3.2);float up=.45+.55*clamp((vec4(normalize(normal),0.)*viewMatrix).y*.6+.5,0.,1.);totalEmissiveRadiance+=uRimC*f*up*uRimK*(1.-uBurn*.7);}
- totalEmissiveRadiance+=diffuseColor.rgb*lampPool(vW)*.55;`)
+ totalEmissiveRadiance+=diffuseColor.rgb*(lampPool0(vW)+fireOn(vW,(vec4(normalize(normal),0.)*viewMatrix).xyz))*.55;`)
     .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
 material.clearcoat*=cc;
@@ -283,7 +291,7 @@ if(uNormK>.5&&vPro.w<20.5){vec3 q=vW*7.;float c=vn(q);vec3 bp=(vec3(vn(q+vec3(.2
  if(vPro.w>20.5&&uRoom>.5){float lt;vec3 rc=room(lt);float fv=1.-pow(1.-clamp(dot(normalize(vRn),-normalize(vRd)),0.,1.),4.);totalEmissiveRadiance+=rc*fv*mix(vec3(.30,.32,.34),vec3(1.25,.80,.42)*lt+vec3(.012,.016,.03),smoothstep(.2,.7,uNight));}
 #endif
  {float f=pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),3.);totalEmissiveRadiance+=uRimC*f*uRimK*.35;}
- totalEmissiveRadiance+=diffuseColor.rgb*lampPool(vW)*.55;`);
+ totalEmissiveRadiance+=diffuseColor.rgb*(lampPool0(vW)+fireOn(vW,(vec4(normalize(normal),0.)*viewMatrix).xyz))*.55;`);
     s.fragmentShader=subsurface(s.fragmentShader,`
 #ifdef LEAFY
  /* leaves: green light from behind, less of it the more crown lies between here and the sun */
@@ -317,7 +325,7 @@ export class Renderer{
     this.qs=new T.Scene();this.qs.add(this.quad);this.qc=new T.Camera();
     const c=this.U={tN:G.tN,uFr:G.uFr,tCol:{value:null},tDepth:{value:null},uPi:{value:new T.Matrix4()},uP:{value:new T.Matrix4()},uVi:{value:new T.Matrix4()},uRes:{value:V2()}};
     this.prev=new T.Matrix4();this.cur=new T.Matrix4();
-    this.fogU={uFogC:{value:new T.Color()},uSunC:{value:new T.Color()},uSun:G.uSun,uDen:{value:.01},uFogH:{value:6},uFogY:{value:0},uTime:G.uTime,uHp:{value:V3()},uHd:{value:V3(0,0,1)},uHk:{value:0},uShK:{value:0},tSh:{value:null},uShM:{value:new T.Matrix4()},uTun:G.uTun,uLampS:G.uLampS,uLampC:G.uLampC,uRoadA:G.uRoadA,uRoadB:G.uRoadB,uHalf:G.uHalf,uVa:{value:[0,1,2].map(()=>new T.Vector4())},uVd:{value:[0,1,2].map(()=>new T.Vector4())}};
+    this.fogU={uFogC:{value:new T.Color()},uSunC:{value:new T.Color()},uSun:G.uSun,uDen:{value:.01},uFogH:{value:6},uFogY:{value:0},uTime:G.uTime,uHp:{value:V3()},uHd:{value:V3(0,0,1)},uHk:{value:0},uShK:{value:0},tSh:{value:null},uShM:{value:new T.Matrix4()},uTun:G.uTun,uLampS:G.uLampS,uLampC:G.uLampC,uFire:G.uFire,uRoadA:G.uRoadA,uRoadB:G.uRoadB,uHalf:G.uHalf,uVa:{value:[0,1,2].map(()=>new T.Vector4())},uVd:{value:[0,1,2].map(()=>new T.Vector4())}};
     this.mAO=pass(`${COMMON}
 void main(){float d=texture2D(tDepth,uv0).x;if(d>=.99999){gl_FragColor=vec4(0.,0.,0.,1.);return;}vec3 P=vpos(uv0,d),N=normalize(cross(dFdx(P),dFdy(P)));float R=.75,s=0.,a=ign(gl_FragCoord.xy)*6.2832;float px=clamp(uP[1][1]*R/-P.z*.5,.004,.12);vec2 asp=vec2(uRes.y/uRes.x,1.);
  for(int i=0;i<AS;i++){float t=(float(i)+.5)/float(AS),an=a+t*6.2832*3.;vec2 u=uv0+vec2(cos(an),sin(an))*asp*px*t;vec3 Q=vpos(u,texture2D(tDepth,u).x)-P;float l=dot(Q,Q),f=max(0.,1.-l/(R*R));s+=f*f*max(0.,dot(Q,N)-.012-.0012*-P.z)/(sqrt(l)+.02);}
@@ -348,14 +356,17 @@ void main(){float k=1.-texture2D(tCol,uv0).a;float d=texture2D(tDepth,uv0).x;if(
     this.mFog=pass(`${COMMON}uniform vec3 uFogC,uSunC,uSun,uHp,uHd;uniform float uDen,uFogH,uFogY,uTime,uHk,uShK;uniform vec4 uVa[3],uVd[3];uniform sampler2DShadow tSh;uniform mat4 uShM;${NOISE}
 /* does the sun reach this bit of air? the lamp's own picture knows: shafts between trees, houses and in the tunnel's mouth */
 vec2 sunAt(vec3 p){if(uShK<=0.)return vec2(1.,0.);vec4 c=uShM*vec4(p,1.);vec2 e=abs(c.xy-.5);float k=smoothstep(.5,.44,max(e.x,e.y))*step(c.z,1.);if(k<=0.)return vec2(1.,0.);float s=texture(tSh,c.xyz);return vec2(mix(1.,s,k),s*k);}${ROAD}${LAMP}
-/* steam and smoke with a body: a widening plume (start and strength, axis and soot) is marched on its own, in short steps */
-vec4 plume(vec4 A,vec4 B,vec3 o,vec3 r,float L){float l2=dot(B.xyz,B.xyz);vec3 m=A.xyz+B.xyz*.5-o;float b=dot(m,r),R=sqrt(l2)*.5+1.7,q=R*R-dot(m,m)+b*b;if(q<=0.)return vec4(0.,0.,0.,1.);q=sqrt(q);float t0=max(.6,b-q),t1=min(L,b+q);if(t1<=t0)return vec4(0.,0.,0.,1.);float dt=(t1-t0)/float(VS),t=t0+dt*ign(gl_FragCoord.xy),T=1.;vec3 c=vec3(0.),ax=B.xyz/sqrt(l2);
- for(int i=0;i<VS;i++){vec3 p=o+r*t,e=p-A.xyz;float s=clamp(dot(e,B.xyz)/l2,0.,1.),w=.22+1.25*s;vec3 f=p*1.5-ax*uTime*2.6;float n=vn(f)*.62+vn(f*2.3+4.)*.38;float x=smoothstep(1.,.1,length(e-B.xyz*s)/w+(n-.5)*1.5)*(1.-s)*(1.-s*.4)*A.w;float a=1.-exp(-x*dt*mix(1.6,3.4,B.w));vec3 li=mix((uFogC*1.05+uSunC*1.4)*(.55+.6*n),uFogC*.045+vec3(.9,.28,.05)*.25*smoothstep(.25,0.,s),B.w);c+=T*a*li;T*=1.-a;t+=dt;}return vec4(c,T);}
+/* steam and smoke with a body: a widening column (A foot and strength, B axis and soot) is marched on its own, in short steps. Its puffs are lit by the sun on one side */
+vec4 plume(vec4 A,vec4 B,vec3 o,vec3 r,float L){float len=length(B.xyz);vec3 m=A.xyz+B.xyz*.55-o;float b=dot(m,r),R=len*.5+2.,q=R*R-dot(m,m)+b*b;if(q<=0.)return vec4(0.,0.,0.,1.);q=sqrt(q);float t0=max(.6,b-q),t1=min(L,b+q);if(t1<=t0)return vec4(0.,0.,0.,1.);float dt=(t1-t0)/float(VS),t=t0+dt*ign(gl_FragCoord.xy),T=1.;vec3 c=vec3(0.),ax=B.xyz/len;
+ for(int i=0;i<VS;i++,t+=dt){vec3 e=o+r*t-A.xyz;float s=dot(e,ax)/len;if(s<=0.||s>=1.)continue;float w=.30+mix(1.1,1.75,B.w)*pow(s,.7);vec3 u=e-ax*s*len;float l=length(u)/w;if(l>1.5)continue;vec3 f=e*mix(1.5,1.05,B.w)-ax*uTime*mix(2.6,2.9,B.w);float n=vn(f)*.62+vn(f*2.5+4.)*.38;
+  float x=smoothstep(0.,mix(.9,.42,B.w),1.05-l-(n-.32)*1.55)*smoothstep(1.,mix(.1,.5,B.w),s)*smoothstep(0.,.07,s)*A.w;if(x<=0.)continue;float a=1.-exp(-x*dt*mix(1.7,5.2,B.w)/(1.+s*.8));
+  float lt=clamp(.42+(n-vn(f+uSun*.7))*1.5+.42*dot(u,uSun)/w,0.,1.);
+  vec3 li=mix((uFogC*1.05+uSunC*1.4)*(.55+.6*n),uFogC*(.035+.07*lt)+uSunC*.30*lt*lt+vec3(1.,.27,.035)*.42*exp(-s*len*1.15),B.w);c+=T*a*li;T*=1.-a;}return vec4(c,T);}
 void main(){float d=texture2D(tDepth,uv0).x;vec3 P=vpos(uv0,min(d,.99999));float L=length(P);bool sky=d>=.99999;vec3 o=uVi[3].xyz,r=normalize((uVi*vec4(P,0.)).xyz);float cap=min(L,130.),jt=ign(gl_FragCoord.xy);
  float mu=dot(r,uSun),hg=.25+1.9*pow(max(0.,.5+.5*mu),14.)+.35*max(0.,mu);vec3 sc=vec3(0.);float tr=1.,fw=uShK*.024*pow(max(0.,.5+.5*mu),9.);
  for(int i=0;i<FS;i++){/* short steps near the eye, long ones far away */float a=(float(i)+jt)/float(FS),t=cap*pow(a,1.7),dt=cap*1.7*pow(a,.7)/float(FS);vec3 p=o+r*t;float h=max(0.,p.y-uFogY);float n=vn(p*vec3(.11,.23,.11)+vec3(uTime*.35,0.,uTime*.22));n=.35+1.3*n*n*1.6;float dn=uDen*exp(-h/uFogH)*n;
   vec2 sk=sunAt(p);float sv=sk.x;vec3 li=uFogC*mix(1.,.72+.28*sv,uShK)+uSunC*hg*mix(1.,1.45,uShK)*sv;if(uHk>0.){vec3 q=p-uHp;float l=length(q),c=dot(q/l,uHd);li+=vec3(1.,.93,.8)*uHk*smoothstep(.86,.985,c)*18./(6.+l*l*.35);}
-  if(uLampS>0.||uTun.w>.5){float tn=1.-.95*tunIn(p);li*=tn;}if(uLampS>0.||uTun.w>.5)li+=lampPool(p)*.35*smoothstep(8.5,3.,h);
+  if(uLampS>0.||uTun.w>.5){float tn=1.-.95*tunIn(p);li*=tn;}if(uLampS>0.||uTun.w>.5)li+=lampPool0(p)*.35*smoothstep(8.5,3.,h);if(uFire[0].w>0.)li+=fireAt(p)*.22;
   float e=exp(-dn*dt);sc+=tr*(1.-e)*li;/* fine dust that only shows against the light */sc+=tr*uSunC*sk.y*fw*dt*exp(-h*.09);tr*=e;}
  float rest=sky?260.*exp(-max(0.,r.y)*14.):max(0.,L-130.);float e=exp(-uDen*.8*rest*exp(-max(0.,o.y+r.y*130.-uFogY)/(uFogH*3.)));sc+=tr*(1.-e)*(uFogC+uSunC*hg*.8);tr*=e;
 #if VS>0
@@ -460,7 +471,7 @@ void main(){vec2 c=uv0-.5;vec3 h;if(uHit>.004){float k=uHit*dot(c,c)*.014;h=vec3
     this.bl=[];let x=W>>1,y=H>>1;for(let i=0;i<5;i++){this.bl.push(new T.WebGLRenderTarget(Math.max(2,x),Math.max(2,y),O));x>>=1;y>>=1}this.st=[0,1].map(()=>new T.WebGLRenderTarget(Math.max(2,W>>4),Math.max(2,H>>2),O));
   }
   /* prepares every step of the picture and everything in the scene for the target it is really drawn to */
-  async ready(scene,cam){if(this.dirty||!this.scene)this.size();const r=this.r,m=[this.mRay,this.mAO,this.mSSR,this.mFog,this.mComp,this.mTA,this.mMB,this.mDn,this.mUp,this.mSt];r.setRenderTarget(this.scene);const a=[r.compileAsync(scene,cam)];r.setRenderTarget(this.a);for(const x of m){this.quad.material=x;a.push(r.compileAsync(this.qs,this.qc))}r.setRenderTarget(null);this.quad.material=this.mFin;a.push(r.compileAsync(this.qs,this.qc));await Promise.all(a)}
+  async ready(scene,cam){if(this.dirty||!this.scene)this.size();const r=this.r,m=[this.mRay,this.mAO,this.mSSR,this.mFog,this.mComp,this.mTA,this.mMB,this.mDn,this.mUp,this.mSt];r.setRenderTarget(this.scene);const a=[r.compileAsync(scene,cam)];r.setRenderTarget(this.a);if(this.over)a.push(r.compileAsync(this.over,cam));for(const x of m){this.quad.material=x;a.push(r.compileAsync(this.qs,this.qc))}r.setRenderTarget(null);this.quad.material=this.mFin;a.push(r.compileAsync(this.qs,this.qc));await Promise.all(a)}
   /* the scene once more, seen by an eye below the mirror. Everything under the mirror is cut off by a slanted near plane.
      m: n (upwards) and d of the plane, water or road. Grass, water and dust sit in layer 1, which only the real camera sees */
   reflect(scene,cam,m){
@@ -484,7 +495,7 @@ void main(){vec2 c=uv0-.5;vec3 h;if(uHit>.004){float k=uHit*dot(c,c)*.014;h=vec3
     const no=this.no,mir=FX.planar&&this.q>0&&!this.thin&&o.mirror?this.reflect(scene,cam,o.mirror):0,ao=(FX.ao||FX.gi)&&!no.ao,ssr=mir||FX.ssr&&G.uWet.value>.05;this.pU.uPlK.value=mir;this.pU.uSsr.value=FX.ssr;const D=this.mComp.defines;if(!!D.AO!==!!ao||!!D.SSR!==!!ssr){if(ao)D.AO=1;else delete D.AO;if(ssr)D.SSR=1;else delete D.SSR;this.mComp.needsUpdate=true}
     {const g=this.mAO.defines;if(!!g.GI!==!!FX.gi){if(FX.gi)g.GI=1;else delete g.GI;this.mAO.needsUpdate=true}}if(ao)this.draw(this.mAO,this.ao);if(ssr)this.draw(this.mSSR,this.ssr);if(FX.fog)this.draw(this.mFog,this.fog);
     {const p=this.sp.copy(cam.position).addScaledVector(G.uSun.value,1000).project(cam),f=V3(0,0,-1).transformDirection(cam.matrixWorld).dot(G.uSun.value),k=f>.12&&FX.rays&&!no.rays?this.rayK*clamp((f-.12)*4,0,1)*clamp(1.9-Math.max(Math.abs(p.x),Math.abs(p.y))*.8,0,1):0;this.cU.uRayOn.value=k>.01?1:0;if(k>.01){this.mRay.uniforms.uSp.value.set(p.x*.5+.5,p.y*.5+.5);this.mRay.uniforms.uRk.value=k;this.draw(this.mRay,this.ray);this.cU.tRay.value=this.ray.texture}}
-    this.cU.tAO.value=this.ao.texture;this.cU.tSSR.value=this.ssr.texture;this.cU.tFog.value=this.fog.texture;this.cU.uK.value.set(ao&&FX.ao?1:0,ssr?1:0,FX.fog);this.cU.uH.value.set(1/this.hw,1/this.hh);this.draw(this.mComp,this.a);
+    this.cU.tAO.value=this.ao.texture;this.cU.tSSR.value=this.ssr.texture;this.cU.tFog.value=this.fog.texture;this.cU.uK.value.set(ao&&FX.ao?1:0,ssr?1:0,FX.fog);this.cU.uH.value.set(1/this.hw,1/this.hh);this.draw(this.mComp,this.a);if(this.over?.visible)r.render(this.over,cam);
     let out=this.a;if(ta){pe[8]=j8;pe[9]=j9;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
     {const u=this.mbU,L=o.cars||[];u.uN.value=Math.min(L.length,MV.length);L.forEach((c,i)=>{if(i>=MV.length)return;const a=u.uCar.value[i].copy(c.m).invert();u.uBox.value[i].copy(c.box);if(c.was)u.uMv.value[i].multiplyMatrices(c.was,a);else u.uMv.value[i].identity()})}
     if(ta){const t=this.tU;U.tCol.value=this.a.texture;t.tHis.value=this.h0.texture;t.uHas.value=this.has?1:0;t.uPrev.value.copy(this.prev);t.uCur.value.copy(this.cur);this.draw(this.mTA,this.h1);out=this.h1;[this.h0,this.h1]=[this.h1,this.h0]}

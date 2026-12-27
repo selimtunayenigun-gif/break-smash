@@ -36,7 +36,7 @@ varying vec3 vW;uniform vec3 uRimC,uDustC;uniform float uSnow,uDust,uRimK,uWet,u
  roughnessFactor=clamp(mix(roughnessFactor,.95,cov)*mix(1.,.55,uWet),.05,1.);`)
     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor*=(1.-cov)*uBake;')
     .replace('#include <emissivemap_fragment>',`{float f=pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),3.);totalEmissiveRadiance+=uRimC*f*uRimK*.25;}
- totalEmissiveRadiance+=diffuseColor.rgb*lampPool(vW)*.55;`)};
+ totalEmissiveRadiance+=diffuseColor.rgb*(lampPool0(vW)+fireOn(vW,(vec4(normalize(normal),0.)*viewMatrix).xyz))*.55;`)};
   {const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.fragmentShader=subsurface(s.fragmentShader,flesh?`
  /* skin over flesh: the edge of the shade is red, thin folds glow when the sun stands behind them */
  {float b=pow(clamp(dot(Vs,-normalize(Ls+normal*.35)),0.,1.),2.5);/* metres of meat: no sun comes through the body, it only reddens the hem where the round back turns away from the eye */float hem=pow(clamp(1.-abs(dot(normal,Vs)),0.,1.),3.);sub+=diffuseColor.rgb*wrapL(nl,vec3(.60,.26,.16))*Cs+diffuseColor.rgb*vec3(1.5,.42,.20)*C0*hem*b*.3;}`:`

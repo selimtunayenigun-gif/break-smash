@@ -8,6 +8,7 @@ import {pickup} from './heavy.js';
 import {lite} from './unpack.js';
 import {Body,overlap} from './phys.js';
 import {Effects} from './fx.js';
+import {Flames} from './fire.js';
 import {Worm,wormFile} from './worm.js';
 import {Day} from './day.js';
 import {Sound} from './sound.js';
@@ -28,7 +29,7 @@ const PROP={p_koni:{m:.02,c:5,h:[.2,.35,.2],fl:1},p_kutu:{m:.05,c:10,h:[.45,.42,
 const UPV=V(0,1,0),rot=new T.Matrix4();
 
 export class Game{
-  constructor(R3){this.R=R3;this.scene=new T.Scene();this.cam=new T.PerspectiveCamera(60,1,.3,5200);this.cam.layers.enable(1);this.W=new World(this.scene,R3);this.fx=new Effects(this.scene);this.T=[];this.props=[];this.bits=[];this.state='menu';this.inp={s:0,g:0,b:0,h:0,n:0};this.time=0;this.shake=0;this.hit=0;this.slow=0;this.on={};this.light=new T.Color();this.tr=0;this.ghost=V()}
+  constructor(R3){this.R=R3;this.scene=new T.Scene();this.cam=new T.PerspectiveCamera(60,1,.3,5200);this.cam.layers.enable(1);this.W=new World(this.scene,R3);this.fx=new Effects(this.scene);this.flames=new Flames(R3);this.sootC=V(.02,.02,.02);this.balls=[];this.T=[];this.props=[];this.bits=[];this.state='menu';this.inp={s:0,g:0,b:0,h:0,n:0};this.time=0;this.shake=0;this.hit=0;this.slow=0;this.on={};this.light=new T.Color();this.tr=0;this.ghost=V()}
   async init(){await this.W.load();this.street=this.W.st;this.town=this.W.is;
     this.cast=['halk'];await loadCar('halk');
     /* the rest comes one by one while the menu is open, never during a run */this.more=async()=>{for(const id of ['kamyon','volt','turna','dag','kasa','taksi','sivri','karpuz','dolmus','boga']){while(!['menu','done'].includes(this.state)||this.busy)await new Promise(r=>setTimeout(r,700));await loadCar(id).catch(()=>{});await new Promise(r=>setTimeout(r,250))}}}
@@ -102,7 +103,7 @@ export class Game{
     for(const id in this.qm){const m=this.qm[id];m.count=Math.min(96,(n[id]??-1)+1);m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
   /* how high the wheel stands on the car under it */
   roofH(x,z){let h=-1e9,on=null;for(const t of this.T){if(t.b||t.race||t.s.half.y>1.15||Math.abs(t.z-z)>3||Math.abs(t.x-x)>3)continue;const dx=x-t.x,dz=z-t.z,c=Math.cos(t.yaw),s=Math.sin(t.yaw),lx=dx*c-dz*s,lz=dx*s+dz*c,H=t.s.half;if(Math.abs(lx)>H.x+.25||Math.abs(lz)>H.z+.5)continue;const e=smooth(H.z+.5,H.z-.7,Math.abs(lz))*smooth(H.x+.25,H.x-.15,Math.abs(lx)),cab=smooth(1.15,.4,Math.abs(lz+.15)),top=mix(.80,1.18,cab)*(1-.52*(t.sq||0))*e,y=t.y+top;if(y>h){h=y;on=top>.12?{t,lx,lz}:null}}this.roofOn=on;return h}
-  crush(dt){const c=this.car;let done=false;for(const w of c.wheels){const o=w.over;w.over=null;if(!o||o.t.b)continue;const t=o.t;t.v=0;t.latV=0;t.stuck=true;if(t.pc>this.time||done)continue;t.pc=this.time+.07;done=true;const sp=Math.hypot(this.vx,this.vz);if((t.sq||0)<1){t.s.press(clamp(o.lx,-t.s.half.x*.8,t.s.half.x*.8),o.lz,t.sq?.7:1);t.sq=Math.min(1,(t.sq||0)+.22);const at=V(t.x+o.lx*.5,t.y+.8,t.z+o.lz*.5);this.fx.sparks(at,this.vel().multiplyScalar(.3),8,4);if(!t.paid){this.pay(t,8+sp*.4,at);this.fx.shards(at,this.vel().multiplyScalar(.3),22,'#bcd6d8',.034,4);Sound.crash(.75);Sound.glass(.6);this.shake=Math.min(.6,this.shake+.22);this.vx*=.985;this.vz*=.985;t.s.u.uTail.value=0;c.eng-=.55*c.soft;if(R()<.06)t.fire={h:V(0,.8,t.s.d.M.wh.F[0]),t:0}}}}}
+  crush(dt){const c=this.car;let done=false;for(const w of c.wheels){const o=w.over;w.over=null;if(!o||o.t.b)continue;const t=o.t;t.v=0;t.latV=0;t.stuck=true;if(t.pc>this.time||done)continue;t.pc=this.time+.07;done=true;const sp=Math.hypot(this.vx,this.vz);if((t.sq||0)<1){t.s.press(clamp(o.lx,-t.s.half.x*.8,t.s.half.x*.8),o.lz,t.sq?.7:1);t.sq=Math.min(1,(t.sq||0)+.22);const at=V(t.x+o.lx*.5,t.y+.8,t.z+o.lz*.5);this.fx.sparks(at,this.vel().multiplyScalar(.3),8,4);if(!t.paid){this.pay(t,8+sp*.4,at);this.fx.shards(at,this.vel().multiplyScalar(.3),22,'#bcd6d8',.034,4);Sound.crash(.75);Sound.glass(.6);this.shake=Math.min(.6,this.shake+.22);this.vx*=.985;this.vz*=.985;t.s.u.uTail.value=0;c.eng-=.55*c.soft;if(R()<.06)this.torch(t)}}}}
   /* one more driver */
   put(id,o){const d=known(id)||known('halk'),W=this.W,road=W.kind==='otoban',[m,c]=TR[id],s=new Traffic(d,PAINT[id]||pick(COL),{rust:road||PAINT[id]?0:R()<.4?.4:0,coat:this.R.q>0,lean:this.R.q<2});s.u.uMud.value=W.kind==='camur'?R(.4,.9):road?0:R(0,.45);s.u.uMudC.value.copy(this.car.u.uMudC.value);const u=this.unit(s,{type:id,m,c,hp:40*m,...o});this.T.push(u);return u}
   /* things to pick up: spanner = repair, bottle = nitro, coins */
@@ -165,7 +166,9 @@ export class Game{
   pay(t,cl,at){if(t.paid)return;t.paid=true;this.smashes++;this.combo=Math.min(10,this.combo+1);this.comboT=4;this.best=Math.max(this.best,this.combo);const m=Math.round(t.c*(.6+cl/26)*(1+(this.combo-1)*.25));this.money+=m;this.nitro=Math.min(100,this.nitro+9+t.m*3);this.emit('smash',m,this.combo,t)}
   impact(at,n,cl,t){const p=clamp(cl/26,.1,1.3),v=this.vel();this.fx.sparks(at,v,6+p*34,4+p*6);if(cl>6)this.fx.shards(at,v.clone().multiplyScalar(.7),4+p*14,t?'#'+t.s.u.uPaint.value.getHexString():'#777',.07,6);if(cl>11&&t){this.fx.shards(at.clone().add(V(0,.5,0)),v.clone().multiplyScalar(.6),10+p*16,'#bcd6d8',.034,6);Sound.glass(p*.7)}const du=KIND[this.W.kind].dust;for(let i=0;i<2+p*6;i++)this.fx.smoke(at,v.clone().multiplyScalar(.4),{c:du,s:.25+p*.2,ds:1.3,a:.16,T:.8,k:4});Sound.crash(p);this.shake=Math.min(1.3,this.shake+p*.75);this.hit=Math.min(1,this.hit+p*.7);if(cl>19)this.slow=Math.max(this.slow,.12+p*.22);if(navigator.vibrate&&save.set.snd)try{navigator.vibrate(Math.min(80,cl*3))}catch{}}
   /* fire: h in the car's own space, front = engine, back = fuel */
-  ignite(h){if(this.fire||this.dead&&this.burn)return;this.fire={h:V(clamp(h.x*.6,-.5,.5),.82,h.z>-.3?this.car.d.M.wh.F[0]+.1:this.car.L[0]+.45),t:0,front:h.z>-.3};Sound.noise('lowpass',700,160,1.1,.6);this.emit('warn','Araba yanıyor!')}
+  seat(d,h){const M=d.M,f=h.z>-.3;return V(clamp(h.x*.6,-.5,.5),M.fire&&f?M.fire[0]:.82,f?(M.fire?M.fire[1]:M.wh.F[0]+.1):M.L[0]+.45)}
+  torch(t,h=V()){t.fire={h:this.seat(t.s.d,h),t:0}}
+  ignite(h){if(this.fire||this.dead&&this.burn)return;this.fire={h:this.seat(this.car.d,h),t:0,front:h.z>-.3};Sound.noise('lowpass',700,160,1.1,.6);this.emit('warn','Araba yanıyor!')}
   hurt(at,dir,cl,k,w=1){if(cl>5&&this.dp>=40){this.dp=0;this.dpT=0;this.emit('warn','Drift bozuldu')}/* world contact -> car space */const c=this.car;c.body.updateWorldMatrix(true,false);const h=c.body.worldToLocal(at.clone()),q=c.body.getWorldQuaternion(new T.Quaternion()).invert(),d=dir.clone().applyQuaternion(q);d.y*=.4;d.normalize();h.x=clamp(h.x,-c.half.x,c.half.x);h.y=clamp(h.y,.35,Math.max(1.05,c.half.y));h.z=clamp(h.z,c.L[0],c.L[1]);if(w>1.2)h.y=Math.min(1.15,h.y+.25);const o=c.smash(h,d,cl,k,w);if(cl*Math.sqrt(k)/Math.pow(c.armor,.35)>(c.eng<45?30:39))this.ignite(h);for(const p of o.lost||[]){this.emit('part',p.name);Sound.clank(.9)}if(c.eng<=0&&!this.dead)this.die(cl>9&&R()<.75);return o}
   /* player against one other box */
   bump(t,dt){
@@ -184,7 +187,7 @@ export class Game{
     const heavy=clamp(1.7*mb/(mb+ma),.45,1.45);
     if(t.race&&!Bb&&t.hp>0){t.latV-=o.nx*cl*.55;t.v=Math.max(3,t.v-o.nz*j/mb*.5);if(cl>5){t.think=.5;this.money+=Math.round(cl*3)}}
     else{const first=!Bb;this.wreck(t);t.b.v.add(push);t.b.v.y+=Math.min(1.9,cl*.06*(1.2/Math.max(.8,mb)))*R(.6,1.2);t.b.spin(V(o.x-t.b.p.x,R(-.5,.1),o.z-t.b.p.z),push.clone().multiplyScalar(mb*.34));if(first&&hv>3){this.pay(t,hv,at)}if(t.type==='karpuz'&&cl>6&&!t.spilt){t.spilt=true;t.s.spill?.();this.melons(t)}}
-    if(t.cool<=0){this.impact(at,n,hv,t);this.hurt(at,dir,hv,heavy,t.m>2.8?1.4:1);if(cl>23&&!t.fire&&!t.race&&R()<clamp((cl-21)/18,.12,.85)){const h=t.s.root.worldToLocal(at.clone()),M=t.s.d.M;t.fire={h:V(clamp(h.x*.6,-.6,.6),M.fire&&h.z>0?M.fire[0]:.85,h.z>0?(M.fire?M.fire[1]:M.wh.F[0]+.1):M.L[0]+.5),t:0}}t.cool=.16}
+    if(t.cool<=0){this.impact(at,n,hv,t);this.hurt(at,dir,hv,heavy,t.m>2.8?1.4:1);if(cl>23&&!t.fire&&!t.race&&R()<clamp((cl-21)/18,.12,.85)){this.torch(t,t.s.root.worldToLocal(at.clone()))}t.cool=.16}
     if(t.boss&&t.hp<=0&&!t.done){t.done=true;this.boom(V(t.x,t.y+1,t.z),1.4,true)}
   }
   /* footprint of a car, upright or on its side */
@@ -237,7 +240,7 @@ export class Game{
   /* wreck against wreck: push apart, share the speed */
   part2(t){const b=this.body,f=V(0,0,1).applyQuaternion(b.q),h=this.car.half,B=t.b,g=B?V(0,0,1).applyQuaternion(B.q):null;if(Math.abs(t.z-b.p.z)>9||Math.abs(t.x-b.p.x)>9||Math.abs((B?B.p.y:t.y+1)-b.p.y)>t.s.half.y+h.y)return;const o=overlap({x:b.p.x,z:b.p.z,yaw:Math.atan2(f.x,f.z),hw:h.x,hl:h.z},{x:t.x,z:t.z,yaw:B?Math.atan2(g.x,g.z):t.yaw,hw:t.s.half.x,hl:t.s.half.z});if(!o)return;if(!B){this.wreck(t);t.cool=.5;Sound.crash(.5)}const k=t.m/(t.m+b.m),d=Math.min(o.d,.5)*.5;b.p.x+=o.nx*d*k;b.p.z+=o.nz*d*k;t.b.p.x-=o.nx*d*(1-k);t.b.p.z-=o.nz*d*(1-k);t.b.sleep=b.sleep=0;const vn=(b.v.x-t.b.v.x)*o.nx+(b.v.z-t.b.v.z)*o.nz;if(vn<0){b.v.x-=o.nx*vn*k*1.1;b.v.z-=o.nz*vn*k*1.1;t.b.v.x+=o.nx*vn*(1-k)*1.1;t.b.v.z+=o.nz*vn*(1-k)*1.1}}
   melons(t){for(let i=0;i<9;i++){const g=new T.Mesh(this.mg??=new T.SphereGeometry(.2,12,9),this.mm);g.castShadow=true;const b=new Body(V(.13,.13,.13),.02,{e:.4,mu:.2,float:1});b.p.set(t.x+R(-.6,.6),t.y+1.7,t.z+R(-1.4,.4));b.v.copy(t.b.v).add(V(R(-2.5,2.5),R(.8,2.6),R(-1,3)));b.w.set(R(-8,8),R(-8,8),R(-8,8));b.obj=g;this.scene.add(g);this.bits.push({b,o:g})}this.trim()}
-  boom(p,k=1,far){this.fx.blast(p,k);Sound.boom();this.shake=1.3;this.hit=1;for(const t of this.T){const d=Math.hypot(t.x-p.x,t.z-p.z);if(d<9*k&&!t.race){this.wreck(t);const f=(1-d/(9*k))*13/Math.sqrt(t.m);t.b.v.add(V((t.x-p.x)/(d+.5)*f,f*.42,(t.z-p.z)/(d+.5)*f));t.b.w.add(V(R(-3,3),R(-2,2),R(-3,3)));if(d<4)t.s.u.uBurn.value=.8;this.pay(t,16)}}
+  boom(p,k=1,far){this.fx.blast(p,k);this.balls.push({p:p.clone(),t:0,k});Sound.boom();this.shake=1.3;this.hit=1;for(const t of this.T){const d=Math.hypot(t.x-p.x,t.z-p.z);if(d<9*k&&!t.race){this.wreck(t);const f=(1-d/(9*k))*13/Math.sqrt(t.m);t.b.v.add(V((t.x-p.x)/(d+.5)*f,f*.42,(t.z-p.z)/(d+.5)*f));t.b.w.add(V(R(-3,3),R(-2,2),R(-3,3)));if(d<4)t.s.u.uBurn.value=.8;this.pay(t,16)}}
     for(const q of this.props){const d=q.b.p.distanceTo(p);if(d<8*k){q.on=true;q.b.sleep=0;q.b.v.add(q.b.p.clone().sub(p).normalize().multiplyScalar((1-d/(8*k))*16).add(V(0,2.5,0)))}}
     if(!far){const d=Math.hypot(this.x-p.x,this.z-p.z);if(d<6&&!this.body){if(this.ground)this.vy+=(1-d/6)*1.8;this.vr+=R(-.7,.7);this.vp-=.4;this.shake+=.5}}}
   /* ---------- the end of the car ---------- */
@@ -369,7 +372,7 @@ export class Game{
       else if((m.t==='cam'||m.t==='maraton'||m.t==='solucan')&&this.z>=m.goal)this.finish('win')}
     else if(!this.goalHit&&this.z>=m.goal){this.goalHit=true;this.money+=m.goal;this.nitro=100;Sound.win();this.emit('goal')}}
   place3d(dt=0){const c=this.car,r=c.root;if(this.body){const b=this.body;r.quaternion.copy(b.q);r.position.copy(b.p).sub(V(0,b.off,0).applyQuaternion(b.q));this.y=r.position.y}else{r.position.set(this.x,this.y,this.z);r.rotation.set(this.pit,this.yaw,this.rol,'YXZ')}
-    const f=this.vx*Math.sin(this.yaw)+this.vz*Math.cos(this.yaw);c.pose(this.dft?clamp(Math.atan2(this.vx*Math.cos(this.yaw)-this.vz*Math.sin(this.yaw),Math.max(3,f))*.8,-.6,.6):-this.steer*.5,f,dt);this.ghost.set(this.x,this.y,this.z);c.u.uTail.value=this.dead?0:this.inp.b?1.8:.4;c.u.uBurn.value+=(this.burn-c.u.uBurn.value)*Math.min(1,dt*2);c.u.uFlash.value=this.burn?1:0;
+    const f=this.vx*Math.sin(this.yaw)+this.vz*Math.cos(this.yaw);c.pose(this.dft?clamp(Math.atan2(this.vx*Math.cos(this.yaw)-this.vz*Math.sin(this.yaw),Math.max(3,f))*.8,-.6,.6):-this.steer*.5,f,dt);this.ghost.set(this.x,this.y,this.z);c.u.uTail.value=this.dead?0:this.inp.b?1.8:.4;c.u.uBurn.value+=(this.burn-c.u.uBurn.value)*Math.min(1,dt*2);c.u.uFlash.value=this.burn?Math.max(.12,1-(this.deadT||0)/16):0;
     const h=this.W.head,k=(1-smooth(.15,.5,c.panels.filter(p=>p.k.startsWith('fend')&&p.st===2).length*.3)),n=G.uNight.value,s=this.W.S,dark=Math.max(n,(this.roof||0)*.75,s.r>.8?.35:0,s.f>.03?.3:0),fx=Math.sin(this.yaw),fz=Math.cos(this.yaw);h.intensity=this.dead?0:dark*420*k;const hz=c.L[1]-.1;h.position.set(this.x+fx*hz,this.y+.75,this.z+fz*hz);h.target.position.set(this.x+fx*22,this.y-.3-this.pit*18,this.z+fz*22);const fu=this.R.fogU;fu.uHp.value.copy(h.position);fu.uHd.value.set(fx,-.05,fz).normalize();fu.uHk.value=this.dead?0:dark*k*.7;fu.uFogY.value=this.W.base(this.z)-.5}
   emitters(dt){
     const c=this.car,W=this.W,v=this.vel(),sp=Math.hypot(this.vx,this.vz),fx=Math.sin(this.yaw),fz=Math.cos(this.yaw),K=W.K;if(!dt)return;
@@ -386,16 +389,23 @@ export class Game{
     if(W.water!==null){const a=W.wu.uTrail.value;for(const q of a)q.w=Math.max(0,q.w-dt*.55);if(this.wd>.04&&sp>2&&(this.tr-=dt)<0){this.tr=.13;const q=a.pop();q.set(this.x+fx*1.2,this.z+fz*1.2,clamp(sp/14,.2,1),1);a.unshift(q)}}
     /* the engine: steam, black smoke, flames */
     const e=c.eng,p=c.body.localToWorld(V(0,.88,c.d.M.wh.F[0]+.1));if(this.state!=='menu'){if(e<50&&R()<dt*(8+(50-e)*.4)){const b=e<28;this.fx.smoke(p,v.clone().multiplyScalar(.55).add(V(0,1.2,0)),{c:e<20?'#121110':b?'#3a3734':'#c9cbca',s:.16,ds:1.1,a:b?.2:.09,T:1.1,g:-1.6,k:.9})}
-      if(e<13&&!this.fire&&this.state==='run')this.ignite(V(0,.8,1));const F=this.fire;if(F){F.t+=dt;const q=c.body.localToWorld(F.h.clone()),big=clamp(.55+F.t*.09,0,1.35);if(R()<dt*38)this.fx.fire(q,v,big);if(R()<dt*22)this.fx.smoke(q.clone().add(V(0,.8,0)),v.clone().multiplyScalar(.5).add(V(0,2.4,0)),{c:'#0f0e0d',s:.3,ds:1.7,a:.34,T:1.9,g:-1.8,k:.8});if((F.w=(F.w||0)-dt)<0){F.w=.22;c.wear(F.h,.45+Math.min(1.5,F.t*.13),.075,1,1)}if(!this.dead)c.eng-=dt*(F.front?3.0:1.9)*c.soft}}
-    this.plumes(v);
-    for(const t of this.T)if(t.fire&&Math.abs(t.z-this.z)<70){const F=t.fire;F.t+=dt;if(F.t<14){const q=t.s.root.localToWorld(F.h.clone()),tv=t.b?t.b.v:V();if(R()<dt*26)this.fx.fire(q,tv,.95);if(R()<dt*12)this.fx.smoke(q.clone().add(V(0,.8,0)),V(0,2.4,0),{c:'#0f0e0d',s:.35,ds:1.7,a:.34,T:1.9,g:-1.6,k:.8});if((F.w=(F.w||0)-dt)<0){F.w=.3;t.s.wear(F.h,.5+F.t*.14,.1,1,1)}}}
+      if(e<13&&!this.fire&&this.state==='run')this.ignite(V(0,.8,1));const F=this.fire;if(F){F.t+=dt;if((F.w=(F.w||0)-dt)<0){F.w=.22;c.wear(F.h,.45+Math.min(1.5,F.t*.13),.075,1,1)}if(!this.dead)c.eng-=dt*(F.front?3.0:1.9)*c.soft}}
+    for(const t of this.T)if(t.fire&&Math.abs(t.z-this.z)<70){const F=t.fire;F.t+=dt;if(F.t<14){if((F.w=(F.w||0)-dt)<0){F.w=.3;t.s.wear(F.h,.5+F.t*.14,.1,1,1)}}}
+    this.plumes(v,dt);
     if(this.nOn){for(const s of [.4,-.4]){const q=c.body.localToWorld(V(s,.32,c.L[0]-.1));this.fx.glow.add({x:q.x,y:q.y,z:q.z,vx:v.x*.75,vy:0,vz:v.z*.75,s:.17,ds:-.5,T:.22,r:.7,gg:1.8,b:6,a:.8})}}
     const lk=W.S.n>.6?1:0;if(lk){}
   }
-  /* the three nearest plumes get a real volume */
-  plumes(v){const u=this.R.fogU,L=[];if(FX.vapor&&this.state!=='menu'){const c=this.car,e=c.eng,lag=V(-clamp(v.x,-30,30)*.07,1.7,-clamp(v.z,-30,30)*.07);if(this.fire)L.push([c.body.localToWorld(this.fire.h.clone()),lag.clone().multiply(V(1,1.9,1)),.8,1,-1]);else if(e<50)L.push([c.body.localToWorld(V(0,.9,c.d.M.wh.F[0]+.2)),lag,clamp((50-e)*.02,.15,.6),e<24?.85:0,-1]);
-      for(const t of this.T)if(t.fire&&t.fire.t<16){const d=Math.abs(t.z-this.z);if(d<75)L.push([t.s.root.localToWorld(t.fire.h.clone()),V(1.2,6.5,.6),Math.min(1,t.fire.t*.5)*clamp((16-t.fire.t)*.4,0,1),1,d])}L.sort((a,b)=>a[4]-b[4])}
-    for(let i=0;i<3;i++){const p=L[i];if(p){u.uVa.value[i].set(p[0].x,p[0].y,p[0].z,p[2]);u.uVd.value[i].set(p[1].x,p[1].y,p[1].z,p[3])}else u.uVa.value[i].w=0}}
+  /* everything that burns, the own car first: flames with a body, the light they throw, and a column of smoke above. Steam from a hot engine is the thin kind of that column */
+  plumes(v,dt){const u=this.R.fogU,L=[],F=[],c=this.car;if(this.state!=='menu'){
+      const at=(b,h,vel,k,s,w)=>({p:b.localToWorld(h.clone()),v:vel,w:clamp(w/.82,1,1.5),x:V(1,0,0).transformDirection(b.matrixWorld),k,s}),e=c.eng,own=this.fire||(this.dead&&this.burn?(this.fireD??={h:V(),t:1},this.fireD.h.copy(this.seat(c.d,V(0,0,1))),this.fireD):null);
+      if(own){const k=clamp(.28+own.t*.16,0,1.15)*clamp(own.t*4,.2,1),f=at(c.body,own.h,this.body?this.body.v:v,k,1,c.half.x);f.d=-1;F.push(f)}
+      for(const t of this.T)if(t.fire&&t.fire.t<16){const d=Math.abs(t.z-this.z);if(d<90){const T0=t.fire.t,f=at(t.s.root,t.fire.h,t.b?t.b.v:V(),clamp(.3+T0*.5,0,1.05)*clamp((14-T0)*.4,0,1),2+(t.seed??=R(0,9)),t.s.half.x);f.d=d;f.e=clamp(T0*.5,0,1)*clamp((16-T0)*.4,0,1);F.push(f)}}/* an explosion: a ball of fire that swells, rises and tears into the smoke */for(const q of this.balls){q.t+=dt;const a=q.t/1.15;if(a<1)F.push({p:q.p.clone().add(V(0,-.75+a*2.4,0)),v:V(),x:V(1,0,0),k:1.25*(1-smooth(.45,1,a)),s:q.k*3+1,w:q.k*(1.15+1.75*Math.sqrt(a)),d:-2,ball:1})}this.balls=this.balls.filter(q=>q.t<1.15);F.sort((a,b)=>a.d-b.d);
+      if(FX.vapor){for(const f of F){if(f.ball)continue;/* wind of the drive bends the column back; it stays above the driver's view */const s=Math.hypot(f.v.x,f.v.z),q=Math.min(2.6,s*.11)/Math.max(s,.01),own=f.d<0;L.push([f.p.clone().add(V(-f.v.x*q*.5,.85+f.k*.5,-f.v.z*q*.5)),V(.5-f.v.x*q,own?5:7.5,.3-f.v.z*q),(own?mix(.9,.42,clamp(s/14,0,1)):.95)*(f.e??Math.min(1,f.k+.2)),1])}
+        if(!own&&e<50)L.unshift([c.body.localToWorld(V(0,.9,c.d.M.wh.F[0]+.2)),V(-clamp(v.x,-30,30)*.07,1.7,-clamp(v.z,-30,30)*.07),clamp((50-e)*.02,.15,.6),e<24?.85:0])}}
+    this.flames.set(F,dt,this.sootC);for(let i=0;i<F.length;i++)F[i].on=i<this.flames.max;
+    for(let i=0;i<3;i++){const p=L[i];if(p){u.uVa.value[i].set(p[0].x,p[0].y,p[0].z,p[2]);u.uVd.value[i].set(p[1].x,p[1].y,p[1].z,p[3])}else u.uVa.value[i].w=0}
+    /* what flies off: tongues that tear loose, embers, and plain smoke where no volume is left */
+    F.forEach((f,i)=>{const w=f.v;if(!f.on&&R()<dt*30)this.fx.fire(f.p,w,f.k);if(f.d<45&&R()<dt*13*f.k){const q=f.p.clone().add(V(R(-.4,.4),R(.3,1.2),R(-.4,.4)));this.fx.ember(q,w)}if(i>=3&&R()<dt*12)this.fx.smoke(f.p.clone().add(V(0,1.2,0)),V(0,2.4,0),{c:'#0f0e0d',s:.35,ds:1.7,a:.3,T:1.9,g:-1.6,k:.8})})}
   /* a free spot for that camera, or none */
   stage(){const v=Math.hypot(this.vx,this.vz),W=this.W;if(this.eaten||v<7)return null;const dx=this.vx/v,dz=this.vz/v,run=Math.min(26,v*.95+3),z=this.z+dz*run,cx=W.cx(z),l0=this.x+dx*run-cx;
     for(const s of l0>0?[-1,1]:[1,-1]){const m=W.wall(z)??99,l=clamp(l0+s*4.6,-Math.min(m-.8,W.half+4),Math.min(m-.8,W.half+4)),x=cx+l;if(Math.abs(l-l0)<2.6)continue;const y=W.h(x,z)+.75,ok=f=>!f.some(i=>!i.gone&&(i.solid||i.ramp||/^(b_|w_|t_)/.test(i.t))&&Math.hypot(i.x-x,i.z-z)<(i.ramp?5:/^(b|w)_/.test(i.t)?9:2.6));if(!ok(W.items)||this.T.some(t=>Math.hypot(t.x-x,t.z-z)<4)||(W.water!==null&&y<W.water+.3))continue;
