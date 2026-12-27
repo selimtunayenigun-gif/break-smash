@@ -140,7 +140,6 @@ const tyreLie=(x,y,z,R)=>{const m={c:'#101114',ro:.85,me:0,id:19},a=skin(Array.f
 
 /* the caliper stands still while the wheel turns; three stand-ins for all cars */
 let cal=null;export const caliper=()=>cal??=geometry(blank(skin(Array.from({length:7},(_,i)=>{const a=mix(-.55,.55,i/6);return [[-.05,.40],[.075,.40],[.085,.43],[.085,.555],[.07,.58],[-.05,.58]].map(([x,r])=>[x,r*Math.sin(a),r*Math.cos(a)])}),CA,{shut:true,cap:true})));
-const blank=p=>{const n=p.pos.length/3;return {...p,dmg:new Float32Array(n),wear:new Float32Array(n*2)}};
 
 /* ---------- a car with everything that was chosen for it ---------- */
 export const GEO=['w','ws','tw','fb','rb','sk','wb','hd','sp','rf','ex','rh'];
@@ -155,8 +154,8 @@ export function kit(d,L,w,far){
   for(const s of ['hd','fb','rb','wb','sk','sp','rf','ex'])if(g(s))BUILD[s](g(s),S,d,add,n);
   const wb=g('wb');n.M.track+=TR[wb];n.M.tw=(d.M.tw||1)*TW[g('tw')];n.lift=(d.lift||0)+LIFT[g('rh')];n.inner=.70*RS[g('ws')];
   if(g('w')||g('ws')){const k=RS[g('ws')],R=(g('w')&&rimOf(w,g('w')-1))||d.rimOnly,ty={...d.tyre,f:null,pos:d.tyre.pos.slice()};if(k!==1)for(let i=0;i<ty.pos.length;i+=3){const y=ty.pos[i+1],z=ty.pos[i+2],r=Math.hypot(y,z),q=1-(1-r)*(1-.70*k)/.30;ty.pos[i+1]=y/r*q;ty.pos[i+2]=z/r*q}
-    const rim=join([xform(R,1,k,k),xform(raw(w,'brake'),1,Math.min(k,1.1),Math.min(k,1.1))]);n.wg=[geometry(blank(join([ty,rim]))),geometry(blank(rim))];n.geo.push(...n.wg)}
-  if(n.ext.length||g('rf')){const q=join([d.lod,...n.ext]),e=n.shade=new T.BufferGeometry();e.setAttribute('position',new T.BufferAttribute(q.pos,3));e.setIndex(new T.BufferAttribute(q.pos.length/3<65536?Uint16Array.from(q.idx):q.idx,1));e.computeBoundingSphere();n.geo.push(e)}
+    const rim=join([xform(R,1,k,k),xform(raw(w,'brake'),1,Math.min(k,1.1),Math.min(k,1.1))]);n.wg=[geometry(join([ty,rim])),geometry(rim)];n.geo.push(...n.wg)}
+  if(n.fresh=!!(n.ext.length||g('rf'))){const q=join([d.lod,...n.ext]),e=n.shade=new T.BufferGeometry();e.setAttribute('position',new T.BufferAttribute(q.pos,3));e.setIndex(new T.BufferAttribute(q.pos.length/3<65536?Uint16Array.from(q.idx):q.idx,1));e.computeBoundingSphere();n.geo.push(e)}
   /* the light versions for the distance wear the parts too */
   if(far){const W=d.M.wh,wl=raw(w,'lod'),wh=[];for(const f of ['F','R'])for(const s of [1,-1])wh.push(xform(wl,W[f][1]*(n.M.tw||1)*s,W[f][1],W[f][1],s*n.M.track,W[f][1],W[f][0]));n.flat=join([d.lod,g('rf')?null:d.P.roof,...n.ext,...wh]);n.far=geometry(join([d.farLod||d.lod,...n.ext,...wh]));n.geo.push(n.far);n.piece.push(n.flat)}
   n.ext=null;return n}

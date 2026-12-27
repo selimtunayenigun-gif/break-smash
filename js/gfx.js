@@ -7,10 +7,10 @@ export const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=
 /* the twelve effects, each can be switched off in the graphics menu */
 /* cars whose own movement counts in the motion blur */
 const MV=[0,1,2,3,4,5];
-export const FX={noise:1,normal:1,rough:1,ao:1,gi:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1,occ:1,soft:1,sss:1,planar:1};
+export const FX={noise:1,normal:1,rough:1,ao:1,gi:1,shadow:1,rain:1,ssr:1,mblur:1,rim:1,fog:1,bloom:1,aces:1,erode:1,clip:1,splat:1,air:1,ibl:1,rays:1,wfc:1,room:1,pbr:1,ridge:1,sea:1,vapor:1,cloud:1,lens:1,dune:1,bake:1,wind:1,grade:1,occ:1,soft:1,sss:1,planar:1,imp:1,lm:1,trim:1};
 /* what all materials know about the scene */
 export const G={uTime:{value:0},uRimC:{value:new T.Color()},uRimK:{value:1},uSun:{value:V3(.4,.6,.5)},uNight:{value:0},uRain:{value:0},uWet:{value:0},uNoiseK:{value:1},uNormK:{value:1},uRoughK:{value:1},/* light inside of things: 0 off, 1 simple, 2 with the depth the lamp has seen. Shadows: quality, picture widths per metre, depth per metre, how soft the sky is */uSss:{value:1},uSoft:{value:new T.Vector4(0,1/92,1/219,1)},
-  uTun:{value:new T.Vector4()},uLampS:{value:0},uLampC:{value:new T.Color('#ffb867')},uRoadA:{value:new T.Vector4()},uRoadB:{value:new T.Vector4()},uHalf:{value:8},uRoom:{value:1},uSplatK:{value:1},uSide:{value:0},uSunK:{value:1},uPbr:{value:1},uSnow:{value:0},/* wind marks and cracks, baked pictures, dust on top of things */uWindK:{value:1},uBake:{value:1},uDust:{value:0},uDustC:{value:new T.Color('#b98e58')}};
+  uTun:{value:new T.Vector4()},uLampS:{value:0},uLampC:{value:new T.Color('#ffb867')},uRoadA:{value:new T.Vector4()},uRoadB:{value:new T.Vector4()},uHalf:{value:8},uRoom:{value:1},uSplatK:{value:1},tTr:{value:null},uTs:{value:[]},uTrim:{value:1},uSide:{value:0},uSunK:{value:1},uPbr:{value:1},uSnow:{value:0},/* wind marks and cracks, baked pictures, dust on top of things */uWindK:{value:1},uBake:{value:1},uDust:{value:0},uDustC:{value:new T.Color('#b98e58')}};
 
 /* Soft shadows: sharp where a thing touches the ground, wider the further away it is. The lamp's picture only answers "covered or not", so the same spots are asked again for things that are at least 1, 4 and 10 m away.
    The ground under the filter is a tilted plane, not a step: g follows it, otherwise a low sun would shade flat ground */
@@ -104,15 +104,20 @@ vec3 wrap(vec3 pc,vec3 p,vec3 n,vec3 f){float L=uDim.w-uDim.z,Z=(p.z-uDim.z)/L,Y
  else if(k==8){float u=(sd||abs(n.z)>.6)?Z*L+p.y*.75:Z*L+.55+x*.5,c=fract(u*2.6),d=mix(.92,-.12,Z);s=ed(d-c,(f.z+f.y)*2.6+.004)*ed(c,.01);}
  else if(k==9){float g=p.z*2.+sin(p.x*9.+p.y*7.+3.*vn(p*2.6))*.55+vn(p*4.)*1.1;s=ed(abs(fract(g*1.5)-.5)-.27,fwidth(g)*1.5+.01);}
  return mix(pc,uStrC,s);}`;
+/* colours come as their roots (models.js, bytes) */
+const ROOT=`vColor=vec4(color.rgb*color.rgb,1.);
+#ifdef USE_INSTANCING_COLOR
+vColor.rgb*=instanceColor.rgb;
+#endif`;
 export function vehicleMaterial({paint='#c9402b',glass=false,coat=true,rust=0}={}){
   const u={uPaint:{value:new T.Color(paint)},uHead:{value:1},uTail:{value:.35},uMud:{value:0},uMudC:{value:new T.Color('#5b4128')},uBurn:{value:0},uRust:{value:rust},uFlash:{value:0},uPaint2:{value:new T.Color(paint)},uStrC:{value:new T.Color('#f2f0ea')},uFin:{value:new T.Vector3()},uDim:{value:new T.Vector4(.85,1.4,-1.9,1.9)},uRimP:{value:new T.Vector4()},uRimF:{value:new T.Vector2(.28,.9)},uTyr:{value:new T.Vector4()},uTyI:{value:.7},uCal:{value:new T.Color('#c4221a')},uHeadC:{value:new T.Color(1,.94,.82)},uTint:{value:new T.Vector4()}};
   const m=new (coat?T.MeshPhysicalMaterial:T.MeshStandardMaterial)({color:0xffffff,vertexColors:true,roughness:.4,metalness:0,side:T.DoubleSide,transparent:glass,envMapIntensity:1.1});
-  if(coat){m.clearcoat=1;m.clearcoatRoughness=.06}if(glass){m.opacity=.5;m.depthWrite=false}
+  if(coat){m.clearcoat=1;m.clearcoatRoughness=.06}if(glass){m.opacity=.5;m.depthWrite=false;m.forceSinglePass=true}
   m.userData.u=u;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,G);
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-attribute vec4 aPro;attribute float aDmg;attribute vec2 aWear;varying vec2 vWear;varying vec4 vPro;varying float vDmg;varying vec3 vO,vOn,vW;`).replace('#include <begin_vertex>',`#include <begin_vertex>
-vPro=aPro;vDmg=aDmg;vWear=aWear;vO=position;vOn=normal;
+attribute vec4 aPro;attribute vec3 aDmg;varying vec2 vWear;varying vec4 vPro;varying float vDmg;varying vec3 vO,vOn,vW;`).replace('#include <color_vertex>',ROOT).replace('#include <begin_vertex>',`#include <begin_vertex>
+vPro=vec4(aPro.xyz,aPro.w*255.);vDmg=aDmg.x;vWear=aDmg.yz;vO=position;vOn=normal;
 #ifdef USE_INSTANCING
 vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
 #else
@@ -200,19 +205,20 @@ export function dressGlass(u,look){const t=TINT[look?.wt||0];if(t?.[1]){tmpC.set
 const tmpC=new T.Color();
 export const freeMat=m=>{const l=spare[m.userData.k]??=[];if(!l.includes(m))l.push(m)};
 /* seen by the lamp only, never by the camera: switched on between the two (World.shadows) */
-let shd=null;export const shadeMat=()=>shd??=Object.assign(new T.MeshStandardMaterial({side:T.FrontSide}),{visible:false});
+const shd=[];export const shadeMat=(both=0)=>shd[both]??=Object.assign(new T.MeshStandardMaterial({side:both?T.DoubleSide:T.FrontSide}),{visible:false}),shadeOn=v=>{for(const m of shd)if(m)m.visible=v};
 /* town pieces, trees, props: instanced */
-export function kitMaterial({leaf=false}={}){
+export function kitMaterial({leaf=false,card=null}={}){
   const m=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.8,side:leaf?T.DoubleSide:T.FrontSide});
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,G);
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,G,card?.u);
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 aPro;varying vec4 vPro;varying vec3 vW;uniform float uTime;
 #ifndef LEAFY
 varying vec3 vRp,vRd,vRn;varying float vRs;
-#endif`).replace('#include <begin_vertex>',`#include <begin_vertex>
-vPro=aPro;
+#endif`).replace('#include <color_vertex>',ROOT).replace('#include <begin_vertex>',`#include <begin_vertex>
+${card?.v||''}
+vPro=vec4(aPro.xyz,aPro.w*255.);
 #ifdef USE_INSTANCING
-vec4 w4=modelMatrix*instanceMatrix*vec4(position,1.);
+vec4 w4=modelMatrix*instanceMatrix*vec4(transformed,1.);
 #else
 vec4 w4=modelMatrix*vec4(position,1.);
 #endif
@@ -230,7 +236,10 @@ transformed.x+=sin(uTime*1.7+vW.x*.4+vW.z*.3)*.012*position.y*step(1.,position.y
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec4 vPro;varying vec3 vW;uniform vec3 uRimC,uSun;uniform float uSnow,uSunK, uRimK,uWet,uNight,uNoiseK,uRoughK,uNormK,uRoom;${NOISE}${ROAD}${LAMP}
 #ifndef LEAFY
-varying vec3 vRp,vRd,vRn;varying float vRs;
+varying vec3 vRp,vRd,vRn;varying float vRs;uniform sampler2D tTr;uniform vec2 uTs[8];uniform float uTrim;
+/* the strip of the trim sheet that belongs to this surface (far.js); q: where on it, in metres */
+vec4 trim(int k,out vec2 q){vec3 a=abs(vRn);if(a.y>max(a.x,a.z))q=a.x>a.z?vec2(vRp.z,vRn.x>0.?-vRp.x:vRp.x):vec2(vRp.x,vRn.z>0.?-vRp.z:vRp.z);else q=a.x>a.z?vRp.zy:vRp.xy;if(k==9){q=q.yx;k=3;}
+ vec2 u=q/uTs[k-1],x=dFdx(u)*vec2(1.,.109375),y=dFdy(u)*vec2(1.,.109375);float m=sqrt(length(x*vec2(512.,1024.))*length(y*vec2(512.,1024.))),c=min(1.,6./max(max(abs(x.y),abs(y.y))*1024.,1e-4));vec4 t=textureGrad(tTr,vec2(u.x,(float(k-1)+(8.+fract(u.y)*112.)/128.)/8.),x*c,y*c);return mix(t,vec4(.5,.5,.58,.5),smoothstep(4.,14.,m));}
 /* a room behind the pane: the eye ray is followed to the walls of a box, no geometry needed */
 vec3 room(out float lit){vec3 n=normalize(vRn);bool ax=abs(n.x)>.5;vec3 d=normalize(vRd);vec2 p=vec2(ax?vRp.z:vRp.x,vRp.y),q=vec2(ax?d.z:d.x,d.y);float dw=max(.02,-dot(d,n));q/=dw;
  vec2 S=vec2(3.,3.),c=floor(p/S+vec2(ax?.5*mod(1.,2.):0.,0.)*0.),f=p-c*S;float id=h31(vec3(c,floor(vRs*97.)+(ax?7.:0.)+sign(n.x+n.z)*3.)),R=3.4+id;
@@ -246,7 +255,8 @@ vec3 room(out float lit){vec3 n=normalize(vRn);bool ax=abs(n.x)>.5;vec3 d=normal
 #ifdef LEAFY
  diffuseColor.rgb*=vColor.rgb*mix(1.,.45+1.1*b2,uNoiseK)*mix(1.,.8+.4*b1,uNoiseK);
 #else
- diffuseColor.rgb*=vColor.rgb*mix(1.,.72+.36*b1+.16*b2,uNoiseK);
+ int tk=int(vPro.w+.5);if(tk>9||uTrim<.5)tk=0;vec4 tt=vec4(.5);vec2 tq=vec2(0.);if(tk>0){tt=trim(tk,tq);vec3 c=vColor.rgb*(.42+tt.z);if(tk==2)c=mix(vec3(.40,.38,.35)*(.6+.5*b2),c,smoothstep(.16,.36,tt.z));diffuseColor.rgb*=c*mix(1.,.80+.40*b1,uNoiseK);}
+ else diffuseColor.rgb*=vColor.rgb*mix(1.,.72+.36*b1+.16*b2,uNoiseK);
 #endif
  diffuseColor.rgb*=mix(.55,1.,vPro.z)*mix(1.,.62,uWet);
  /* snow lies on whatever looks up */
@@ -255,10 +265,17 @@ vec3 room(out float lit){vec3 n=normalize(vRn);bool ax=abs(n.x)>.5;vec3 d=normal
  up=up*.8+.25;
 #endif
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.745,.80)*mix(.6,1.,vPro.z),smoothstep(.25,.62,up+(b2-.5)*.55+(b1-.5)*.3)*uSnow);}`)
-    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(.8,vPro.x+(vPro.w>20.5?0.:(b1-.5)*.25-uWet*.28),uRoughK),.05,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vPro.y;')
+    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=clamp(mix(.8,vPro.x+(vPro.w>20.5?0.:(b1-.5)*.25-uWet*.28),uRoughK),.05,1.);
+#ifndef LEAFY
+roughnessFactor=clamp(roughnessFactor+(tt.w-.5)*.6,.05,1.);
+#endif`).replace('#include <metalnessmap_fragment>','float metalnessFactor=vPro.y;')
     .replace('#include <normal_fragment_maps>',`
 #ifdef LEAFY
  normal=normalize(vNormal);/* leaves are lit as one crown, not as single plates */
+#endif
+#ifndef LEAFY
+/* the strip leans the light: which way it runs on the screen is read from its own coordinates */
+if(tk>0){if(uNormK>.5){vec2 g=tt.xy*2.-1.;vec3 e0=dFdx(-vViewPosition),e1=dFdy(-vViewPosition),p1=cross(e1,normal),p0=cross(normal,e0);vec2 s0=dFdx(tq),s1=dFdy(tq);vec3 X=p1*s0.x+p0*s1.x,Y=p1*s0.y+p0*s1.y;float d=max(dot(X,X),dot(Y,Y));if(d>0.)normal=normalize(normal*sqrt(max(0.,1.-dot(g,g)))+(X*g.x+Y*g.y)*inversesqrt(d));}}else
 #endif
 if(uNormK>.5&&vPro.w<20.5){vec3 q=vW*7.;float c=vn(q);vec3 bp=(vec3(vn(q+vec3(.2,0,0)),vn(q+vec3(0,.2,0)),vn(q+vec3(0,0,.2)))-c)*1.6;normal=normalize(normal-(viewMatrix*vec4(bp,0.)).xyz);}`)
     .replace('#include <emissivemap_fragment>',`if(vPro.w>14.5&&vPro.w<15.5)totalEmissiveRadiance+=vec3(1.,.72,.38)*(.2+5.*uNight);
@@ -278,8 +295,10 @@ if(uNormK>.5&&vPro.w<20.5){vec3 q=vW*7.;float c=vn(q);vec3 bp=(vec3(vn(q+vec3(.2
 #endif
  if(uSnow>0.)sub+=diffuseColor.rgb*wrapL(nl,vec3(.10,.22,.42))*Cs*uSnow*smoothstep(.25,.62,(vec4(normal,0.)*viewMatrix).y);`);
     if(leaf){s.vertexShader='#define LEAFY\n'+s.vertexShader;s.fragmentShader='#define LEAFY\n'+s.fragmentShader}
+    /* a picture of a tree: what a corner would tell is read from the picture */
+    if(card){const j=s.fragmentShader.indexOf('void main()'),b=s.fragmentShader.slice(j).replace(/vColor\.rgb/g,'cCol').replace(/vPro/g,'cPro').replace(/vNormal/g,'cNor').replace('{','{'+card.f);s.vertexShader='#define CARD\nvarying vec4 vCu;varying vec2 vCr;\n'+s.vertexShader;s.fragmentShader='varying vec4 vCu;varying vec2 vCr;uniform sampler2D tCa,tCb;uniform vec2 uCn;vec3 cCol,cNor;vec4 cPro;\n'+s.fragmentShader.slice(0,j)+b}
   };
-  m.customProgramCacheKey=()=>'kit'+leaf;return m;
+  m.customProgramCacheKey=()=>'kit'+leaf+!!card;return m;
 }
 
 /* ---------- renderer and post chain ---------- */

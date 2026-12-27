@@ -55,15 +55,19 @@ export const AIRF=`uniform sampler2D tAir;uniform float uAirK;
 vec3 airSky(vec3 d,vec3 S){vec2 a=normalize(d.xz+1e-5),s=normalize(S.xz+1e-5);return texture2D(tAir,vec2((acos(clamp(dot(a,s),-1.,1.))/3.14159265)*(47./48.)+.5/48.,sqrt(clamp(d.y,0.,1.))*(23./24.)+.5/24.)).rgb;}`;
 
 /* ---------- geometry clipmap: rings of the same grid, each twice as coarse, always centred on the camera ---------- */
-const CN=64;
+const CN=64,SEC=24;
 export class Clip{
   constructor(root,land,levels=6){
     this.u={tMo:{value:null},tE:{value:null},tG:{value:TEX.grass},tA:{value:TEX.dirt},tR:{value:TEX.rock},uOff:{value:new T.Vector4()},uWave:{value:new T.Vector4()},uK:{value:new T.Vector4(1,0,-.5,0)},uSpan:{value:new T.Vector2()},uTone:{value:new T.Color(1,1,1)},uSplat:{value:1},uSand:{value:0},tW:{value:TEX.sand}};
     const pos=[],i0=[],i1=[];for(let j=0;j<=CN;j++)for(let i=0;i<=CN;i++)pos.push(i-CN/2,0,j-CN/2);const q=CN/4-2;for(let j=0;j<CN;j++)for(let i=0;i<CN;i++){const a=j*(CN+1)+i,t=[a,a+CN+1,a+1,a+1,a+CN+1,a+CN+2];i0.push(...t);const x=i-CN/2+.5,z=j-CN/2+.5;if(Math.abs(x)>q||Math.abs(z)>q)i1.push(...t)}
     const P=new T.BufferAttribute(new Float32Array(pos),3),Nn=new T.BufferAttribute(new Float32Array(pos.length).map((_,i)=>i%3===1?1:0),3);this.m=[];this.mat=this.material();
-    for(let l=0;l<levels;l++){const g=new T.BufferGeometry();g.setAttribute('position',P);g.setAttribute('normal',Nn);g.setIndex(l?i1:i0);const m=new T.Mesh(g,this.mat);m.frustumCulled=false;const s=6*(1<<l);m.scale.set(s,1,s);m.userData.s=s;root.add(m);this.m.push(m)}
+    /* a ring is cut like a cake: only the pieces in front of the eye are drawn. The list goes round twice, so that any run of pieces is one stretch */
+    let ring=null;{const a=Array.from({length:SEC},()=>[]);for(let t=0;t<i1.length;t+=6){const i=i1[t],x=i%(CN+1)-CN/2+.5,z=Math.floor(i/(CN+1))-CN/2+.5;a[Math.floor((Math.atan2(x,z)/6.28319+1)%1*SEC)].push(...i1.slice(t,t+6))}this.at=[0];i1.length=0;for(let r=0;r<2;r++)for(const q of a){i1.push(...q);this.at.push(i1.length)}}
+    for(let l=0;l<levels;l++){const g=new T.BufferGeometry();g.setAttribute('position',P);g.setAttribute('normal',Nn);g.setIndex(l?ring??=new T.BufferAttribute(Uint16Array.from(i1),1):i0);const m=new T.Mesh(g,this.mat);m.frustumCulled=false;const s=6*(1<<l);m.scale.set(s,1,s);m.userData.s=s;root.add(m);this.m.push(m)}
   }
   show(v){for(const m of this.m)m.visible=!!v}
+  /* f: where the eye looks, tx ty: how wide and high */
+  view(fx,fy,fz,tx,ty){const c=Math.hypot(fx,fz),d=c-ty*Math.abs(fy),w=d>.15?Math.atan(tx/d)+.24:9;let a=0,n=SEC;if(w<2.6){const m=Math.atan2(fx,fz)/6.28319*SEC,h=w/6.28319*SEC;a=Math.floor(m-h);n=Math.min(SEC,Math.floor(m+h)+1-a);a=(a%SEC+SEC)%SEC}for(let l=1;l<this.m.length;l++)this.m[l].geometry.setDrawRange(this.at[a],this.at[a+n]-this.at[a])}
   move(x,z){for(const m of this.m){const s=m.userData.s*2;m.position.set(Math.round(x/s)*s,0,Math.round(z/s)*s)}}
   material(){
     const H=`uniform sampler2D tE,tMo;uniform float uSide;
@@ -107,16 +111,17 @@ const okF=(a,b,d)=>{const A=FT[a].k,B=FT[b].k;if(d===0){if(A==='wall'&&B==='wall
 /* a building: nx,nz modules of 3 m, floors of 3 m */
 export function building(nx,nz,nf,seed,pal,shops,pitched,lite=false){
   const r=rng(seed),w=2*(nx+nz),M=3,g=wfc(w,nf,FT,okF,(k,x,y)=>y===0?!UP[FT[k].k]&&(shops||FT[k].k!=='shop')||(FT[k].k==='wall'&&nf===1):!!UP[FT[k].k],r,true)||Array.from({length:w*nf},(_,i)=>i<w?'low':'win');
-  const W=nx*M,D=nz*M,H=nf*M,P=[box(W,H+3.4,D,0,H/2-1.7,0,pal[0],.92),box(W+.14,.9,D+.14,0,.1,0,pal[2],.95)];for(let f=1;f<nf;f++)if(!pitched)P.push(box(W+.12,.10,D+.12,0,f*M,0,pal[1],.9));
-  if(pitched){const e=new T.BufferGeometry(),h=2.1,a=W/2+.5,b=D/2+.5,v=[[-a,H,-b],[a,H,-b],[a,H,b],[-a,H,b],[-a+b*.8,H+h,0],[a-b*.8,H+h,0]],F=[[3,2,5],[3,5,4],[1,0,4],[1,4,5],[0,3,4],[2,1,5],[0,1,2],[0,2,3]],p=[];for(const f of F)for(const i of f)p.push(...v[i]);e.setAttribute('position',new T.Float32BufferAttribute(p,3));e.computeVertexNormals();const n=p.length/3,c=new T.Color('#9a4428'),col=new Float32Array(n*3),pro=new Float32Array(n*4);for(let i=0;i<n;i++){col.set([c.r,c.g,c.b],i*3);pro.set([.9,0,.95,19],i*4)}P.push({pos:Float32Array.from(p),nor:Float32Array.from(e.attributes.normal.array),col,pro,idx:Uint32Array.from({length:n},(_,i)=>i)},box(.7,1.6,.7,W*.2,H+1.7,-.6,'#8a5a44',.95))}
-  else{P.push(box(W+.3,.25,D+.3,0,H+.1,0,pal[1],.9));for(const s of [1,-1])P.push(box(W+.3,.6,.18,0,H+.45,s*(D/2+.06),pal[0],.9),box(.18,.6,D+.3,s*(W/2+.06),H+.45,0,pal[0],.9));P.push(box(2.6,2.2,2.6,W*.15,H+1.2,0,pal[1],.9));for(let i=0;i<3;i++)P.push(box(.9,.7,.9,-W*.3+i*1.3,H+.7,D*.25*(i%2?1:-1),i%2?'#c9ccd0':'#4a6a8a',.5,.3))}
+  const id=(p,k)=>{for(let i=3;i<p.pro.length;i+=4)p.pro[i]=k;return p};/* strips of the trim sheet: bricks or plaster, stone at the foot */
+  const W=nx*M,D=nz*M,H=nf*M,wl=pal[0]==='#c98f73'?2:1,P=[id(box(W,H+3.4,D,0,H/2-1.7,0,pal[0],.92),wl),id(box(W+.14,.9,D+.14,0,.1,0,pal[2],.95),8)];for(let f=1;f<nf;f++)if(!pitched)P.push(id(box(W+.12,.10,D+.12,0,f*M,0,pal[1],.9),7));
+  if(pitched){const e=new T.BufferGeometry(),h=2.1,a=W/2+.5,b=D/2+.5,v=[[-a,H,-b],[a,H,-b],[a,H,b],[-a,H,b],[-a+b*.8,H+h,0],[a-b*.8,H+h,0]],F=[[3,2,5],[3,5,4],[1,0,4],[1,4,5],[0,3,4],[2,1,5],[0,1,2],[0,2,3]],p=[];for(const f of F)for(const i of f)p.push(...v[i]);e.setAttribute('position',new T.Float32BufferAttribute(p,3));e.computeVertexNormals();const n=p.length/3,c=new T.Color('#9a4428'),col=new Float32Array(n*3),pro=new Float32Array(n*4);for(let i=0;i<n;i++){col.set([c.r,c.g,c.b],i*3);pro.set([.9,0,.95,4],i*4)}P.push({pos:Float32Array.from(p),nor:Float32Array.from(e.attributes.normal.array),col,pro,idx:Uint32Array.from({length:n},(_,i)=>i)},id(box(.7,1.6,.7,W*.2,H+1.7,-.6,'#8a5a44',.95),2))}
+  else{P.push(id(box(W+.3,.25,D+.3,0,H+.1,0,pal[1],.9),7));for(const s of [1,-1])P.push(box(W+.3,.6,.18,0,H+.45,s*(D/2+.06),pal[0],.9),box(.18,.6,D+.3,s*(W/2+.06),H+.45,0,pal[0],.9));P.push(id(box(2.6,2.2,2.6,W*.15,H+1.2,0,pal[1],.9),7));for(let i=0;i<3;i++)P.push(box(.9,.7,.9,-W*.3+i*1.3,H+.7,D*.25*(i%2?1:-1),i%2?'#c9ccd0':'#4a6a8a',.5,.3))}
   const face=(x,f,k)=>{/* local frame of one wall module */let c,ax;if(x<nx){c=[-W/2+1.5+x*M,D/2];ax=0}else if(x<nx+nz){c=[W/2,D/2-1.5-(x-nx)*M];ax=1}else if(x<2*nx+nz){c=[W/2-1.5-(x-nx-nz)*M,-D/2];ax=2}else{c=[-W/2,-D/2+1.5+(x-2*nx-nz)*M];ax=3}
     const n=[[0,1],[1,0],[0,-1],[-1,0]][ax],t=[[1,0],[0,-1],[-1,0],[0,1]][ax],B=(w,h,d,u,y,o,col,ro=.7,me=0,id=19)=>{if(lite&&(w<.1&&d<.13||h<.1&&d<.25))return;const X=c[0]+t[0]*u+n[0]*o,Z=c[1]+t[1]*u+n[1]*o,b=box(ax%2?d:w,h,ax%2?w:d,X,f*M+y,Z,col,ro,me);if(id!==19)for(let i=3;i<b.pro.length;i+=4)b.pro[i]=id;P.push(b)};
     const gl=(w,h,u,y)=>{const X=u=>[c[0]+t[0]*u+n[0]*.03,c[1]+t[1]*u+n[1]*.03],a=X(u-w/2),b=X(u+w/2),y0=f*M+y-h/2,y1=y0+h;P.push({pos:Float32Array.from([a[0],y0,a[1],b[0],y0,b[1],b[0],y1,b[1],a[0],y1,a[1]]),nor:Float32Array.from([n,n,n,n].flatMap(q=>[q[0],0,q[1]])),col:new Float32Array(12).fill(.02),pro:Float32Array.from([.06,0,1,21,.06,0,1,21,.06,0,1,21,.06,0,1,21]),idx:Uint32Array.from([0,1,2,0,2,3])})};
     const fr=(w,h,u,y,c2='#e6e3da')=>{gl(w,h,u,y);B(w+.16,.08,.12,u,y+h/2+.04,.05,c2);B(w+.26,.09,.2,u,y-h/2-.04,.08,c2);for(const s of [1,-1])B(.08,h,.12,u+s*(w/2+.04),y,.05,c2);B(.05,h,.07,u,y,.05,c2)};
     if(k==='win'||k==='ac'||k==='low')fr(1.35,k==='low'?1.2:1.45,0,1.6);if(k==='ac')B(.8,.55,.34,.95,.75,.2,'#d5d8d8',.5);if(k==='low')for(let i=-2;i<3;i++)B(.03,1.2,.03,i*.26,1.6,.16,'#2a2c2e',.5,.6);
-    if(k==='balc'){fr(1.8,2.05,0,1.2);B(2.7,.14,1.15,0,.05,.57,pal[1],.9);B(2.7,.07,.07,0,1.05,1.1,'#33363a',.5,.6);for(const s of [1,-1])B(.07,.07,1.1,s*1.32,1.05,.56,'#33363a',.5,.6);for(let i=0;i<9;i++)B(.03,.95,.03,-1.3+i*.325,.57,1.1,'#33363a',.5,.6)}
-    if(k==='stair')fr(.7,1.9,0,1.5,pal[1]);if(k==='door'){B(1.3,2.3,.10,0,1.15,.05,'#5a3522',.6);B(.4,1.1,.04,0,1.5,.11,'#11151a',.1);B(2,.14,1,0,2.55,.5,pal[1],.9)}
+    if(k==='balc'){fr(1.8,2.05,0,1.2);B(2.7,.14,1.15,0,.05,.57,pal[1],.9,0,7);B(2.7,.07,.07,0,1.05,1.1,'#33363a',.5,.6);for(const s of [1,-1])B(.07,.07,1.1,s*1.32,1.05,.56,'#33363a',.5,.6);for(let i=0;i<9;i++)B(.03,.95,.03,-1.3+i*.325,.57,1.1,'#33363a',.5,.6)}
+    if(k==='stair')fr(.7,1.9,0,1.5,pal[1]);if(k==='door'){B(1.3,2.3,.10,0,1.15,.05,'#5a3522',.6,0,9);B(.4,1.1,.04,0,1.5,.11,'#11151a',.1);B(2,.14,1,0,2.55,.5,pal[1],.9)}
     if(k==='shop'){gl(2.6,2.0,0,1.15);B(2.8,.12,.14,0,.1,.06,'#3a3d40');B(2.9,.55,.16,0,2.48,.1,['#a8321f','#1f5a8a','#2f7a4a','#d09a1c'][Math.floor(r()*4)],.5);B(2.9,.06,1.1,0,2.2,.55,['#c23a2a','#e2ddd0','#2f6f9f'][Math.floor(r()*3)],.8,0,18)}};
   for(let f=0;f<nf;f++)for(let x=0;x<w;x++)face(x,f,g[f*w+x]);return join(P)}
 /* what stands on each lot beside the motorway: bands away from the road (up), along the road (right) */
