@@ -6,6 +6,6 @@ Derleme gerektirmez; depo kökünde `python3 -m http.server` çalıştırıp ana
 
 Müzikler bu oyun için yazıldı ve `tools/music.py` ile üretildi (numpy, scipy, ffmpeg); hazır kayıt ya da başkasının ezgisi kullanılmadı. Araba modelleri `tools/bake.mjs` ile `a/*.bin` dosyalarına paketlenir.
 
-Kayalar, eşyalar ve solucan Blender'da `tools/blend.py` ile modellenip pişirilir (`a/esya.glb`, `a/solucan.glb`).
+Kayalar, eşyalar ve solucan Blender'da `tools/blend.py` ile modellenip pişirilir (`a/esya.glb`, `a/solucan.glb`). Açılışta el sallayan çarpışma test mankeni `tools/manken.py` ile yapılır (`a/manken.glb`), kemiklerini `js/dummy.js` oynatır.
 
 Oyunu baştan sona kendi kendine deneyen test: `npm i playwright && node tools/test.mjs` (bütün bölümler, yarışlar, serbest sürüş, drift, eski kayıtlar ve ekran boyları).
