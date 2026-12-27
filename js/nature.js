@@ -24,20 +24,24 @@ const KINDS={
   t_erguvan:{h:1.4,r:.14,fork:4,deep:4,open:.66,len:.72,leaf:['#c0688f','#dd9fb8','#a24f78'],bark:'#5a463c',size:.165,per:9},
   t_servi:{h:.7,r:.13,leaf:['#2c4524','#3f5b2e','#1f331b'],bark:'#54432f',size:.19,column:1},
   t_cali:{leaf:['#4d6a2c','#728a40','#374f20'],bark:'#54432f',size:.12,bush:1}};
-export function tree(kind,far,seed=5){
-  const k=KINDS[kind],r=rng(seed+kind.length*7),P=[],pos=[],nor=[],col=[],pro=[],idx=[],bark=lin(k.bark),V=(x,y,z)=>new T.Vector3(x,y,z),tips=[];
-  const quad=(a,b,c,d,na,nb,nc,nd,co,ao)=>{const i=pos.length/3;for(const [p,n] of [[a,na],[b,nb],[c,nc],[d,nd]]){pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);col.push(...co);pro.push(.8,0,ao,co===bark?16:19)}idx.push(i,i+1,i+2,i,i+2,i+3)};
-  const limb=(a,b,ra,rb,n)=>{const d=b.clone().sub(a).normalize(),u=V(d.y,-d.x,.13).cross(d).normalize(),w=d.clone().cross(u);for(let i=0;i<n;i++){const q=[i,i+1].map(j=>{const t=j/n*6.2832;return u.clone().multiplyScalar(Math.cos(t)).addScaledVector(w,Math.sin(t))});quad(a.clone().addScaledVector(q[0],ra),a.clone().addScaledVector(q[1],ra),b.clone().addScaledVector(q[1],rb),b.clone().addScaledVector(q[0],rb),q[0],q[1],q[1],q[0],bark,.55)}};
-  if(k.column){limb(V(0,-.2,0),V(0,1.1,0),k.r,k.r*.8,far?4:7);const n=far?170:1500;for(let i=0;i<n;i++){const t=Math.pow(r(),.85),y=.55+t*6.2,R=.72*Math.pow(Math.sin(Math.min(1,.10+(1-t)*1.05)*1.5708),.8)*(t<.12?.55+t*3.7:1),a=r()*6.283,q=Math.sqrt(.45+.55*r());tips.push({p:V(Math.cos(a)*R*q,y,Math.sin(a)*R*q),n:V(Math.cos(a),.35,Math.sin(a)).normalize(),i:q,up:1})}}
-  else if(k.bush){const n=far?70:620;for(let c=0;c<4;c++){const o=V((r()-.5)*.9,.32+r()*.22,(r()-.5)*.9),R=.42+r()*.22;for(let i=0;i<n/4;i++){const a=r()*6.283,h=r()*1.5-.5,s=Math.sqrt(Math.max(0,1-h*h)),d=V(Math.cos(a)*s,h,Math.sin(a)*s),q=.7+.3*r();tips.push({p:o.clone().addScaledVector(d,R*q).setY(Math.max(.04,o.y+d.y*R*q)),n:d.clone().add(V(0,.4,0)).normalize(),i:q})}}}
-  else{const ends=[],grow=(a,d,len,ra,lv)=>{const b=a.clone().addScaledVector(d,len),rb=ra*.68;if(!far||lv<2)limb(a,b,ra,rb,far?4:lv<2?7:lv<3?5:3);if(lv>=k.deep-1){ends.push(b);return}if(lv===k.deep-2)ends.push(b);
+/* Every leaf has a rank and knows its middle. With the distance the last ones shrink away one by one and the others grow a little (gfx.js TREEV): nothing ever jumps, and a far tree needs only the front part of the list (cut).
+   shade: a light copy for the lamp, few leaves, already grown */
+export const CUT=[1,.62,.4,.25],REACH=.3;
+export function tree(kind,shade,seed=5){
+  const k=KINDS[kind],r=rng(seed+kind.length*7),Q=[],pos=[],nor=[],col=[],pro=[],idx=[],bark=lin(k.bark),V=(x,y,z)=>new T.Vector3(x,y,z),tips=[];
+  const quad=(a,b,c,d,na,nb,nc,nd,co,ao,rk=0,off=null)=>Q.push({v:[[a,na],[b,nb],[c,nc],[d,nd]],co,ao,rk,off});
+  const limb=(a,b,ra,rb,n,rk=0)=>{const d=b.clone().sub(a).normalize(),u=V(d.y,-d.x,.13).cross(d).normalize(),w=d.clone().cross(u);for(let i=0;i<n;i++){const q=[i,i+1].map(j=>{const t=j/n*6.2832;return u.clone().multiplyScalar(Math.cos(t)).addScaledVector(w,Math.sin(t))});quad(a.clone().addScaledVector(q[0],ra),a.clone().addScaledVector(q[1],ra),b.clone().addScaledVector(q[1],rb),b.clone().addScaledVector(q[0],rb),q[0],q[1],q[1],q[0],bark,.55,rk,rk?[q[0].clone().multiplyScalar(ra),q[1].clone().multiplyScalar(ra),q[1].clone().multiplyScalar(rb),q[0].clone().multiplyScalar(rb)]:null)}};
+  if(k.column){limb(V(0,-.2,0),V(0,1.1,0),k.r,k.r*.8,shade?4:7);const n=1500;for(let i=0;i<n;i++){const t=Math.pow(r(),.85),y=.55+t*6.2,R=.72*Math.pow(Math.sin(Math.min(1,.10+(1-t)*1.05)*1.5708),.8)*(t<.12?.55+t*3.7:1),a=r()*6.283,q=Math.sqrt(.45+.55*r());tips.push({p:V(Math.cos(a)*R*q,y,Math.sin(a)*R*q),n:V(Math.cos(a),.35,Math.sin(a)).normalize(),i:q,up:1})}}
+  else if(k.bush){const n=620;for(let c=0;c<4;c++){const o=V((r()-.5)*.9,.32+r()*.22,(r()-.5)*.9),R=.42+r()*.22;for(let i=0;i<n/4;i++){const a=r()*6.283,h=r()*1.5-.5,s=Math.sqrt(Math.max(0,1-h*h)),d=V(Math.cos(a)*s,h,Math.sin(a)*s),q=.7+.3*r();tips.push({p:o.clone().addScaledVector(d,R*q).setY(Math.max(.04,o.y+d.y*R*q)),n:d.clone().add(V(0,.4,0)).normalize(),i:q})}}}
+  else{const ends=[],grow=(a,d,len,ra,lv)=>{const b=a.clone().addScaledVector(d,len),rb=ra*.68;if(!shade||lv<2)limb(a,b,ra,rb,shade?4:lv<2?7:lv<3?5:3,lv<2?0:lv<3?.34+r()*.1:.42+r()*.1);if(lv>=k.deep-1){ends.push(b);return}if(lv===k.deep-2)ends.push(b);
         const n=k.fork+(r()<.35&&lv?-1:0),t0=r()*6.283;for(let i=0;i<n;i++){/* the first one goes on upwards */const lead=i===0&&lv<k.deep-1,t=t0+i/n*6.283+(r()-.5)*.7,u=V(d.y,-d.x,.2).cross(d).normalize(),w=d.clone().cross(u),o=lead?.16*r():k.open*(.85+r()*.6),e=d.clone().multiplyScalar(Math.cos(o)).addScaledVector(u,Math.sin(o)*Math.cos(t)).addScaledVector(w,Math.sin(o)*Math.sin(t));e.y+=.16;e.normalize();grow(b,e,len*k.len*(lead?1.05:.8+r()*.3),rb*.8,lv+1)}};
     grow(V(0,-.2,0),V((r()-.5)*.12,1,(r()-.5)*.12).normalize(),k.h,k.r,0);const c=ends.reduce((s,p)=>s.add(p),V()).multiplyScalar(1/ends.length);c.y-=.7;
-    const n=far?340:2700;for(let i=0;i<n;i++){const e=ends[i%ends.length],a=r()*6.283,h=r()*2-1,s=Math.sqrt(1-h*h),q=Math.cbrt(.15+.85*r()),p=e.clone().add(V(Math.cos(a)*s,h*.85,Math.sin(a)*s).multiplyScalar(q*.80)),o=p.clone().sub(c);tips.push({p,n:o.clone().normalize(),i:clamp(o.length()/2.3,.35,1)})}}
+    const n=2700;for(let i=0;i<n;i++){const e=ends[i%ends.length],a=r()*6.283,h=r()*2-1,s=Math.sqrt(1-h*h),q=Math.cbrt(.15+.85*r()),p=e.clone().add(V(Math.cos(a)*s,h*.85,Math.sin(a)*s).multiplyScalar(q*.80)),o=p.clone().sub(c);tips.push({p,n:o.clone().normalize(),i:clamp(o.length()/2.3,.35,1)})}}
   /* a leaf cluster is a bent diamond; its light comes from the crown's outside, so the crown reads as one soft body */
-  const C=k.leaf.map(lin),sz=k.size*(far?(k.bush?2.4:k.column?2.7:2.6):1);for(const t of tips){const a=r()*6.283,b=k.up||t.up?1.1+r()*.4:(r()-.5)*1.6,d=V(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b)),w=d.clone().cross(V(r()-.5,r()-.5,r()-.5)).normalize(),s=sz*(.7+r()*.6),m=r(),co=C[m<.5?0:m<.78?1:2].map(v=>v*(.82+r()*.36)),n=t.n,j=()=>n.clone().addScaledVector(V(r()-.5,r()-.5,r()-.5),.55).normalize();
-    quad(t.p.clone().addScaledVector(d,-s),t.p.clone().addScaledVector(w,s*.52),t.p.clone().addScaledVector(d,s*1.05),t.p.clone().addScaledVector(w,-s*.52),j(),j(),j(),j(),co,clamp(.18+.9*Math.pow(t.i,1.7)*(.72+.28*n.y),.15,1))}
-  return {pos:Float32Array.from(pos),nor:Float32Array.from(nor),col:Float32Array.from(col),pro:Float32Array.from(pro),idx:Uint32Array.from(idx)};
+  for(let i=tips.length-1;i>0;i--){const j=r()*(i+1)|0,t=tips[i];tips[i]=tips[j];tips[j]=t}const all=tips.length,few=shade?Math.round(all*(k.bush?.2:.14)):all,C=k.leaf.map(lin),sz=k.size*Math.sqrt(all/few);tips.length=few;tips.forEach((t,ti)=>{const a=r()*6.283,b=k.up||t.up?1.1+r()*.4:(r()-.5)*1.6,d=V(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b)),w=d.clone().cross(V(r()-.5,r()-.5,r()-.5)).normalize(),s=sz*(.7+r()*.6),m=r(),co=C[m<.5?0:m<.78?1:2].map(v=>v*(.82+r()*.36)),n=t.n,j=()=>n.clone().addScaledVector(V(r()-.5,r()-.5,r()-.5),.55).normalize();
+    const O=[d.clone().multiplyScalar(-s),w.clone().multiplyScalar(s*.52),d.clone().multiplyScalar(s*1.05),w.clone().multiplyScalar(-s*.52)];quad(...O.map(o=>o.clone().add(t.p)),j(),j(),j(),j(),co,clamp(.18+.9*Math.pow(t.i,1.7)*(.72+.28*n.y),.15,1),Math.max(.004,ti/all),O)});
+  Q.sort((a,b)=>a.rk-b.rk);const lf=[];for(const q of Q){const i=pos.length/3;q.v.forEach(([p,n],j)=>{pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);col.push(...q.co);pro.push(.8,0,q.ao,q.co===bark?16:19);const o=q.off?.[j];lf.push(o?o.x/REACH:0,o?o.y/REACH:0,o?o.z/REACH:0,q.rk)});idx.push(i,i+1,i+2,i,i+2,i+3)}
+  return {pos:Float32Array.from(pos),nor:Float32Array.from(nor),col:Float32Array.from(col),pro:Float32Array.from(pro),idx:Uint32Array.from(idx),lf:shade?null:Int8Array.from(lf,v=>Math.round(clamp(v,-1,1)*127)),cut:CUT.map(c=>Q.filter(q=>q.rk<=c+.008).length*6)};
 }
 
 /* ---------- sea: JONSWAP spectrum, moved in time and turned into waves by an inverse Fourier transform ---------- */
@@ -54,11 +58,14 @@ export class Sea{
   }
   fft(D,o,st){const {c,s,rev}=this;for(let i=0;i<N;i++){const j=rev[i];if(j>i){const p=(o+i*st)*2,q=(o+j*st)*2;let t=D[p];D[p]=D[q];D[q]=t;t=D[p+1];D[p+1]=D[q+1];D[q+1]=t}}
     for(let m=2;m<=N;m*=2){const h=m/2,e=N/m;for(let i=0;i<N;i+=m)for(let j=0;j<h;j++){const p=(o+(i+j)*st)*2,q=(o+(i+j+h)*st)*2,a=c[j*e],b=s[j*e],x=D[q]*a-D[q+1]*b,y=D[q]*b+D[q+1]*a;D[q]=D[p]-x;D[q+1]=D[p+1]-y;D[p]+=x;D[p+1]+=y}}}
-  step(t){const {S,w,kx,kz,a,b,d}=this;for(let i=0;i<N*N;i++){const c=Math.cos(w[i]*t),s=Math.sin(w[i]*t),x=S[i*4],y=S[i*4+1],u=S[i*4+2],v=S[i*4+3],re=x*c-y*s+u*c+v*s,im=x*s+y*c-u*s+v*c;a[i*2]=re;a[i*2+1]=im;
+  /* half2: the second half of the work follows with the next picture, so no single one has to wait for all of it */
+  step(t,half2){const {S,w,kx,kz,a,b}=this;for(let i=0;i<N*N;i++){const c=Math.cos(w[i]*t),s=Math.sin(w[i]*t),x=S[i*4],y=S[i*4+1],u=S[i*4+2],v=S[i*4+3],re=x*c-y*s+u*c+v*s,im=x*s+y*c-u*s+v*c;a[i*2]=re;a[i*2+1]=im;
       /* i*kx*h + i*(i*kz*h) */b[i*2]=-kx[i]*im-kz[i]*re;b[i*2+1]=kx[i]*re-kz[i]*im}
-    for(const D of [a,b]){for(let y=0;y<N;y++)this.fft(D,y*N,1);for(let x=0;x<N;x++)this.fft(D,x,N)}
+    this.fft2(a);if(half2)this.due=1;else this.rest()}
+  fft2(D){for(let y=0;y<N;y++)this.fft(D,y*N,1);for(let x=0;x<N;x++)this.fft(D,x,N)}
+  rest(){const {a,b,d}=this;this.due=0;this.fft2(b);
     for(let i=0;i<N*N;i++){d[i*4]=half(a[i*2]);d[i*4+1]=half(b[i*2]);d[i*4+2]=half(b[i*2+1]);d[i*4+3]=half(clamp(Math.hypot(b[i*2],b[i*2+1])*1.6-.35+a[i*2]*.5,0,1))}this.t.needsUpdate=true}
-  update(t,every=.03){if(t-(this.last??-9)<every&&t>=this.last)return;this.last=t;this.step(t)}
+  update(t,every=.03){if(this.due)return this.rest();if(t-(this.last??-9)<every&&t>=this.last)return;this.last=t;this.step(t,1)}
 }
 export const SEAY=-7.5,SEALEN=LEN;
 /* a net that is fine near the camera and reaches the horizon; the land is dry because it lies higher */

@@ -3,7 +3,7 @@ import {T,G,TEX,NOISE,ROAD,LAMP,kitMaterial,shadeMat,shadeOn,subsurface,clamp,mi
 import {erode,dunes,sampleH,HILL,HILLH,Air,AIRF,sunlight,Clip,building,lots} from './land.js';
 import {FX} from './gfx.js';
 import {Trim,Cards,CARDV,CARDF,GroundLight,LMF} from './far.js';
-import {ridged,tree,Sea,seaMesh,SEAY,Clouds,CLOUDF} from './nature.js';
+import {ridged,tree,CUT,Sea,seaMesh,SEAY,Clouds,CLOUDF} from './nature.js';
 import {Tunnel,TL} from './tunnel.js';
 import {overlap} from './phys.js';
 import {loadGlb,bakedMaterial,roundTips} from './glb.js';
@@ -69,12 +69,14 @@ export class World{
   }
   /* how far the sharp shadows go; a smaller map covers less ground */
   reach(r){this.sr=r;const c=this.sun.shadow.camera;c.left=-r;c.right=r;c.top=r;c.bottom=-r;c.updateProjectionMatrix();G.uSoft.value.y=1/(2*r)}
+  /* up to where a tree has all its leaves, from where to where it turns into a picture (gfx.js TREEV) */
+  trees(q){{const t=this.sea.t,a=[1,2,4][q];if(t.anisotropy!==a){t.anisotropy=a;t.needsUpdate=true}}const o=FX.imp?0:1e6;G.uTl.value.set([9,14,20][q],[20,27,35][q]+o,[29,38,48][q]+o,q?1.25:.62);this.stale=true}
   /* the flat mirror of the moment: the flood, or (only on strong devices) the wet road ahead of the car */
   mirror(z){const m=this.mir??={n:new T.Vector3(),d:0,water:false};this.R.pU.tSea.value=this.sea.t;this.R.pU.uSeaN.value=FX.normal;if(this.water!==null){m.n.set(0,1,0);m.d=this.water;m.water=true;return m}
     if(this.R.q<2||G.uWet.value<.3||this.kind==='kar'||this.kind==='col'||(this.tz&&this.inTun(z,6)!==null))return null;const a=this.base(z-3),b=this.base(z+15),c=this.base(z+33),s=(c-a)/36;m.n.set(0,1,-s).normalize();m.d=m.n.y*((a+b+c)/3+.0)+m.n.z*(z+15);m.water=false;return m}
   async load(){
     const [s,i,B]=await Promise.all([loadModel('street'),loadModel('istanbul'),loadGlb(new URL('../a/esya.glb',import.meta.url))]);this.st=s;this.is=i;this.geo={};for(const n of ['kaktus','kaktus_far'])if(B.geo[n])roundTips(B.geo[n]);
-    /* flat boards need no corners inside: nothing bends here */const box=(w,h,d,x,y,z,c,ro,me,ry)=>plate(w,h,d,x,y,z,c,ro,me,ry,1),cyl=(r,h,x,y,z,c,ro,me,ax,n=10)=>pipe(r,h,x,y,z,c,ro,me,ax,n,1),mat=(p,id)=>{for(let i=3;i<p.pro.length;i+=4)if(p.pro[i]===19)p.pro[i]=id;return p},g=(k,p)=>this.geo[k]=geometry(p),kit=this.kit=kitMaterial(),leaf=this.leaf=kitMaterial({leaf:true});
+    /* flat boards need no corners inside: nothing bends here */const box=(w,h,d,x,y,z,c,ro,me,ry)=>plate(w,h,d,x,y,z,c,ro,me,ry,1),cyl=(r,h,x,y,z,c,ro,me,ax,n=10)=>pipe(r,h,x,y,z,c,ro,me,ax,n,1),mat=(p,id)=>{for(let i=3;i<p.pro.length;i+=4)if(p.pro[i]===19)p.pro[i]=id;return p},g=(k,p)=>this.geo[k]=geometry(p),kit=this.kit=kitMaterial(),leaf=this.leaf=kitMaterial({leaf:true,tree:true});
     /* own shapes: hay, fence, rail, sign, lamp, pole */
     g('saman',join([cyl(.75,1.3,0,.75,0,'#b99648',.95,0,'x',20),cyl(.76,.05,.3,.75,0,'#7d6330',.95,0,'x',20),cyl(.76,.05,-.3,.75,0,'#7d6330',.95,0,'x',20)]));{const p=this.geo.saman.attributes.aPro.array;for(let i=3;i<p.length;i+=4)p[i]=17}
     g('cit',join([mat(box(.13,1.2,.13,0,.6,-2,'#6d5238',.9),9),mat(box(.13,1.25,.13,0,.6,0,'#755a3e',.9),9),mat(box(.05,.16,4,.07,.95,0,'#80664a',.9),3),mat(box(.05,.16,4,.07,.52,0,'#775c40',.9),3)]));
@@ -88,12 +90,12 @@ export class World{
     for(const k of ['p_koni','p_kutu','p_varil','p_bariyer','p_lastik']){const p=raw(s,k);g(k,k==='p_kutu'?mat({...p,pro:p.pro.slice()},3):p)}
     /* modelled and baked in Blender; _far is the light copy for the distance */
     const bake=this.bake=bakedMaterial(B);this.mats={};B.geo.varil.translate(0,.44,0);for(const n in B.geo){const k=n==='varil'?'p_varil':n.replace('_far','~');this.geo[k]=B.geo[n];this.mats[k]=bake}
-    for(const k of ['t_cinar','t_servi','t_cali','t_erguvan']){g(k,tree(k,false));g(k+'~',tree(k,true))}
+    for(const k of ['t_cinar','t_servi','t_cali','t_erguvan']){const p=tree(k,false),G0=g(k,p);g(k+'~',tree(k,true));/* the same leaves, only the front part of the list */for(let c=1;c<CUT.length;c++){const G1=this.geo[k+c]=new T.BufferGeometry();for(const a in G0.attributes)G1.setAttribute(a,G0.attributes[a]);G1.setIndex(G0.index);G1.setDrawRange(0,p.cut[c]);G1.boundingSphere=G0.boundingSphere}}
     this.cards=new Cards(this.R.r,Object.fromEntries(['t_cinar','t_servi','t_erguvan','t_cali'].map(k=>[k,this.geo[k]])));const far=kitMaterial({leaf:true,card:{u:this.cards.u,v:CARDV,f:CARDF}});for(const k in this.cards.geo)this.geo[k+'^']=this.cards.geo[k];
     for(const k of ['b_apt','b_cumba','b_ahsap','b_dukkan'])g(k,raw(i,k)),g(k+'~',raw(i,k+'~')||raw(i,k));
     /* every kind of thing twice: once for the eye, once for the lamp. Each list holds only what that one can see (cull) */
-    this.inst={};const mk=(k,n,m=kit,sh=true)=>{const mesh=m=>{const im=new T.InstancedMesh(this.geo[k],m,n);im.count=0;im.visible=im.frustumCulled=false;/* too small to be missed in a mirror */if(/^(ray|cit|kaya|t_cali|levha|depo|kemik|tabela|kaktus)/.test(k))im.layers.set(1);this.root.add(im);return im},im=this.inst[k]=mesh(m);im.receiveShadow=true;if(sh){im.sh=mesh(shadeMat(m.side===T.DoubleSide?1:0));im.sh.castShadow=true}};
-    for(const k of ['t_cinar','t_servi','t_erguvan']){mk(k,16,leaf);mk(k+'~',70,leaf,true)}mk('t_cali',16,leaf);mk('t_cali~',120,leaf,false);for(const k in this.cards.geo)mk(k+'^',k==='t_cali'?160:260,far,false);for(const k of ['b_apt','b_cumba','b_ahsap','b_dukkan'])mk(k+'~',26,kit,true);const PA=[['#d8cbb0','#efe9dc','#7d766a'],['#b9a48c','#ded6c8','#6b645a'],['#c98f73','#e9ddcb','#74695f'],['#a9b4b6','#e4e6e3','#666b6d'],['#d9d4c7','#b8b2a5','#77726a']];[['w_kule0',4,3,8,PA[3]],['w_kule1',3,4,7,PA[0]],['w_blok0',4,3,5,PA[2]],['w_blok1',5,3,4,PA[1]],['w_blok2',4,3,6,PA[4]],['w_dukkan0',5,3,2,PA[0],1],['w_dukkan1',4,3,3,PA[2],1],['w_ev0',3,2,2,PA[4],0,1],['w_ev1',4,2,1,PA[0],0,1],['w_ev2',3,3,2,PA[2],0,1]].forEach((b,i)=>{for(const l of [0,1]){const n=b[0]+(l?'~':'');g(n,building(b[1],b[2],b[3],i*7+3,b[4],b[5],b[6],!!l));mk(n,l?18:6,kit,!l)}});
+    this.inst={};const mk=(k,n,m=kit,sh=true)=>{const mesh=m=>{const im=new T.InstancedMesh(this.geo[k],m,n);im.count=0;im.visible=im.frustumCulled=false;/* too small to be missed in a mirror */if(/^(ray|cit|kaya|t_cali|levha|depo|kemik|tabela|kaktus)/.test(k))im.layers.set(1);this.root.add(im);return im},im=this.inst[k]=m?mesh(m):{count:0,instanceMatrix:{count:0}};im.receiveShadow=true;if(sh){im.sh=mesh(shadeMat(!m||m.side===T.DoubleSide?1:0));im.sh.castShadow=true}};
+    for(const k of ['t_cinar','t_servi','t_erguvan','t_cali']){[24,30,50,130].forEach((n,c)=>mk(k+(c||''),n,leaf,false));mk(k+'~',90,null,true)}for(const k in this.cards.geo)mk(k+'^',k==='t_cali'?160:260,far,false);for(const k of ['b_apt','b_cumba','b_ahsap','b_dukkan'])mk(k+'~',26,kit,true);const PA=[['#d8cbb0','#efe9dc','#7d766a'],['#b9a48c','#ded6c8','#6b645a'],['#c98f73','#e9ddcb','#74695f'],['#a9b4b6','#e4e6e3','#666b6d'],['#d9d4c7','#b8b2a5','#77726a']];[['w_kule0',4,3,8,PA[3]],['w_kule1',3,4,7,PA[0]],['w_blok0',4,3,5,PA[2]],['w_blok1',5,3,4,PA[1]],['w_blok2',4,3,6,PA[4]],['w_dukkan0',5,3,2,PA[0],1],['w_dukkan1',4,3,3,PA[2],1],['w_ev0',3,2,2,PA[4],0,1],['w_ev1',4,2,1,PA[0],0,1],['w_ev2',3,3,2,PA[2],0,1]].forEach((b,i)=>{for(const l of [0,1]){const n=b[0]+(l?'~':'');g(n,building(b[1],b[2],b[3],i*7+3,b[4],b[5],b[6],!!l));mk(n,l?24:10,kit,!!l)}});
     for(const k of ['kaya1','kaya2','kaya3','kaktus','kemik','depo']){mk(k,k==='kemik'||k==='depo'?5:26,bake);if(this.geo[k+'~'])mk(k+'~',k==='kemik'||k==='depo'?8:60,bake)}mk('konteyner',12,bake);mk('levha',12,bake);
     mk('cit',90);mk('ray',260);mk('direk',14);mk('tabela',4);mk('telgraf',20);mk('rampa',4);this.items=[];
   }
@@ -237,13 +239,13 @@ export class World{
   /* woods on the hills: where a slow noise is high they stand close together. Only pictures of trees, so many of them cost little */
   woods(k){if(!FX.imp||this.kind==='col')return;const r=rnd(k*53+this.seed*331+19),z0=k*CL,ot=this.kind==='otoban',a=ot?84:66,n=[16,30,46][this.R.q];for(let i=0;i<n;i++){const s=r()<.5?1:-1,l=s*(a+r()*(146-a)),z=z0+r()*CL,x=this.cx(z)+l,q=r(),w=r(),e=r(),f=r();if(s===this.side||n2(x*.017+this.seed*3.1,z*.013+7)*.75+n2(x*.05,z*.05+this.seed)*.25<.40+.22*q||(this.tz&&this.inTun(z,12)!==null))continue;const y=this.h(x,z);if(this.water!==null&&y<this.water+.2)continue;this.items.push({t:w<(this.kind==='kar'?.85:n2(z*.01+3,x*.01+this.seed)>.55?.75:.15)?'t_servi':w>.96?'t_erguvan':'t_cinar',x,y,z,s:.95+e*.8,ry:f*6.28,l,hp:1,solid:.5,o:false,w:1})}}
   /* is a thing covered by a hill (or by the tunnel around the camera), seen from here and from a little further on? */
-  hid(i,E){const x=i.x,zz=i.z;if(zz-E.z<this.sr+26||i.t==='_')return false;let h=this.tops[i.t];if(h===undefined){const g=this.geo[i.t];if(!g)return false;g.boundingBox||g.computeBoundingBox();h=this.tops[i.t]=Math.max(g.boundingBox.max.y,0)}h=h*i.s+i.y;return this.covered(x,zz,h,E)}
+  hid(i,E){const x=i.x,zz=i.z;if(zz-E.z<this.sr+26||i.t==='_')return false;let h=this.tops[i.t];if(h===undefined){const g=this.geo[i.t];if(!g)return false;g.boundingBox||g.computeBoundingBox();h=this.tops[i.t]=Math.max(g.boundingBox.max.y,0)}/* what is in sight must be well covered before it goes */h=h*i.s+i.y+(i.o===false?1.2:0);return this.covered(x,zz,h,E)}
   covered(x,zz,h,E){if(E.t!==null){const zp=E.t+TL,z1=E.z+20;if(zp-z1<4||zz<zp)return false;const w=this.half+2.5,k=(zz-z1)/(zp-z1),a=this.cx(z1),b=this.cx(zp);return Math.abs(x-(a+(b-a)*k))>w*k+w*(k-1)+6}
     for(let e=0;e<2;e++){const z0=E.z+e*20,x0=e?this.cx(z0)+E.l:E.x,y0=Math.max(E.y,e?this.base(z0)+3.6:-99)+.9;let c=false;for(const f of OC){const px=x0+(x-x0)*f,pz=z0+(zz-z0)*f;if(this.h(px,pz)>y0+(h+.5-y0)*f+.4){c=true;break}}if(!c)return false}return true}
   covered2(x,z,h,E){return z-E.z>this.sr+26&&this.covered(x,z,h,E)}
   from(c){return {x:c.x,y:c.y,z:c.z,l:c.x-this.cx(c.z),t:FX.occ?this.inTun(c.z,-8):null}}
   instances(z){
-    {const c=this.eye||{x:this.cx(z),y:this.base(z)+3.5,z:z-6},E=this.from(c);this.oc^=1;this.lastY=c.y;let n=0;for(const i of this.items){if(i.w)continue;if(i.o===undefined||(n++&1)===this.oc)i.o=FX.occ?this.hid(i,E):false}}
+    {const c=this.eye||{x:this.cx(z),y:this.base(z)+3.5,z:z-6},E=this.from(c);this.oc^=1;this.lastY=c.y;let n=0;for(const i of this.items){if(i.w)continue;/* what is hidden is looked at every time, so that nothing turns up late */if(i.o!==false||(n++&1)===this.oc)i.o=FX.occ?this.hid(i,E):false}}
     /* houses near enough to be driven into */this.homes=this.items.filter(i=>i.home&&!i.gone&&Math.abs(i.z-z)<70);
     this.zi=z;this.stale=true}
   /* where a thing stands and how big it is, worked out once */
@@ -254,11 +256,14 @@ export class World{
     if(!this.stale&&fx*v.X+fy*v.Y+fz*v.Z>.9993&&Math.abs(tx-v.t)<.02*tx&&Math.abs(X-v.x)+Math.abs(Z-v.z)<4&&Math.abs(Y-v.y)<2)return;
     this.stale=false;v.x=X;v.y=Y;v.z=Z;v.X=fx;v.Y=fy;v.Z=fz;v.t=tx;const rx=e[0],ry=e[1],rz=e[2],k1=Math.sqrt(1+tx*tx),see=(x,y,z,r)=>{const a=x-X,b=y-Y,c=z-Z,d=a*fx+b*fy+c*fz;return d>-r-4&&Math.abs(a*rx+b*ry+c*rz)<Math.max(0,d)*(tx*1.03+.045)+r*k1+4};
     for(const k in this.inst){const im=this.inst[k];im.count=0;if(im.sh)im.sh.count=0}
-    const add=(im,M)=>{if(im&&im.count<im.instanceMatrix.count)im.instanceMatrix.array.set(M,im.count++*16)},z=this.zi,S=G.uSun.value,sy=Math.max(.2,S.y),sn=Math.hypot(S.x,sy,S.z)||1,qx=S.x/sn,qy=sy/sn,qz=S.z/sn,Rq=this.R.q,far=[0,26,38][Rq],cd=[34,46,60][Rq]**2,most=[0,7,16][Rq],zs=z+this.sr*.65,rs=this.sr+12;
+    const add=(im,M)=>{if(im&&im.count<im.instanceMatrix.count)im.instanceMatrix.array.set(M,im.count++*16)},z=this.zi,S=G.uSun.value,sy=Math.max(.2,S.y),sn=Math.hypot(S.x,sy,S.z)||1,qx=S.x/sn,qy=sy/sn,qz=S.z/sn,Rq=this.R.q,far=[0,34,52][Rq],zs=z+this.sr*.65,rs=this.sr+12,L=G.uTl.value;
     for(const i of this.items){if(i.gone||i.o||i.t==='_')continue;const M=i.M||this.still(i),r=i.R,I=this.inst,near=Math.abs(i.z-zs)<rs&&Math.abs(i.l)<rs;if(see(i.x,i.y,i.z,r)){
-        /* too small to be seen at all */const dx=i.x-X,dz=i.z-Z;if(r*r*7e5<dx*dx+dz*dz)continue;let t=i.t;if(!I[t]||(I[t+'~']&&(!Rq||Math.abs(i.z-z-14)>far||Math.abs(i.l)>(t[0]==='w'?58:30)||I[t].count>=Math.min(t[0]==='t'?most:99,I[t].instanceMatrix.count))))t+='~';let im=I[t]||I[i.t];if(!im)continue;const c=t[0]==='t'&&t!==i.t&&FX.imp&&dx*dx+dz*dz>cd*i.s*i.s?I[i.t+'^']:null;add(c||im,M);if(near)add(im.sh,M)}
+        /* too small to be seen at all */const dx=i.x-X,dz=i.z-Z;if(r*r*7e5<dx*dx+dz*dz)continue;const t=i.t;
+        if(t[0]==='t'&&t[1]==='_'){/* leaves and picture overlap for a while. Counted a little nearer and a little further than it is: this list is not made anew for every metre */const d=Math.sqrt(dx*dx+dz*dz),n=(d-4.5)/i.s,F=Math.min(L.w,1.25*Math.min(1,L.x*L.x/Math.max(.01,n*n)));if(!FX.imp||n<L.z){let c=0;if(n>0)while(c<3&&CUT[c+1]>=F)c++;if(F<=.25)c=3;while(c<3&&I[t+(c||'')].count>=I[t+(c||'')].instanceMatrix.count)c++;add(I[t+(c||'')],M)}if(FX.imp&&(d+4.5)/i.s>L.y)add(I[t+'^'],M)}
+        else{const w=t[0]==='w',im=I[t]&&(!I[t+'~']||Rq&&Math.abs(i.z-z-14)<(w?far*1.5:far)&&Math.abs(i.l)<(w?70:30)&&I[t].count<I[t].instanceMatrix.count)?I[t]:I[t+'~']||I[t];if(!im)continue;add(im,M)}
+        if(near)add((I[t+'~']||I[t])?.sh,M)}
       else if(near){/* out of sight, but is its shadow? */const L=i.H/qy;if(see(i.x-qx*L*.5,i.y+i.H-qy*L*.5,i.z-qz*L*.5,r*.5+L*.25)||see(i.x-qx*L,i.y,i.z-qz*L,r*.5+L*.25))add((I[i.t+'~']||I[i.t])?.sh,M)}}
-    for(const k in this.inst)for(const im of [this.inst[k],this.inst[k].sh])if(im){const a=im.instanceMatrix;if(im.count){a.clearUpdateRanges();a.addUpdateRange(0,im.count*16);a.needsUpdate=true}im.visible=im.count>0}
+    for(const k in this.inst)for(const im of [this.inst[k],this.inst[k].sh])if(im&&im.isMesh){const a=im.instanceMatrix;if(im.count){a.clearUpdateRanges();a.addUpdateRange(0,im.count*16);a.needsUpdate=true}im.visible=im.count>0}
     /* blades of grass get thinner with the distance */
     for(const [k,c] of this.chunks)if(c.g){const d=Math.max(0,(k+.5)*CL-Z);c.g.count=Math.round(c.g.n*clamp(1.35-d/170,0,1));c.g.visible=c.g.count>0}
     /* a piece of ground whose eight corners all lie beyond the same edge of the view */
@@ -270,7 +275,7 @@ export class World{
     this.gu.uLm.value=FX.lm;if(!FX.lm)this.lit=0;else if((this.free||!this.lit)&&(this.lmT=(this.lmT||0)-dt)<=0&&this.chunks.size){this.lmT=.35;const K=[...this.chunks.keys()];if(!this.lit){this.lit=1;for(const k of K)this.shade(k)}else this.shade(K[this.lmK=((this.lmK||0)+1)%K.length])}
     {let k=Math.floor(focus.z/CL),a=k,b=k;while(this.chunks.has(a-1))a--;while(this.chunks.has(b+1))b++;this.clip.u.uSpan.value.set(a*CL,(b+1)*CL);this.clip.move(cam.position.x,cam.position.z)}
     if(this.side||this.water!==null){this.sea.update(G.uTime.value,this.R.q<2?.055:.03);this.seaM.position.set(Math.round(cam.position.x/3)*3,SEAY,Math.round(cam.position.z/3)*3)}
-    this.eye=cam.position;this.sky.position.copy(cam.position);const S=this.sun,t=focus;const sx=this.sr*2/this.sun.shadow.mapSize.x,px=Math.round((t.x)/sx)*sx,pz=Math.round((t.z+this.sr*.65)/sx)*sx;S.target.position.set(px,t.y,pz);S.position.copy(S.target.position).addScaledVector(G.uSun.value.y<.2?new T.Vector3(G.uSun.value.x,.2,G.uSun.value.z).normalize():G.uSun.value,110);
+    this.eye=cam.position;this.sky.position.copy(cam.position);const S=this.sun,t=focus;/* the lamp moves in whole dots of its picture, seen from the lamp; otherwise the edges of all shadows crawl over the ground while driving */const sx=this.sr*2/this.sun.shadow.mapSize.x,L=this.ld??={d:new T.Vector3(),r:new T.Vector3(),u:new T.Vector3(),p:new T.Vector3()},s=G.uSun.value;L.d.set(s.x,Math.max(.2,s.y),s.z).normalize();L.r.set(L.d.z,0,-L.d.x).normalize();L.u.crossVectors(L.d,L.r);L.p.set(t.x,t.y,t.z+this.sr*.65);for(const a of [L.r,L.u]){const k=L.p.dot(a);L.p.addScaledVector(a,Math.round(k/sx)*sx-k)}S.target.position.copy(L.p);S.position.copy(L.p).addScaledVector(L.d,110);
     if(this.S.bolt){this.nextBolt-=dt;if(this.nextBolt<0){this.nextBolt=6+Math.random()*12;this.bolt=1;this.boltCb?.()}this.bolt=Math.max(0,this.bolt-dt*2.4);const b=this.bolt*(.5+.5*Math.sin(this.bolt*40));this.su.uBolt.value=b*1.6*this.S.bolt;this.hemi.intensity=this.hemi0+b*3.2*this.S.bolt}else this.su.uBolt.value=0;
   }
   /* ---- materials ---- */
@@ -283,7 +288,7 @@ varying vec3 vW;varying vec2 vL;varying vec3 vN;uniform sampler2D tA,tG,tM,tS,tR
 ${LAMP}
 vec2 ripple(vec2 p){vec2 r=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?2.1:3.3)+float(k)*7.7,i=floor(q),f=fract(q)-.5;float h=h21(i),t=fract(uTime*(1.1+h)+h*9.);vec2 c=(vec2(h21(i+3.),h21(i+7.))-.5)*.5;vec2 d=f-c;float l=length(d);float w=sin((l-t*.5)*46.)*smoothstep(.13,.0,abs(l-t*.42))*(1.-t);r+=d/(l+.01)*w;}return r;}
 float gR;vec3 gN;`)
-      .replace('#include <color_fragment>',`float lat=vL.x,al=abs(lat);vec2 P=vW.xz;float big=fbm2(P*.045),med=vn2(P*.31),fine=vn2(P*2.7);
+      .replace('#include <color_fragment>',`float lat=vL.x,al=abs(lat);vec2 P=vW.xz;float fp=DOT(P);float big=fbml(P*.045,fp-4.5),med=vnl(P*.31,fp-1.7),fine=vnl(P*2.7,fp+1.4);
  float edge=uHalf+(med-.5)*2.4+(fine-.5)*.8;float far=smoothstep(30.,150.,length(vViewPosition));
  vec4 g1=texture2D(tG,P*.31),g2=texture2D(tG,P*.047);vec3 grass=mix(vec3(.105,.125,.040),vec3(.235,.205,.085),smoothstep(.35,.65,big*.8+g2.z*.35));grass*=.45+1.05*g1.z;
  vec3 soil=vec3(.30,.195,.115);
@@ -301,14 +306,14 @@ float gR;vec3 gN;`)
 #elif KIND==5
  /* desert: a hard track, sand blown across it, cracked ground between the dunes */
  a1=texture2D(tA,P*.33);a2=texture2D(tA,P*.071);rut=max(exp(-pow((al-1.6)/.6,2.)),exp(-pow((al-4.6)/.65,2.))*.8);
- float ho=texture2D(tE,P/620.+uEo).g*smoothstep(uHalf+5.,uHalf+24.,al),dri=smoothstep(.47,.62,fbm2(P*vec2(.075,.10)+vec2(0.,3.))+.13*al*al/(uHalf*uHalf));
+ float ho=texture2D(tE,P/620.+uEo).g*smoothstep(uHalf+5.,uHalf+24.,al),dri=smoothstep(.47,.62,fbml(P*vec2(.075,.10)+vec2(0.,3.),fp-3.5)+.13*al*al/(uHalf*uHalf));
  vec3 sand=mix(vec3(.47,.315,.165),vec3(.60,.425,.24),big*.8+med*.2)*(.88+.2*fine);
- rc=mix(vec3(.36,.25,.15),vec3(.26,.18,.108),a2.z*.7+big*.3)*(.60+.66*a1.z);rc=mix(rc,rc*.78,rut);rc=mix(rc,sand,dri*(1.-rut*.45));grass=mix(sand,vec3(.44,.345,.24)*(.8+.3*a1.z),ho);soil=sand/(.45+.8*texture2D(tA,P*.25).z);
+ rc=mix(vec3(.36,.25,.15),vec3(.26,.18,.108),a2.z*.7+big*.3)*(.60+.66*a1.z);rc=mix(rc,rc*.78,rut);rc=mix(rc,sand,dri*(1.-rut*.45));grass=mix(sand,vec3(.44,.345,.24)*(.8+.3*a1.z),ho);soil=sand;
 #elif KIND==2
  a1=texture2D(tM,P*.21);a2=texture2D(tA,P*.41);rut=max(exp(-pow((al-1.6)/.6,2.)),exp(-pow((lat-4.4)/.6,2.)));rc=mix(vec3(.155,.093,.05),vec3(.075,.045,.026),a1.z*1.1)*(.62+.6*a2.z);rc=mix(rc,rc*.7,rut);pud=smoothstep(.50,.62,big*.45+med*.35+rut*.24+(1.-a1.z)*.12);
 #else
  a1=texture2D(tS,P*.55);a2=texture2D(tS,P*.06);rc=mix(vec3(.050,.050,.053),vec3(.082,.081,.079),a2.z)*(.62+.72*a1.z);
- {float ck=abs(vn2(P*vec2(.9,.35)+vn2(P*2.)*.6)-.5);rc*=mix(.45,1.,smoothstep(.0,.012,ck+.6*smoothstep(.5,.3,big)));float lane=mod(al,4.1);float wear=smoothstep(.22,.5,fine*.6+a1.z*.5);vec3 pt=vec3(.62,.62,.58);float w=.075;
+ {/* the cracks go before they are thinner than a dot */float ck=abs(vn2(P*vec2(.9,.35)+vn2(P*2.)*.6)-.5)+.03*smoothstep(-4.4,-2.6,fp);rc*=mix(.45,1.,smoothstep(.0,.012,ck+.6*smoothstep(.5,.3,big)));float lane=mod(al,4.1);float wear=smoothstep(.22,.5,fine*.6+a1.z*.5);vec3 pt=vec3(.62,.62,.58);float w=.075;
   float ed=smoothstep(w+.02,w,abs(al-8.45)),mid=smoothstep(w+.02,w,abs(al-.16)),ds=smoothstep(w+.02,w,abs(al-4.2))*step(fract(vW.z/9.),.42);rc=mix(rc,pt,max(ed,ds)*wear*.9);rc=mix(rc,vec3(.66,.45,.06),mid*wear*.9);rc*=1.-.22*exp(-pow((mod(al,4.2)-1.2)/.45,2.))-.22*exp(-pow((mod(al,4.2)-3.)/.45,2.));}
  pud=smoothstep(.56,.70,big*.62+med*.42)*uWet;edge=uHalf+1.6+(fine-.5)*.5;
 #endif
@@ -316,13 +321,22 @@ float gR;vec3 gN;`)
 #if KIND==3
  vec3 off=mix(vec3(.17,.155,.13)*(.5+texture2D(tA,P*.4).z),grass,smoothstep(uHalf+3.,uHalf+5.,al+med*2.));
 #else
- vec3 off=mix(soil*(.45+.8*texture2D(tA,P*.25).z),grass,smoothstep(.30,.52,g1.z*.45+med*.55+smoothstep(uHalf,uHalf+5.,al)*.3));
+ vec4 so=texture2D(tA,P*.25);
+#if KIND==5
+ vec3 off=mix(soil,grass,smoothstep(.30,.52,g1.z*.45+med*.55+smoothstep(uHalf,uHalf+5.,al)*.3));
+#else
+ vec3 off=mix(soil*(.45+.8*so.z),grass,smoothstep(.30,.52,g1.z*.45+med*.55+smoothstep(uHalf,uHalf+5.,al)*.3));
+#endif
 #endif
  /* splatting: grass, soil, rock and gravel fight by weight times height, so stones poke through grass */
 #if KIND==5
  g1=vec4(.5,.5,.5,.97);g2=g1;
 #else
- vec4 rk=texture2D(tR,P*.085);if(uSplatK>.5&&al>uHalf-1.){vec4 so=texture2D(tA,P*.25),fe=texture2D(tE,P/620.+uEo);float sl=1.-vN.y;vec4 sw=vec4(1.,smoothstep(.55,.75,big*.7+med*.4)*.9,smoothstep(.045,.16,sl+(rk.z-.5)*.05)*1.3,smoothstep(.42,.75,fe.g)*.95);sw=pow(sw*(.3+vec4(g1.z,so.z,rk.z,so.z)),vec4(4.));sw/=dot(sw,vec4(1.));
+ vec4 rk=texture2D(tR,P*.085);if(uSplatK>.5&&al>uHalf-1.){
+#if KIND==3
+ vec4 so=texture2D(tA,P*.25);
+#endif
+ vec4 fe=texture2D(tE,P/620.+uEo);float sl=1.-vN.y;vec4 sw=vec4(1.,smoothstep(.55,.75,big*.7+med*.4)*.9,smoothstep(.045,.16,sl+(rk.z-.5)*.05)*1.3,smoothstep(.42,.75,fe.g)*.95);sw=pow(sw*(.3+vec4(g1.z,so.z,rk.z,so.z)),vec4(4.));sw/=dot(sw,vec4(1.));
 #if KIND==4
  sw=vec4(.86,.06,.08*0.,0.)+vec4(0.,0.,smoothstep(.10,.22,sl)*.9,0.);sw/=dot(sw,vec4(1.));
 #endif
@@ -346,7 +360,11 @@ float gR;vec3 gN;`)
 #else
  ck=max(ho,(1.-dri)*road*smoothstep(.46,.64,big*.6+med*.45)*(1.-rut*.8)*.8);wk=mix(1.,dri*(1.-rut*.6),road)*(1.-ho)*(1.-smoothstep(.13,.20,1.-vN.y));
 #endif
- wk*=uWindK;ck*=uWindK;const mat2 RW=mat2(.8,.6,-.6,.8);vec4 wv=vec4(.5,.5,.5,1.),cr=wv;if(wk>.01){wv=texture2D(tW,RW*P*.24);
+ wk*=uWindK;ck*=uWindK;
+#if KIND<4
+ wk*=.38;
+#endif
+const mat2 RW=mat2(.8,.6,-.6,.8);vec4 wv=vec4(.5,.5,.5,1.),cr=wv;if(wk>.01){wv=texture2D(tW,RW*P*.24);
 #if KIND==5
  {vec4 w2=texture2D(tW,RW*P*.031+.3);wv=mix(wv,w2,.30+.35*far);}
 #endif

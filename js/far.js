@@ -3,7 +3,7 @@ import {T,clamp,smooth} from './gfx.js';
 
 /* ---------- billboard impostors ---------- */
 /* each kind of tree is photographed from eight sides when the game starts: colour and cover in one picture, the direction of the leaves and how deep they lie in the other. A far tree is then two triangles and still takes light, snow and rain */
-const SIDES=8,CELL=128;
+const SIDES=8,CELL=192;
 export class Cards{
   /* geo: name -> geometry */
   constructor(r,geo){this.r=r;this.names=Object.keys(geo);const n=this.names.length,o={type:T.UnsignedByteType,format:T.RGBAFormat,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true};
@@ -18,10 +18,10 @@ void main(){vCo=color.rgb;vPro=aPro;vNo=normal;float s=float(gl_InstanceID),a=s*
     const c=r.getClearColor(new T.Color()),ca=r.getClearAlpha(),ac=r.autoClear,rt=r.getRenderTarget(),sm=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;r.setClearColor(0,0);r.autoClear=true;for(const k of [0,1]){for(const [m] of M)m.uniforms.uK.value=k;r.setRenderTarget(k?this.b:this.a);r.render(S,C)}r.setRenderTarget(rt);r.setClearColor(c,ca);r.autoClear=ac;r.shadowMap.autoUpdate=sm;for(const [m,q] of M){m.dispose();q.dispose()}}
 }
 export const CARDV=`#ifdef CARD
-{vec3 c0=normalize(instanceMatrix[0].xyz),c2=normalize(instanceMatrix[2].xyz),e=cameraPosition-instanceMatrix[3].xyz;vec2 o=normalize(vec2(dot(e,c0),dot(e,c2))+vec2(1e-5,0.));transformed=vec3(o.y*position.x,position.y,-o.x*position.x);float a=fract(atan(o.x,o.y)/6.283185+1.)*${SIDES}.,i=floor(a);vCu=vec4((uv.x+i)/${SIDES}.,(uv.x+mod(i+1.,${SIDES}.))/${SIDES}.,uv.y,smoothstep(.3,.7,a-i));vCr=c0.xz;}
+{vec3 c0=normalize(instanceMatrix[0].xyz),c2=normalize(instanceMatrix[2].xyz),e=cameraPosition-instanceMatrix[3].xyz;vec2 o=normalize(vec2(dot(e,c0),dot(e,c2))+vec2(1e-5,0.));transformed=vec3(o.y*position.x,position.y,-o.x*position.x);float a=fract(atan(o.x,o.y)/6.283185+1.)*${SIDES}.,i=floor(a);vCu=vec4((uv.x+i)/${SIDES}.,(uv.x+mod(i+1.,${SIDES}.))/${SIDES}.,uv.y,smoothstep(.3,.7,a-i));vCr=vec3(c0.xz,smoothstep(0.,.65,(length(instanceMatrix[3].xz-cameraPosition.xz)/length(instanceMatrix[0].xyz)-uTl.y)/(uTl.z-uTl.y)));}
 #endif`;
 /* thin leaves lose themselves in the smaller pictures; what is missing there is given back */
-export const CARDF=`{vec2 q=vCu.xz*uCn;float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))+1e-6));vec4 a=mix(texture2D(tCa,vCu.xz),texture2D(tCa,vCu.yz),vCu.w),b=mix(texture2D(tCb,vCu.xz),texture2D(tCb,vCu.yz),vCu.w);if(a.a*(1.+l*.24)<.5)discard;cCol=a.rgb/a.a;cCol*=cCol;cPro=vec4(.8,0.,b.a/a.a,19.);vec3 n=b.rgb/a.a*2.-1.;cNor=normalize((viewMatrix*vec4(n.x*vCr.x-n.z*vCr.y,n.y,n.x*vCr.y+n.z*vCr.x,0.)).xyz);}`;
+export const CARDF=`{vec2 q=vCu.xz*uCn;float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))+1e-6));vec4 a=mix(texture2D(tCa,vCu.xz),texture2D(tCa,vCu.yz),vCu.w),b=mix(texture2D(tCb,vCu.xz),texture2D(tCb,vCu.yz),vCu.w);/* it grows out of its own middle while the leaves in front of it shrink */if(a.a*(1.+l*.24)<mix(1.+l*.24,.5,vCr.z))discard;cCol=a.rgb/a.a;cCol*=cCol;cPro=vec4(.8,0.,b.a/a.a,19.);vec3 n=b.rgb/a.a*2.-1.;cNor=normalize((viewMatrix*vec4(n.x*vCr.x-n.z*vCr.y,n.y,n.x*vCr.y+n.z*vCr.x,0.)).xyz);}`;
 
 /* ---------- baked light ---------- */
 /* a picture of the ground beside the road, 304 m wide and 576 m long; it comes round again, as the pieces of ground do. r: how much sun trees, houses and rocks take away, g: how much sky */

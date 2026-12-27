@@ -24,7 +24,7 @@ export function xform(p,sx,sy,sz,ox=0,oy=0,oz=0){const o={...p,f:null,pos:p.pos.
 export function bytes(p){const n=p.pos.length/3,N=new Int8Array(n*4),C=new Uint8Array(n*4),Q=new Uint8Array(n*4),b=v=>v>=1?255:v>0?v*255+.5|0:0;
   for(let i=0,a=0,c=0;i<n;i++,a+=3,c+=4){N[c]=Math.round(p.nor[a]*127);N[c+1]=Math.round(p.nor[a+1]*127);N[c+2]=Math.round(p.nor[a+2]*127);C[c]=b(Math.sqrt(p.col[a]));C[c+1]=b(Math.sqrt(p.col[a+1]));C[c+2]=b(Math.sqrt(p.col[a+2]));C[c+3]=255;Q[c]=b(p.pro[c]);Q[c+1]=b(p.pro[c+1]);Q[c+2]=b(p.pro[c+2]);Q[c+3]=p.pro[c+3]}return {N,C,Q}}
 export function geometry(p){
-  const g=new T.BufferGeometry(),q=bytes(p);g.setAttribute('position',new T.BufferAttribute(p.pos,3));g.setAttribute('normal',new T.BufferAttribute(q.N,4,true));g.setAttribute('color',new T.BufferAttribute(q.C,4,true));g.setAttribute('aPro',new T.BufferAttribute(q.Q,4,true));
+  const g=new T.BufferGeometry(),q=bytes(p);g.setAttribute('position',new T.BufferAttribute(p.pos,3));g.setAttribute('normal',new T.BufferAttribute(q.N,4,true));g.setAttribute('color',new T.BufferAttribute(q.C,4,true));g.setAttribute('aPro',new T.BufferAttribute(q.Q,4,true));if(p.lf)g.setAttribute('aLf',new T.BufferAttribute(p.lf,4,true));
   g.setIndex(new T.BufferAttribute(p.pos.length/3<65536?Uint16Array.from(p.idx):p.idx,1));g.computeBoundingSphere();return g;
 }
 /* box with the same attributes, for engine blocks, seats and frames */
