@@ -29,6 +29,18 @@ export const CHAL=[
 /* the open road: no goal, the day goes by, every tunnel leads to another ground */
 export const RIDE={id:'serbest',t:'serbest',free:1,n:'Serbest Sürüş',s:'gun',den:.9};
 export const PAINTS={'#b3121a':'Kırmızı','#e8590c':'Turuncu','#f2b705':'Sarı','#6aa51e':'Yeşil','#0f6b45':'Koyu yeşil','#12a5a0':'Turkuaz','#1f6fd6':'Mavi','#14234a':'Lacivert','#6b2fb0':'Mor','#e0569a':'Pembe','#6b4a2f':'Kahverengi','#0e0f11':'Siyah','#7d858c':'Gümüş','#f1efe8':'Beyaz'};
+/* the body shop. Every part: [name, price]; the first one is what the car came with */
+export const SHOP={
+  w:[['Fabrika',0],['Çelik',300],['Beş kol',500],['Çift kol',700],['Petek',900],['Derin',1100],['Türbin',1300],['Bıçak',1300],['Yıldız',1500],['Arazi',1200],['Turbofan',2200],['Altı kol',1800],['Çatal',2000],['Tel jant',2600]],
+  ws:[['Normal',0],['Büyük',600],['Dev',1200],['Küçük',300]],tw:[['Normal',0],['Geniş',500],['Çok geniş',1000]],
+  fb:[['Fabrika',0],['Dudak',700],['Yarış',1800],['Koç boynuzu',2400],['Geniş ağız',2800]],rb:[['Fabrika',0],['Difüzör',800],['Yarış',2000],['Demir tampon',1800]],
+  hd:[['Fabrika',0],['Kabarık',900],['Kepçe',1400],['Panjur',1600],['Karbon',2200],['Dışarıda motor',4500]],sp:[['Yok',0],['Dudak',600],['Sokak',1400],['GT kanat',3200],['Çift kat',2600]],
+  sk:[['Yok',0],['Marşpiyel',700],['Karbon',1600],['Basamak',900]],wb:[['Fabrika',0],['Geniş',2500],['Çok geniş',4500]],rf:[['Fabrika',0],['Boş',0],['Kepçe',900],['Işık barı',1500],['Arazi sepeti',2200]],
+  ex:[['Fabrika',0],['İkili',600],['Dörtlü',1200],['Yandan',2000],['Baca',2400]],rh:[['Normal',0],['Basık',500],['Yüksek',800],['Çok yüksek',1500]]};
+/* a whole car in one go */
+export const SETS={Sokak:{w:12,ws:1,fb:1,rb:1,sk:1,sp:1,ex:1,rh:1},Drift:{w:11,ws:1,tw:1,fb:4,rb:2,sk:2,hd:3,sp:4,wb:2,ex:2,rh:1},Pist:{w:10,ws:2,tw:2,fb:2,rb:2,sk:2,hd:4,sp:3,wb:1,ex:3,rf:2,rh:1},Arazi:{w:9,ws:3,tw:1,fb:3,rb:3,sk:3,rf:4,ex:4,rh:2},Klasik:{w:13,ws:1,hd:5,sp:1,ex:3,tw:2}};
+/* paid once, kept with the car */
+export const has=(own,k,v)=>!v||!SHOP[k]?.[v]?.[1]||!!own.kit?.[k+v];
 export const UP={e:{n:'Motor',d:'Hız ve çekiş'},a:{n:'Zırh',d:'Geç parçalanır'},t:{n:'Lastik',d:'Yol tutuş'},n:{n:'Nitro',d:'Uzun basar'}};
 export const upCost=(car,l)=>Math.round((700+car.price*.07)*(l+1)*(1+l*.35)/50)*50;
 const K='breaksmash.v1',D={m:0,cur:'halk',own:{halk:{e:0,a:0,t:0,n:0}},best:{},ch:{},km:0,smash:0,set:{q:-1,snd:1,fx:{}}};

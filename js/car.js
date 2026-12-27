@@ -1,8 +1,9 @@
 // Cars that really come apart: panels, glass, wheels, crumpling metal
-import {T,dressPaint,carMat,freeMat,shadeMat,clamp,mix} from './gfx.js';
+import {T,G,dressPaint,dressGlass,CALC,NEON,carMat,freeMat,shadeMat,clamp,mix} from './gfx.js';
 import {loadModel,raw,join,geometry,box,cyl,xform} from './models.js';
 import {truck,bus,plain,top,melons} from './heavy.js';
 import {faces} from './unpack.js';
+import {RIM,rimOf,kit,caliper,GEO} from './mod.js';
 /* v: top speed m/s, a: push, g: grip, m: tonnes, arm: how much it takes */
 export const CARS={
   halk:{n:'Halk 1.4',k:'Dede yadigârı sedan',v:38,a:9.5,g:1,m:1.05,arm:1,price:0,paint:'#d9a441',rust:.3},
@@ -26,8 +27,7 @@ export const CARS={
 };
 /* only in traffic */
 const NPC={taksi:{n:'Taksi',model:'halk',top:'taksi',arm:1,rust:0,paint:'#e6ac12'},polis:{n:'Polis',model:'volt',top:'polis',arm:1.5,rust:0,paint:'#eceff1'},ambulans:{n:'Ambulans',model:'dolmus',top:'ambulans',arm:1.5,rust:0,paint:'#f2f2ee'},karpuz:{n:'Karpuzcu',model:'kasa',load:1,arm:1.55,rust:.2,paint:'#2b4a7d'}};
-const RIM=['steel','five','twin','mesh','deep','turbine','blade','star','offroad','turbofan'];
-const NAMES={hood:'Kaput',bumpF:'Ön tampon',bumpR:'Arka tampon',lid:'Bagaj',door:'Kapı',fend:'Çamurluk',roof:'Tavan yükü',ex:'Egzoz'};
+const NAMES={hood:'Kaput',bumpF:'Ön tampon',bumpR:'Arka tampon',lid:'Bagaj',door:'Kapı',fend:'Çamurluk',roof:'Tavan yükü',ex:'Egzoz',wing:'Rüzgarlık',skirt:'Marşpiyel',arcF:'Çamurluk eki',arcR:'Çamurluk eki'};
 
 /* a tiny noise for crumpling */
 const hs=(x,y,z)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1274126177)|0;n=Math.imul(n^(n>>>13),1103515245);return ((n^(n>>>16))>>>0)/4294967296};
@@ -85,7 +85,7 @@ async function make(id){
   const c=CARS[id]||NPC[id],w=await loadModel('wheels'),tyre=raw(w,'tyre'),wl=raw(w,'lod'),dress=d=>{const W=d.M.wh,wh=[];for(const f of ['F','R'])for(const s of [1,-1])wh.push(xform(wl,W[f][1]*(d.M.tw||1)*s,W[f][1],W[f][1],s*d.M.track,W[f][1],W[f][0]));
     d.flat=join([d.lod,d.P.roof,d.load,...wh]);const few=d.farLod||d.lod;d.far=geometry(join([few,c.top?d.P.roof:null,...wh]));{const f=p=>geometry({...p,dmg:new Float32Array(p.pos.length/3),wear:new Float32Array(p.pos.length/3*2)});d.wg=[f(join([d.tyre,d.rim])),f(d.rim)]}
     /* the shadow comes from the light model: one drawing instead of thirty */const g=d.shade=new T.BufferGeometry(),q=join([d.lod,c.top||d.load?d.P.roof||d.load:null]);g.setAttribute('position',new T.BufferAttribute(q.pos,3));g.setIndex(new T.BufferAttribute(q.pos.length/3<65536?Uint16Array.from(q.idx):q.idx,1));g.computeBoundingSphere();return made[id]=d};
-  if(c.build){const f=c.build==='bus'?bus:truck,h=f(w),rim=join([raw(w,'rim0'),raw(w,'brake')]);return dress({id,c,lift:0,under:null,tyre,rim,...h,farLod:plain(f)(w)})}
+  if(c.build){const f=c.build==='bus'?bus:truck,h=f(w),rimOnly=raw(w,'rim0'),rim=join([rimOnly,raw(w,'brake')]);return dress({id,c,lift:0,under:null,tyre,rim,rimOnly,...h,farLod:plain(f)(w)})}
   const m=await loadModel(c.model||id),M=m.meta,P={},glass=[],wh=M.wh;
   for(const k in m.P){const p=m.P[k];if(/^gl\d/.test(k)){let a=[9,9,9],b=[-9,-9,-9];for(let i=0;i<p.pos.length;i++){const k=i%3;a[k]=Math.min(a[k],p.pos[i]);b[k]=Math.max(b[k],p.pos[i])}glass.push({...p,c:[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],side:b[0]-a[0]<.6})}else if(!/^(body|lod|far)$/.test(k)&&!(k==='roof'&&c.top))P[k]=p}
   if(c.top)P.roof=top(c.top,M.H-(id==='ambulans'?.02:.035),id==='taksi'?-.12:-.2);
@@ -98,16 +98,21 @@ async function make(id){
     /* ladder frame, axles, long springs */
     const u=[];for(const s of [1,-1]){u.push(box(.10,.16,3.5,s*.45,1.02,0,'#1b1c1f',.5,.6));for(const f of ['F','R']){const z0=MM.wh[f][0];for(const k of [-.16,.16])u.push(cyl(.055,.62,s*.66,1.08,z0+k,'#e8b31c',.35,.4),cyl(.03,.78,s*.66,1.10,z0+k,'#c9cdd0',.2,.95));u.push(box(.05,.05,1.0,s*.52,.86,z0*.62,'#c9322a',.4,.3))}}
     for(const f of ['F','R']){const z0=MM.wh[f][0];u.push(cyl(.075,1.9,0,r,z0,'#2a2c30',.45,.7,'x'),cyl(.2,.26,.1,r,z0,'#2a2c30',.45,.7,'z'))}under=join(u)}
-  return dress({id,c,M:MM,under,lift:c.lift||0,P,body:raw(m,'body'),glass,tyre,rim:join([raw(w,'rim'+ri),raw(w,'brake')]),lod:raw(m,'lod'),farLod:raw(m,'far'),load:c.load?melons():null});
+  return dress({id,c,M:MM,under,lift:c.lift||0,P,body:raw(m,'body'),glass,tyre,rimOnly:rimOf(w,ri),rim:join([rimOf(w,ri),raw(w,'brake')]),lod:raw(m,'lod'),farLod:raw(m,'far'),load:c.load?melons():null});
 }
 
 const V=()=>new T.Vector3();
-const HINGE={hood:b=>[0,b.max.y,b.min.z],lid:b=>[0,b.max.y,b.max.z],bumpF:b=>[b.max.x*.8,(b.min.y+b.max.y)/2,b.max.z-.3],bumpR:b=>[b.min.x*.8,(b.min.y+b.max.y)/2,b.min.z+.3],door:b=>[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,b.max.z],fend:b=>[(b.min.x+b.max.x)/2,b.max.y,b.min.z]},HP={hood:60,lid:55,bumpF:42,bumpR:42,door:50,fend:65,roof:30,ex:35};
+const HINGE={hood:b=>[0,b.max.y,b.min.z],lid:b=>[0,b.max.y,b.max.z],bumpF:b=>[b.max.x*.8,(b.min.y+b.max.y)/2,b.max.z-.3],bumpR:b=>[b.min.x*.8,(b.min.y+b.max.y)/2,b.min.z+.3],door:b=>[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,b.max.z],fend:b=>[(b.min.x+b.max.x)/2,b.max.y,b.min.z]},HP={hood:60,lid:55,bumpF:42,bumpR:42,door:50,fend:65,roof:30,ex:35,wing:40,skirt:42,arcF:46,arcR:46},LIGHT=/^(fend|roof|ex|wing|skirt|arc)/;
+/* a car with chosen parts is put together once and kept for a while */
+const own=[];export async function fitted(d,look,far){if(!look||!GEO.some(s=>look[s]))return d;const k=(far?'u':'')+d.id+GEO.map(s=>look[s]||0).join();let e=own.find(e=>e.k===k);if(e){own.splice(own.indexOf(e),1);own.push(e);return e.d}e={k,d:kit(d,look,await loadModel('wheels'),far)};own.push(e);if(own.length>9){const o=own.shift().d;for(const g of o.geo)g.dispose();for(const p of o.piece)sheets.get(p)?.g.dispose()}return e.d}
+/* light under the car */
+const glowG=new T.BufferGeometry();glowG.setAttribute('position',new T.BufferAttribute(new Float32Array([-.5,0,-.5,-.5,0,.5,.5,0,.5,.5,0,-.5]),3));glowG.setIndex([0,1,2,0,2,3]);
+function glow(M,c){const w=M.W+.85,l=(M.L[1]-M.L[0])/2+.8,m=new T.Mesh(glowG,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{uC:{value:new T.Color(c)},uNight:G.uNight,uB:{value:new T.Vector4(w,l,M.W-.12,(M.L[1]-M.L[0])/2-.15)},uOn:{value:1}},vertexShader:'varying vec2 v;uniform vec4 uB;void main(){v=position.xz*2.*uB.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x*2.*uB.x,position.y,position.z*2.*uB.y,1.);}',fragmentShader:'precision highp float;varying vec2 v;uniform vec4 uB;uniform vec3 uC;uniform float uNight,uOn;void main(){vec2 q=abs(v)-uB.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.),e=1.-smoothstep(.45,.93,max(abs(v.x)-uB.z,abs(v.y)-uB.w)+.0);float g=exp(-max(d,0.)*4.2)*e*(1.-.35*exp(min(d,0.)*3.)*0.);gl_FragColor=vec4((uC+.06)*g*uOn*mix(.75,2.6,uNight),1.);}'}));m.position.y=.045;m.renderOrder=2;m.frustumCulled=false;return m}
 export class Car{
   /* o.lean: the shadow is cast by the light model instead of every single piece */
   constructor(d,o={}){
     this.d=d;this.id=d.id;this.root=new T.Group();this.body=new T.Group();this.root.add(this.body);this.body.position.y=d.lift||0;const c=d.c;this.lean=!!o.lean;this.hold=0;this.gone=false;
-    this.mat=carMat({paint:o.paint||c.paint,rust:o.rust??c.rust});this.gmat=carMat({glass:true});this.u=this.mat.userData.u;this.repaint(o.look);
+    this.mat=carMat({paint:o.paint||c.paint,rust:o.rust??c.rust});this.gmat=carMat({glass:true});this.u=this.mat.userData.u;this.repaint(o.look);this.u.uTyI.value=d.inner||.7;
     if(d.under){const m=new T.Mesh(sheet(d.under).g,this.mat);m.castShadow=true;this.root.add(m)}
     if(this.lean){const m=this.sm=new T.Mesh(d.shade,shadeMat());m.castShadow=true;this.body.add(m)}
     this.core=new Shell(d.body,this.mat,{noShadow:this.lean});this.body.add(this.core.mesh);this.engine=new Shell(d.P.engine,this.mat,{noShadow:this.lean});this.body.add(this.engine.mesh);this.panels=[];this.wins=[];this.wheels=[];
@@ -117,9 +122,10 @@ export class Car{
     this.L=[d.M.L[0],d.M.L[1]];this.half=new T.Vector3(d.M.W,d.M.H/2,(d.M.L[1]-d.M.L[0])/2);
     this.eng=100;this.soft=1;this.armor=o.armor||c.arm;this.crush=0;this.jobs=[];this.onPart=null;this.onGlass=null;this.root.updateMatrixWorld(true);
   }
-  repaint(look){dressPaint(this.u,look,this.d.c.paint,this.d.c.rust)}
-  panel(k){const q=k.replace(/\d?[LR]$/,''),t=k.startsWith('bump')?k:q,s=new Shell(this.d.P[k],this.mat,{soft:k==='ex'?.4:1.05,noShadow:this.lean}),b=s.bb,c=b.getCenter(V()),g=new T.Group(),piv=HINGE[t]?new T.Vector3(...HINGE[t](b)):c.clone(),hp=HP[t]||35;g.position.copy(piv);s.mesh.position.copy(piv).negate();g.add(s.mesh);this.body.add(g);return {k,name:NAMES[t]||k,s,g,piv,c,hp,max:hp,st:0,t:0,a:0,va:0}}
-  wheel(w){const sp=w.sp=new T.Group(),m=w.m=new T.Mesh(this.d.wg[0],this.mat);m.scale.set(w.r*(this.d.M.tw||1),w.r,w.r);m.castShadow=true;sp.add(m);if(w.s<0)sp.rotation.y=Math.PI;w.g.add(sp);w.g.visible=true}
+  repaint(look){dressPaint(this.u,look,this.d.c.paint,this.d.c.rust,this.d.M);dressGlass(this.gmat.userData.u,look);const n=NEON[look?.nl||0]?.[1];if(this.neon){this.root.remove(this.neon);this.neon.material.dispose();this.neon=null}if(n)this.root.add(this.neon=glow(this.d.M,n));const c=!!CALC[look?.bc||0]?.[1];if(c!==!!this.cal){this.cal=c;for(const w of this.wheels||[])this.brake(w)}}
+  brake(w){if(w.cal){w.g.remove(w.cal);w.cal=null}if(!this.cal)return;const m=w.cal=new T.Mesh(caliper(),this.mat),r=w.r;m.scale.set(w.s*r*(this.d.M.tw||1)*.9,r,r*(w.f?-1:1));m.castShadow=false;w.g.add(m)}
+  panel(k){const q=k.replace(/\d?[LR]$/,''),t=k.startsWith('bump')?k:q,s=new Shell(this.d.P[k],this.mat,{soft:k==='ex'?.4:1.05,noShadow:this.lean}),b=this.d.P[k].hb||s.bb,c=b.getCenter(V()),g=new T.Group(),piv=HINGE[t]?new T.Vector3(...HINGE[t](b)):c.clone(),hp=HP[t]||35;g.position.copy(piv);s.mesh.position.copy(piv).negate();g.add(s.mesh);this.body.add(g);return {k,name:NAMES[t]||k,s,g,piv,c,hp,max:hp,st:0,t:0,a:0,va:0}}
+  wheel(w){const sp=w.sp=new T.Group(),m=w.m=new T.Mesh(this.d.wg[0],this.mat);m.scale.set(w.r*(this.d.M.tw||1),w.r,w.r);m.castShadow=true;sp.add(m);if(w.s<0)sp.rotation.y=Math.PI;w.g.add(sp);w.g.visible=true;this.brake(w)}
   /* the tyre is gone, the rim stays */
   burst(w){w.flat=true;w.m.geometry=this.d.wg[1]}
   /* repair on the road: everything is back in its place */
@@ -133,7 +139,7 @@ export class Car{
     /* the bending itself may take two or three pictures, what breaks is known at once */const H=h.clone(),D0=d.clone();this.jobs.push([this.core,H,D0,s,r,Math.abs(h.z)>1?.66:.32,null,sd]);if(h.z>.6)this.jobs.push([this.engine,H,D0,s*.6,r,.34,null,sd]);
     const out={s,dm,lost:[],wheel:null,glass:0};
     for(const p of this.panels){if(p.st===2)continue;const D=p.c.distanceTo(h);const b=p.s.bb,q=Math.hypot(Math.max(b.min.x-h.x,0,h.x-b.max.x),Math.max(b.min.y-h.y,0,h.y-b.max.y)*.6,Math.max(b.min.z-h.z,0,h.z-b.max.z));this.jobs.push([p.s,H,D0,s*1.1,r,.75,null,sd]);
-      const near=clamp(1-q/.95,0,1);if(near>0){p.hp-=bd*(1.5*near+.15)*(p.k==='ex'?.6:1);if(p.hp<=0&&p.st===0&&v>5){if(p.k.startsWith('fend')||p.k==='roof'||p.k==='ex'||p.hp<-p.max*.5)out.lost.push(this.detach(p));else{p.st=1;p.t=0}}else if(p.st===1&&bd*near>7)out.lost.push(this.detach(p))}
+      const near=clamp(1-q/.95,0,1);if(near>0){p.hp-=bd*(1.5*near+.15)*(p.k==='ex'?.6:1);if(p.hp<=0&&p.st===0&&v>5){if(LIGHT.test(p.k)||p.hp<-p.max*.5)out.lost.push(this.detach(p));else{p.st=1;p.t=0}}else if(p.st===1&&bd*near>7)out.lost.push(this.detach(p))}
       else if(D<2.4&&bd>40){p.hp-=bd*.12;if(p.hp<=0&&p.st===0){p.st=1;p.t=0}}}
     for(const w of this.wins){if(!w.on)continue;this.jobs.push([w.s,H,D0,s*.5,r*1.2,.12]);const D=w.c.distanceTo(h),near=clamp(1.75-D*.8,0,1.3);if(dm>1.6&&near>.05||dm>30){w.hp-=bd*.6*(near*.95+.12);w.s.open();const a=w.s.p.dmg,am=clamp(1-w.hp/22,0,.75);for(let i=0;i<a.length;i++){a[i]=Math.max(a[i],am)}w.s.mesh.geometry.attributes.aDmg.needsUpdate=true;if(w.hp<=0){w.on=false;w.s.mesh.visible=false;out.glass++;this.onGlass?.(w)}}}
     for(const w of this.wheels){if(!w.on)continue;const D=Math.hypot(w.x-h.x,w.z-h.z);if(D<1.25){const n=1-D/1.25;w.hp-=dm*(1.9*n+.15)*tk;w.cam=clamp(Math.max(Math.abs(w.cam),(100-w.hp)*.0045)+bd*n*.0022,0,.42)*w.s;w.toe+=(Math.random()-.5)*.012*bd*n;w.toe=clamp(w.toe,-.3,.3);w.dz=clamp(w.dz+d.z*s*n*.6,-.2,.2);w.dx=clamp(w.dx+d.x*s*n*.4,-.1,.1);if(w.hp<38&&!w.flat){this.burst(w);out.flat=w}if(w.hp<=0){w.on=false;out.wheel=w;this.onWheel?.(w)}}}

@@ -5,7 +5,7 @@ import {join,cyl} from './models.js';
 const lin=c=>new T.Color(c);
 let far=false; /* true: plain boxes for the distance */
 /* box with soft edges, finely divided so that it can fold; id: 0 paint, 5 rear lamp, 15 head lamp, 19 plain */
-function rb(w,h,d,x,y,z,color='#fff',{r=.05,ro=.4,me=0,id=0,st=.2,ao=1,f}={}){
+export function rb(w,h,d,x,y,z,color='#fff',{r=.05,ro=.4,me=0,id=0,st=.2,ao=1,f}={}){
   const seg=v=>far?1:clamp(Math.round(v/st),2,34),b=new T.BoxGeometry(w,h,d,seg(w),seg(h),seg(d)),p=b.attributes.position,n=b.attributes.normal,N=p.count,c=lin(color),col=new Float32Array(N*3),pro=new Float32Array(N*4);r=Math.min(r,w/2,h/2,d/2);const v=new T.Vector3(),q=new T.Vector3();
   for(let i=0;i<N;i++){v.fromBufferAttribute(p,i);q.set(clamp(v.x,-w/2+r,w/2-r),clamp(v.y,-h/2+r,h/2-r),clamp(v.z,-d/2+r,d/2-r));v.sub(q);if(v.lengthSq()>1e-9){v.normalize();n.setXYZ(i,v.x,v.y,v.z);q.addScaledVector(v,r)}q.x+=x;q.y+=y;q.z+=z;if(f)f(q);p.setXYZ(i,q.x,q.y,q.z);col.set([c.r,c.g,c.b],i*3);pro.set([ro,me,ao,id],i*4)}
   if(f)b.computeVertexNormals();
