@@ -14,8 +14,8 @@ export class Spline{
 }
 export class Worm{
   constructor(scene,f){
-    const g=this.g=f.geo.solucan.clone();this.p0=g.attributes.position.array.slice();this.n0=g.attributes.normal.array.slice();g.attributes.position.setUsage(T.DynamicDrawUsage);g.attributes.normal.setUsage(T.DynamicDrawUsage);
-    this.m=new T.Mesh(g,Worm.mat??=bakedMaterial(f));this.m.castShadow=this.m.receiveShadow=true;this.m.frustumCulled=false;this.m.visible=false;scene.add(this.m);this.fr=Array.from({length:49},()=>new Float32Array(12));this.head=new T.Vector3();this.on=false}
+    const g=this.g=f.geo.solucan.clone();this.p0=g.attributes.position.array.slice();this.n0=g.attributes.normal.array.slice();/* head and body end in open rings of different width at x=0: slide them through each other, so that no gap is left at the neck */{const p=this.p0;for(let i=0;i<p.length;i+=3){const r=Math.hypot(p[i+1],p[i+2]);if(Math.abs(p[i])>.01||r<1.4)continue;const h=r>1.6,k=(h?1.45:1.5)/r;p[i]=h?-.35:.15;p[i+1]*=k;p[i+2]*=k}}g.attributes.position.setUsage(T.DynamicDrawUsage);g.attributes.normal.setUsage(T.DynamicDrawUsage);
+    this.m=new T.Mesh(g,Worm.mat??=bakedMaterial(f,true));this.m.castShadow=this.m.receiveShadow=true;this.m.frustumCulled=false;this.m.visible=false;scene.add(this.m);this.fr=Array.from({length:49},()=>new Float32Array(12));this.head=new T.Vector3();this.on=false}
   /* the body lies on the line: s = how far the tip of the head has come */
   pose(line,s,time=0){
     const F=this.fr,N=F.length-1,a=[0,0,0],b=[0,0,0],c=[0,0,0];for(let i=0;i<=N;i++){const x=HEAD-(LEN)*i/N,d=s-HEAD+x,f=F[i];line.at(d,a);line.at(d+.6,b);line.at(d-.6,c);let tx=b[0]-c[0],ty=b[1]-c[1],tz=b[2]-c[2],l=Math.hypot(tx,ty,tz)||1;tx/=l;ty/=l;tz/=l;

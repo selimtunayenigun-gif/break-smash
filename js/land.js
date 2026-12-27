@@ -117,7 +117,7 @@ export function building(nx,nz,nf,seed,pal,shops,pitched,lite=false){
     if(k==='win'||k==='ac'||k==='low')fr(1.35,k==='low'?1.2:1.45,0,1.6);if(k==='ac')B(.8,.55,.34,.95,.75,.2,'#d5d8d8',.5);if(k==='low')for(let i=-2;i<3;i++)B(.03,1.2,.03,i*.26,1.6,.16,'#2a2c2e',.5,.6);
     if(k==='balc'){fr(1.8,2.05,0,1.2);B(2.7,.14,1.15,0,.05,.57,pal[1],.9);B(2.7,.07,.07,0,1.05,1.1,'#33363a',.5,.6);for(const s of [1,-1])B(.07,.07,1.1,s*1.32,1.05,.56,'#33363a',.5,.6);for(let i=0;i<9;i++)B(.03,.95,.03,-1.3+i*.325,.57,1.1,'#33363a',.5,.6)}
     if(k==='stair')fr(.7,1.9,0,1.5,pal[1]);if(k==='door'){B(1.3,2.3,.10,0,1.15,.05,'#5a3522',.6);B(.4,1.1,.04,0,1.5,.11,'#11151a',.1);B(2,.14,1,0,2.55,.5,pal[1],.9)}
-    if(k==='shop'){gl(2.6,2.0,0,1.15);B(2.8,.12,.14,0,.1,.06,'#3a3d40');B(2.9,.55,.16,0,2.48,.1,['#a8321f','#1f5a8a','#2f7a4a','#d09a1c'][Math.floor(r()*4)],.5);B(2.9,.06,1.1,0,2.2,.55,['#c23a2a','#e2ddd0','#2f6f9f'][Math.floor(r()*3)],.8)}};
+    if(k==='shop'){gl(2.6,2.0,0,1.15);B(2.8,.12,.14,0,.1,.06,'#3a3d40');B(2.9,.55,.16,0,2.48,.1,['#a8321f','#1f5a8a','#2f7a4a','#d09a1c'][Math.floor(r()*4)],.5);B(2.9,.06,1.1,0,2.2,.55,['#c23a2a','#e2ddd0','#2f6f9f'][Math.floor(r()*3)],.8,0,18)}};
   for(let f=0;f<nf;f++)for(let x=0;x<w;x++)face(x,f,g[f*w+x]);return join(P)}
 /* what stands on each lot beside the motorway: bands away from the road (up), along the road (right) */
 const LT=[{k:'kule',w:2},{k:'blok',w:3},{k:'dukkan',w:2},{k:'park',w:2.2},{k:'yol',w:1.1}];

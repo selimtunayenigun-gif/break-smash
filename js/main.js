@@ -1,16 +1,18 @@
 // Start, menus, display while driving, keys and touch
-import {Renderer,FX,makeTextures,clamp} from './gfx.js';
+import {Renderer,FX,G as GG,makeTextures,clamp} from './gfx.js';
 import {Game} from './game.js';
 import {CARS} from './car.js';
 import {progress} from './models.js';
 import {Sound,Music} from './sound.js';
 import {CHAP,LEVELS,CHAL,UP,upCost,save,store,open,stars,tl,PAINTS,RIDE} from './data.js';
 const $=s=>document.querySelector(s),ui=$('#ui'),hud=$('#hud'),touch=$('#touch'),Q=new URLSearchParams(location.search);
-const FXN={noise:'Prosedürel gürültü',normal:'Normal haritası',rough:'Pürüz haritası',ao:'Ortam gölgesi (AO)',gi:'Küresel aydınlatma (seken ışık)',shadow:'Yumuşak gölge',rain:'Yağmur',ssr:'Ekran yansıması (SSR)',mblur:'Hareket bulanıklığı',rim:'Fresnel kenar ışığı',fog:'Hacimsel sis',bloom:'Işık taşması (bloom)',aces:'ACES film tonu',erode:'Hidrolik erozyon',clip:'Uzak arazi (clipmap)',splat:'Doku karışımı (splatting)',air:'Rayleigh saçılması',ibl:'Görüntü tabanlı ışık (IBL)',rays:'Işık huzmeleri',wfc:'Kendi kurulan şehir (WFC)',room:'Bina içi (interior mapping)',pbr:'PBR boya (metalik pul)',ridge:'Sırtlı dağlar (ridged fractal)',sea:'Deniz (dalga spektrumu)',vapor:'Hacimsel buhar ve duman',cloud:'Hacimsel bulut',lens:'Anamorfik lens',dune:'Kum tepeleri (displacement)',bake:'Blender kayaları ve pas (bake)',wind:'Rüzgâr izi ve çatlak',occ:'Tepe arkasını çizme (occlusion)',grade:'Renk ayarı (soğuk gölge, sıcak ışık)'};
+const FXN={noise:'Prosedürel gürültü',normal:'Normal haritası',rough:'Pürüz haritası',ao:'Ortam gölgesi (AO)',gi:'Küresel aydınlatma (seken ışık)',shadow:'Gölge',soft:'Yumuşak gölge (yakında keskin, uzakta yumuşak)',sss:'İçinden geçen ışık (subsurface)',planar:'Ayna yansıması (planar)',rain:'Yağmur',ssr:'Ekran yansıması (SSR)',mblur:'Hareket bulanıklığı',rim:'Fresnel kenar ışığı',fog:'Hacimsel sis',bloom:'Işık taşması (bloom)',aces:'ACES film tonu',erode:'Hidrolik erozyon',clip:'Uzak arazi (clipmap)',splat:'Doku karışımı (splatting)',air:'Rayleigh saçılması',ibl:'Görüntü tabanlı ışık (IBL)',rays:'Işık huzmeleri',wfc:'Kendi kurulan şehir (WFC)',room:'Bina içi (interior mapping)',pbr:'PBR boya (metalik pul)',ridge:'Sırtlı dağlar (ridged fractal)',sea:'Deniz (dalga spektrumu)',vapor:'Hacimsel buhar ve duman',cloud:'Hacimsel bulut',lens:'Anamorfik lens',dune:'Kum tepeleri (displacement)',bake:'Blender kayaları ve pas (bake)',wind:'Rüzgâr izi ve çatlak',occ:'Tepe arkasını çizme (occlusion)',grade:'Renk ayarı (soğuk gölge, sıcak ışık)'};
 const coarse=matchMedia('(pointer:coarse)').matches||Q.has('touch');let busy=false,R,G,last=0,mode=null,page='';
 const quality=()=>Q.has('q')?+Q.get('q'):save.set.q>=0?save.set.q:(save.set.aq??(coarse?1:2));
-const applyFx=()=>{for(const k in FX)FX[k]=save.set.fx[k]===0?0:1;import('./gfx.js').then(m=>{const g=m.G;g.uNoiseK.value=FX.noise;g.uNormK.value=FX.normal;g.uRoughK.value=FX.rough;g.uRimK.value=FX.rim;g.uRoom.value=FX.room;g.uPbr.value=FX.pbr;g.uSplatK.value=FX.splat;g.uBake.value=FX.bake;g.uWindK.value=FX.wind});if(G)G.W.sun.castShadow=!!FX.shadow};
-const applyQ=()=>{const q=quality();R.scale=Q.has('q')?1:clamp(save.set['r'+q]||1,.62,1);R.dirty=true;if(R.q!==q||!R.set_){R.set_=1;R.setQuality(q)}G.W.reach([32,40,46][q]);const s=G.W.sun.shadow,n=[1024,1536,2048][q];if(s.mapSize.x!==n){s.mapSize.set(n,n);s.map?.dispose();s.map=null}};
+const applyFx=()=>{for(const k in FX)FX[k]=save.set.fx[k]===0?0:1;import('./gfx.js').then(m=>{const g=m.G;g.uNoiseK.value=FX.noise;g.uNormK.value=FX.normal;g.uRoughK.value=FX.rough;g.uRimK.value=FX.rim;g.uRoom.value=FX.room;g.uPbr.value=FX.pbr;g.uSplatK.value=FX.splat;g.uBake.value=FX.bake;g.uWindK.value=FX.wind;soft()});if(G)G.W.sun.castShadow=!!FX.shadow};
+/* soft shadows and light inside of things: the short version on slow devices */
+const soft=()=>{GG.uSoft.value.x=FX.soft&&R.q>0?R.q:0;GG.uSss.value=FX.sss?(R.q>0?2:1):0};
+const applyQ=()=>{const q=quality();R.scale=Q.has('q')?1:clamp(save.set['r'+q]||1,.62,1);R.dirty=true;if(R.q!==q||!R.set_){R.set_=1;R.setQuality(q)}G.W.reach([32,40,46][q]);soft();const s=G.W.sun.shadow,n=[1024,1536,2048][q];if(s.mapSize.x!==n){s.mapSize.set(n,n);s.map?.dispose();s.map=null}};
 const upg=()=>save.own[save.cur];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -93,7 +95,7 @@ function pace(dt){
   if(Q.has('q')||document.hidden||dt>=.1||!['run','count'].includes(G.state)){win.length=0;return}
   if((rest-=dt)>0)return;win.push(dt*1000);if(win.length<50)return;const m=win.sort((a,b)=>a-b)[25];win=[];const k='r'+R.q,set=v=>{was=R.scale;R.scale=v;R.dirty=true;rest=.5;save.set[k]=v;store()};
   if(up<0){/* judge the last step down */if(m>-up*.93){capped=true;up=0;set(Math.min(1,was));return}up=0}
-  if(!capped&&m>19.5){if(R.scale>.62){up=-m;set(Math.max(.62,R.scale-(m>30?.2:.12)))}else if(m>21&&save.set.q<0&&R.q>0){save.set.aq=R.q-1;store()}}
+  if(!capped&&m>19.5){if(R.scale>.62){up=-m;set(Math.max(.62,R.scale-(m>30?.2:.12)))}else if(m>21&&!R.thin&&R.pU.uPlK.value){/* the mirror is the first thing to go, long before the whole picture gets poorer */R.thin=1;rest=.5}else if(m>21&&save.set.q<0&&R.q>0){save.set.aq=R.q-1;store()}}
 }
 async function boot(){
   const bar=$('#bootbar');progress.cb=()=>bar.style.width=progress.now/Math.max(4,progress.all)*85+'%';

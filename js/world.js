@@ -1,10 +1,10 @@
 // The six grounds, sky, weather and everything beside the road
-import {T,G,TEX,NOISE,ROAD,LAMP,kitMaterial,shadeMat,clamp,mix,smooth} from './gfx.js';
+import {T,G,TEX,NOISE,ROAD,LAMP,kitMaterial,shadeMat,subsurface,clamp,mix,smooth} from './gfx.js';
 import {erode,dunes,sampleH,HILL,HILLH,Air,AIRF,sunlight,Clip,building,lots} from './land.js';
 import {FX} from './gfx.js';
 import {ridged,tree,Sea,seaMesh,SEAY,Clouds,CLOUDF} from './nature.js';
 import {Tunnel,TL} from './tunnel.js';
-import {loadGlb,bakedMaterial} from './glb.js';
+import {loadGlb,bakedMaterial,roundTips} from './glb.js';
 import {loadModel,raw,join,geometry,box,cyl,xform} from './models.js';
 /* kinds: half road width, grip (how fast sideways sliding stops), rolling drag, engine use */
 export const KIND={
@@ -63,15 +63,18 @@ export class World{
     this.sun=new T.DirectionalLight('#fff',3);this.sun.castShadow=true;const c=this.sun.shadow.camera;c.near=1;c.far=220;/* the light versions of the cars are seen by the lamp only */{const s=this.sun.shadow,f=s.updateMatrices;s.updateMatrices=function(...a){shadeMat().visible=true;f.apply(this,a)};scene.onAfterRender=()=>{shadeMat().visible=false}}this.reach(46);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.05;this.sun.shadow.radius=3.2;scene.add(this.sun,this.sun.target);
     this.hemi=new T.HemisphereLight('#fff','#655',.4);scene.add(this.hemi);
     this.head=new T.SpotLight('#ffe9c4',0,75,.52,.65,1.35);scene.add(this.head,this.head.target);
-    this.air=new Air();su.tAir.value=this.air.t;this.ero=erode(R.q>1?34000:20000);this.E=this.ero.on.H;this.ridge=ridged(R.q>0?384:256);this.clip=new Clip(this.root,this.ero);this.sea=new Sea();this.seaM=seaMesh(this.sea,{});this.seaM.visible=false;this.root.add(this.seaM);this.cld=new Clouds(R.r);this.chunks=new Map();this.pool=[];this.wpool=[];this.gpool=[];this.gm=this.groundMat();this.wm=this.waterMat();this.kind='toprak';this.water=null;
+    this.air=new Air();su.tAir.value=this.air.t;this.ero=erode(R.q>1?34000:20000);this.E=this.ero.on.H;this.ridge=ridged(R.q>0?384:256);this.clip=new Clip(this.root,this.ero);this.sea=new Sea();this.seaM=seaMesh(this.sea,{});this.seaM.visible=false;this.seaM.layers.set(1);this.root.add(this.seaM);this.cld=new Clouds(R.r);this.chunks=new Map();this.pool=[];this.wpool=[];this.gpool=[];this.gm=this.groundMat();this.wm=this.waterMat();this.kind='toprak';this.water=null;
   }
   /* how far the sharp shadows go; a smaller map covers less ground */
-  reach(r){this.sr=r;const c=this.sun.shadow.camera;c.left=-r;c.right=r;c.top=r;c.bottom=-r;c.updateProjectionMatrix()}
+  reach(r){this.sr=r;const c=this.sun.shadow.camera;c.left=-r;c.right=r;c.top=r;c.bottom=-r;c.updateProjectionMatrix();G.uSoft.value.y=1/(2*r)}
+  /* the flat mirror of the moment: the flood, or (only on strong devices) the wet road ahead of the car */
+  mirror(z){const m=this.mir??={n:new T.Vector3(),d:0,water:false};this.R.pU.tSea.value=this.sea.t;this.R.pU.uSeaN.value=FX.normal;if(this.water!==null){m.n.set(0,1,0);m.d=this.water;m.water=true;return m}
+    if(this.R.q<2||G.uWet.value<.3||this.kind==='kar'||this.kind==='col'||(this.tz&&this.inTun(z,6)!==null))return null;const a=this.base(z-3),b=this.base(z+15),c=this.base(z+33),s=(c-a)/36;m.n.set(0,1,-s).normalize();m.d=m.n.y*((a+b+c)/3+.0)+m.n.z*(z+15);m.water=false;return m}
   async load(){
-    const [s,i,B]=await Promise.all([loadModel('street'),loadModel('istanbul'),loadGlb(new URL('../a/esya.glb',import.meta.url))]);this.st=s;this.is=i;this.geo={};
+    const [s,i,B]=await Promise.all([loadModel('street'),loadModel('istanbul'),loadGlb(new URL('../a/esya.glb',import.meta.url))]);this.st=s;this.is=i;this.geo={};for(const n of ['kaktus','kaktus_far'])if(B.geo[n])roundTips(B.geo[n]);
     const g=(k,p)=>this.geo[k]=geometry(p),kit=this.kit=kitMaterial(),leaf=this.leaf=kitMaterial({leaf:true});
     /* own shapes: hay, fence, rail, sign, lamp, pole */
-    g('saman',join([cyl(.75,1.3,0,.75,0,'#b99648',.95,0,'x',20),cyl(.76,.05,.3,.75,0,'#7d6330',.95,0,'x',20),cyl(.76,.05,-.3,.75,0,'#7d6330',.95,0,'x',20)]));
+    g('saman',join([cyl(.75,1.3,0,.75,0,'#b99648',.95,0,'x',20),cyl(.76,.05,.3,.75,0,'#7d6330',.95,0,'x',20),cyl(.76,.05,-.3,.75,0,'#7d6330',.95,0,'x',20)]));{const p=this.geo.saman.attributes.aPro;for(let i=0;i<p.count;i++)p.setW(i,17)}
     g('cit',join([box(.13,1.2,.13,0,.6,-2,'#6d5238',.9),box(.13,1.25,.13,0,.6,0,'#755a3e',.9),box(.05,.16,4,.07,.95,0,'#80664a',.9),box(.05,.16,4,.07,.52,0,'#775c40',.9)]));
     g('ray',join([box(.07,.17,4.02,0,.66,0,'#a9b0b4',.38,.8),box(.05,.05,4.02,-.05,.66,0,'#7f868a',.4,.8),box(.09,.8,.12,.09,.36,-1.9,'#8a9195',.5,.7)]));
     g('direk',join([cyl(.09,8,0,4,0,'#767c80',.45,.7),box(2.6,.09,.11,-1.2,7.95,0,'#767c80',.45,.7),{...box(.75,.09,.24,-2.35,7.88,0,'#ffe2ae',.4)}]));{const p=this.geo.direk.attributes.aPro,P=this.geo.direk.attributes.position;for(let i=0;i<p.count;i++)if(P.getX(i)<-1.96&&P.getY(i)<7.95)p.setW(i,15)}
@@ -85,7 +88,7 @@ export class World{
     const bake=this.bake=bakedMaterial(B);this.mats={};B.geo.varil.translate(0,.44,0);for(const n in B.geo){const k=n==='varil'?'p_varil':n.replace('_far','~');this.geo[k]=B.geo[n];this.mats[k]=bake}
     for(const k of ['t_cinar','t_servi','t_cali','t_erguvan']){g(k,tree(k,false));g(k+'~',tree(k,true))}
     for(const k of ['b_apt','b_cumba','b_ahsap','b_dukkan'])g(k,raw(i,k)),g(k+'~',raw(i,k+'~')||raw(i,k));
-    this.inst={};const mk=(k,n,m=kit,sh=true)=>{const im=new T.InstancedMesh(this.geo[k],m,n);im.count=0;im.castShadow=sh;im.receiveShadow=true;im.frustumCulled=false;this.root.add(im);this.inst[k]=im;/* only the front of the list is near enough to throw a shadow */im.near=0;im.onBeforeShadow=()=>{im.all=im.count;im.count=im.near};im.onAfterShadow=()=>{im.count=im.all}};
+    this.inst={};const mk=(k,n,m=kit,sh=true)=>{const im=new T.InstancedMesh(this.geo[k],m,n);im.count=0;im.castShadow=sh;im.receiveShadow=true;im.frustumCulled=false;/* too small to be missed in a mirror */if(/^(ray|cit|kaya|t_cali|levha|depo|kemik|tabela|kaktus)/.test(k))im.layers.set(1);this.root.add(im);this.inst[k]=im;/* only the front of the list is near enough to throw a shadow */im.near=0;im.onBeforeShadow=()=>{im.all=im.count;im.count=im.near};im.onAfterShadow=()=>{im.count=im.all}};
     for(const k of ['t_cinar','t_servi','t_erguvan']){mk(k,14,leaf);mk(k+'~',70,leaf,true)}mk('t_cali',16,leaf);mk('t_cali~',120,leaf,false);for(const k of ['b_apt','b_cumba','b_ahsap','b_dukkan'])mk(k+'~',26,kit,true);const PA=[['#d8cbb0','#efe9dc','#7d766a'],['#b9a48c','#ded6c8','#6b645a'],['#c98f73','#e9ddcb','#74695f'],['#a9b4b6','#e4e6e3','#666b6d'],['#d9d4c7','#b8b2a5','#77726a']];[['w_kule0',4,3,8,PA[3]],['w_kule1',3,4,7,PA[0]],['w_blok0',4,3,5,PA[2]],['w_blok1',5,3,4,PA[1]],['w_blok2',4,3,6,PA[4]],['w_dukkan0',5,3,2,PA[0],1],['w_dukkan1',4,3,3,PA[2],1],['w_ev0',3,2,2,PA[4],0,1],['w_ev1',4,2,1,PA[0],0,1],['w_ev2',3,3,2,PA[2],0,1]].forEach((b,i)=>{for(const l of [0,1]){const n=b[0]+(l?'~':'');g(n,building(b[1],b[2],b[3],i*7+3,b[4],b[5],b[6],!!l));mk(n,l?18:6,kit,!l)}});
     for(const k of ['kaya1','kaya2','kaya3','kaktus','kemik','depo']){mk(k,k==='kemik'||k==='depo'?5:26,bake);if(this.geo[k+'~'])mk(k+'~',k==='kemik'||k==='depo'?8:60,bake)}mk('konteyner',12,bake);mk('levha',12,bake);
     mk('cit',90);mk('ray',260);mk('direk',14);mk('tabela',4);mk('telgraf',20);mk('rampa',4);this.items=[];
@@ -140,7 +143,7 @@ export class World{
   /* everything the hour and the weather decide. The free ride calls it again and again with a sky that slowly changes */
   hours(S){
     this.S=S;this.snow=S.snow||0;G.uDust.value=({toprak:.6,camur:.3,otoban:.2,col:.95}[this.kind]||0)*(1-S.w);
-    const su=this.su;su.cT.value.set(S.t);su.cM.value.set(S.m);su.cH.value.set(S.h);su.cS.value.set(S.s);su.uCl.value=S.c;G.uNight.value=S.n;G.uWet.value=S.w;G.uRain.value=S.r;const el=S.e;G.uSun.value.set(Math.sin(S.a)*Math.cos(el),Math.sin(el),Math.cos(S.a)*Math.cos(el)).normalize();
+    const su=this.su;su.cT.value.set(S.t);su.cM.value.set(S.m);su.cH.value.set(S.h);su.cS.value.set(S.s);su.uCl.value=S.c;G.uSoft.value.w=1+S.c*.9;G.uNight.value=S.n;G.uWet.value=S.w;G.uRain.value=S.r;const el=S.e;G.uSun.value.set(Math.sin(S.a)*Math.cos(el),Math.sin(el),Math.cos(S.a)*Math.cos(el)).normalize();
     const kind=this.kind,N=smooth(.45,.95,S.n),dk=(a,b)=>a+(b-a)*N,air=FX.air&&(N<1||this.free),haze=1+S.c*2+S.f*160;su.uAirK.value=0;let hor=new T.Color(S.h);if(air){if(this.free)this.air.drift(G.uSun.value,haze);else this.air.set(G.uSun.value,Math.round(haze));su.uAirK.value=clamp(1.15-S.c*.95,.12,.9)*(1-S.n*.6)*(1-N);hor.lerp(this.air.hor.clone().multiplyScalar(.75),su.uAirK.value*.7)}su.uHill.value=FX.clip?0:1;this.clip.show(FX.clip);su.uGr.value.set({toprak:'#3a2a1b',su:'#23271f',camur:'#22190f',otoban:'#232323',kar:'#7d868f',col:'#8a6439'}[kind]);
     this.sun.color.set(S.s);if(air){const t=sunlight(G.uSun.value.y,haze*.4),m=Math.max(...t);this.sun.color.lerp(new T.Color(t[0]/m,t[1]/m,t[2]/m),.45)}this.sun.intensity=S.k;const cu2=this.R.cU,bk=dk(1,.25);cu2.uBeta.value.set(.0058,.0135,.0331).multiplyScalar(FX.air?.020:0);cu2.uAir.value.set(S.m).lerp(hor,.5).multiplyScalar(bk);cu2.uRayC.value.copy(this.sun.color);this.R.rayK=(1-N)*clamp(S.k*.16,0,.6)*(1-S.c*.45);this.hemi.color.set(S.m);this.hemi.groundColor.set({otoban:'#56564f',kar:'#aab4bf',col:'#9a7448'}[kind]||'#5a4a38');this.hemi.intensity=.55*S.amb;
     const f=this.R.fogU;f.uFogC.value.copy(hor).lerp(new T.Color(S.m),.35).multiplyScalar(dk(.92,.9));f.uSunC.value.set(S.s).multiplyScalar(dk(.16*Math.min(2,S.k)*.6,.05*Math.min(1,S.k)));f.uDen.value=S.f;f.uFogH.value=S.fh;this.R.fU.uExp.value=S.exp;/* colour grading by the hour: warm light in the day, more of it when the sun is low, moonlight stays cold */{const low=(1-N)*(1-smooth(.12,.5,S.e)),d=(1-N)*(1-S.c*.6);this.R.fU.uLoC.value.set(.87-.03*low,.965,1.15+.05*low);this.R.fU.uHiC.value.set(1+(.045+.03*low)*d,1+.004*d,1-(.085+.05*low)*d)}G.uLampS.value=kind==='otoban'?(S.lamp||0):0;
@@ -148,7 +151,7 @@ export class World{
     G.uSunK.value=S.k/4.6;this.scene.environmentIntensity=FX.ibl?S.amb*dk(1.05,1.5):0;this.hemi.intensity=this.hemi0=(FX.ibl?.42:1.6)*S.amb;
   }
   drop(c){if(c.g){c.g.visible=false;this.gpool.push(c.g)}c.m.visible=false;this.pool.push(c.m);if(c.w){c.w.visible=false;this.wpool.push(c.w)}}
-  grid(water){const n=LAT.length*(NZ+1),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aLat',new T.BufferAttribute(new Float32Array(n*2),2));const ix=[];for(let j=0;j<NZ;j++)for(let i=0;i<LAT.length-1;i++){const a=j*LAT.length+i,b=a+1,c=a+LAT.length,d=c+1;ix.push(a,c,b,b,c,d)}g.setIndex(ix);const m=new T.Mesh(g,water?this.wm:this.gm);m.receiveShadow=true;m.frustumCulled=true;this.root.add(m);return m}
+  grid(water){const n=LAT.length*(NZ+1),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aLat',new T.BufferAttribute(new Float32Array(n*2),2));const ix=[];for(let j=0;j<NZ;j++)for(let i=0;i<LAT.length-1;i++){const a=j*LAT.length+i,b=a+1,c=a+LAT.length,d=c+1;ix.push(a,c,b,b,c,d)}g.setIndex(ix);const m=new T.Mesh(g,water?this.wm:this.gm);if(water)m.layers.set(1);m.receiveShadow=true;m.frustumCulled=true;this.root.add(m);return m}
   /* one row of ground */
   row(m,k,j){
     const g=m.geometry.attributes,p=g.position.array,n=g.normal.array,l=g.aLat.array,z=k*CL+j*CL/NZ,e=.7,c=this.cx(z),b=this.base(z),c1=this.cx(z-e),b1=this.base(z-e),c2=this.cx(z+e),b2=this.base(z+e),N=LAT.length;m.Y??=new Float32Array(N*(NZ+1));m.C??=new Float32Array(NZ+1);m.C[j]=c;
@@ -170,7 +173,7 @@ export class World{
     if(Math.abs(z-this.lastI)>9||all||(this.eye&&this.eye.y>(this.lastY??0)+1)){this.lastI=z;this.instances(z)}
   }
   /* real blades beside the road, denser near it */
-  grass(c,k){const N=[200,460,1100][this.R.q]*({kar:.4,col:.14}[this.kind]||1),m=c.g=this.gpool.pop()||(()=>{const g=new T.InstancedMesh(this.geo.ot,this.blade,1100);g.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3300),3);g.receiveShadow=true;g.frustumCulled=true;this.root.add(g);return g})();const r=rnd(k*77+this.seed*13+5),M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),U=new T.Vector3(0,1,0),H=this.half+(this.kind==='otoban'?4:.6),dry=['toprak','otoban','col'].includes(this.kind);let n=0;
+  grass(c,k){const N=[200,460,1100][this.R.q]*({kar:.4,col:.14}[this.kind]||1),m=c.g=this.gpool.pop()||(()=>{const g=new T.InstancedMesh(this.geo.ot,this.blade,1100);g.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3300),3);g.receiveShadow=true;g.frustumCulled=true;g.layers.set(1);this.root.add(g);return g})();const r=rnd(k*77+this.seed*13+5),M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),U=new T.Vector3(0,1,0),H=this.half+(this.kind==='otoban'?4:.6),dry=['toprak','otoban','col'].includes(this.kind);let n=0;
     for(let i=0;i<N;i++){const z=(k+r())*CL,l=(r()<.5?-1:1)*(H+Math.pow(r(),1.7)*30),x=this.cx(z)+l,y=this.h(x,z);if(this.side&&y<-5.4)continue;if(this.tz&&this.inTun(z,2)!==null&&Math.abs(l)<H+24)continue;if(this.water!==null&&y<this.water+.05)continue;const s=.55+r()*.75;P.set(x,y-.03,z);Q.setFromAxisAngle(U,r()*6.28);S.set(s*1.25,s*(.7+r()*.6),s*1.25);m.setMatrixAt(n,M.compose(P,Q,S));const d=dry?r():r()*.35;if(this.kind==='col')m.instanceColor.setXYZ(n,2.6+d*1.6,1.6+d,2+d*1.4);else m.instanceColor.setXYZ(n,mix(.75,1.75,d),mix(.95,1.35,d),mix(.7,.85,d));n++}
     m.count=n;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.visible=true}
   scatter(k){
@@ -353,6 +356,13 @@ float gR;vec3 gN;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*lampPool(vW)*1.3*step(vL.y,49.);').replace('#include <aomap_fragment>','{float tn=1.-.95*tunIn(vW)*step(vL.y,49.);reflectedLight.directDiffuse*=tn;reflectedLight.directSpecular*=tn;reflectedLight.indirectDiffuse*=tn;reflectedLight.indirectSpecular*=tn;}')
       .replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=1.-refl*uRoughK;');
+      /* snow swallows red first, so its shade begins blue; loose sand lets a little warm light through its ripples */
+      s.fragmentShader=subsurface(s.fragmentShader,`
+#if KIND==4
+ sub+=diffuseColor.rgb*wrapL(nl,vec3(.12,.25,.48))*Cs*1.1*(1.-pud);
+#elif KIND==5
+ sub+=diffuseColor.rgb*wrapL(nl,vec3(.15,.10,.055))*Cs;
+#endif`);
     };return m;
   }
   waterMat(){
@@ -370,6 +380,9 @@ vec3 gN;float gF;`)
  vec3 c=mix(vec3(.115,.085,.052),vec3(.030,.034,.026),smoothstep(0.,1.1,dep));c=mix(c,c*1.5+.01,slick*.35);c=mix(c,vec3(.50,.49,.44)*(.55+.6*fo),gF*.8);diffuseColor.rgb=c;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.06,.7,gF)*uRoughK+(1.-uRoughK)*.4;').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
       .replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=1.-(1.-gF)*.96;');
+      /* cloudy water is lit from inside, most of all through the steep side of a wave that stands before the sun */
+      s.fragmentShader=subsurface(s.fragmentShader,`
+ {float b=pow(clamp(dot(Vs,-Ls)*.5+.5,0.,1.),5.),st=length(gN.xz);sub+=(1.-gF)*vec3(.20,.165,.085)*Cs*(.10+b*(.20+3.*st))*smoothstep(0.,.5,dep)+gF*diffuseColor.rgb*wrapL(nl,vec3(.30,.36,.40))*Cs;}`);
     };m.polygonOffset=true;m.polygonOffsetFactor=-1;return m;
   }
 }
