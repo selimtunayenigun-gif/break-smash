@@ -103,7 +103,7 @@ void main(){vec4 q=uInv*vec4(vUv*2.-1.,1.,1.);vec3 r=normalize(q.xyz/q.w-uCam);f
     if(this.dirty){this.dirty=0;sunAt(this.hour,this.day,this.sun);const phase=((this.day+3)%29.5)/29.5;sunAt(this.hour-phase*24+24,this.day+90,this.moon);if(this.moon.y<.12){this.moon.y=.12+this.moon.y*.1;this.moon.normalize()}
       const e=Math.asin(this.sun.y),night=1-smooth(-.16,.03,this.sun.y),tr=sunTr(Math.max(e,-.012),w.haze),k=smooth(-.05,.02,this.sun.y),grey=smooth(.6,.85,w.cov);this.night=night;
       const mI=.0042*smooth(-.08,-.16,this.sun.y)*(1-grey*.7);const useMoon=this.sun.y<-.06;U.uSun.value.copy(useMoon?this.moon:this.sun);if(!useMoon&&U.uSun.value.y<.012){U.uSun.value.y=.012;U.uSun.value.normalize()}
-      const I=6.4*k*(1-grey*.88);if(useMoon)U.uSunC.value.set(.62,.8,1.15).multiplyScalar(6.4*mI);else U.uSunC.value.set(tr[0]*I,tr[1]*I,tr[2]*I);
+      const I=6.4*k*(1-grey*.88);if(useMoon)U.uSunC.value.set(.62,.8,1.15).multiplyScalar(4*mI);else U.uSunC.value.set(tr[0]*I,tr[1]*I,tr[2]*I);
       this.dome.material.uniforms.uDisc.value.set(...tr).multiplyScalar(k*(1-grey));this.dome.material.uniforms.uStar.value=smooth(.6,1,night)*(1-grey);
       this.u.uMI.value=mI*(useMoon?1:0);this.u.uHaze.value=w.haze;this.u.uGrey.value=grey;U.uNight.value=night;U.uWet.value=w.wet;U.uCloud.value.set(w.cov,w.base,w.top,0);U.uAir.value.set(w.air,1400,w.fog*.35,95);
       const a=(this.hour/24+this.day/365)*Math.PI*2;this.dome.material.uniforms.uRot.value.setFromMatrix4(new T.Matrix4().makeRotationAxis(new T.Vector3(0,Math.sin(.716),-Math.cos(.716)),a));

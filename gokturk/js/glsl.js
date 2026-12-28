@@ -21,7 +21,7 @@ vec2 skyUV(vec3 d){float e=asin(clamp(d.y,-1.,1.))/1.5707963;return vec2(atan(d.
 vec3 atolye(vec3 d,float l){float e=.015+l*l*.035;vec3 c=mix(vec3(.07,.078,.086),vec3(.21,.225,.24),smoothstep(-.4,.9,d.y));if(d.y>.03){vec2 q=d.xz/d.y;float x=abs(fract(q.x/.9+.5)-.5)*.9,w=.05;c+=vec3(3.6,3.8,4.)*mix(smoothstep(w+e,w-e,x)*min(1.,.10/(.10+e)),.11,smoothstep(2.,4.5,l))*smoothstep(2.6+e,2.6-e,abs(q.x))*smoothstep(1.7+e*2.,1.7-e*2.,abs(q.y))*smoothstep(.03,.2,d.y);}
   float b=smoothstep(.10+e,.02,abs(d.y-.16));c+=b*(vec3(1.5,.22,.16)*smoothstep(.25,.95,d.x)+vec3(.25,.55,.80)*smoothstep(.25,.95,-d.x));return c;}
 vec3 skyL(vec3 d,float l){if(uOda>.5)return atolye(d,l);return textureLod(uSky,skyUV(d),l).rgb;}
-vec3 ambient(vec3 n){return mix(skyL(vec3(n.x*.3,n.y,n.z*.3)+vec3(1e-3,0,0),5.),skyL(vec3(.01,1.,0.),5.),.35)*vec3(1.30,1.12,.86)*mix(.82,1.,n.y*.5+.5)+uSunC*max(uSun.y,0.)*vec3(.150,.122,.090)*(.5-.5*n.y);}
+vec3 ambient(vec3 n){vec3 g=mix(skyL(vec3(n.x*.3,n.y,n.z*.3)+vec3(1e-3,0,0),5.),skyL(vec3(.01,1.,0.),5.),.35)*vec3(2.35,1.95,1.42);g=mix(g,vec3(dot(g,vec3(.25,.6,.15)))*vec3(1.06,1.,.92),.55)*(uOda>.5?.50:1.25*(1.-.58*uLamp));return g*mix(.82,1.,n.y*.5+.5)+uSunC*max(uSun.y,0.)*vec3(.150,.122,.090)*(.5-.5*n.y);}
 /* asfalt: p dünya, lx şerit ortasından, z yol boyu, e kenara uzaklık, px piksel boyu; b.w pürüz */
 vec4 asfalt(vec2 p,float lx,float z,float e,float px,float ky){vec4 a=texture(uNoise,p/19.),b=texture(uNoise,p/170.),d=texture(uNoise,p/2.3);float yk=smoothstep(.55,.08,px),or=smoothstep(1.6,.3,px);
   vec3 c=mix(vec3(.050,.051,.055),vec3(.098,.096,.092),b.r*.75+b.a*.35);c*=.78+.40*a.g;c*=mix(1.,.62+.76*d.g,yk);
@@ -60,7 +60,7 @@ vec3 lit(vec3 P,vec3 N,vec3 V,vec3 alb,float r,float m,float ao,float sh){
   return c;}
 vec2 airOD(vec3 a,vec3 r,float d){float b=1./uAir.y,t=r.y*d*b,I=uAir.x*exp(-max(a.y,0.)*b)*d*(abs(t)<1e-3?1.:(1.-exp(-t))/t);
   b=1./uAir.w;t=r.y*d*b;t=clamp(t,-30.,30.);float F=uAir.z*exp(-max(a.y,0.)*b)*d*(abs(t)<1e-3?1.:(1.-exp(-t))/t);return vec2(I,F);}
-vec3 air(vec3 col,vec3 P){if(uOda>.5)return col;vec3 v=P-uCam;float d=length(v);vec3 r=v/max(d,.01);vec2 o=airOD(uCam,r,d);vec3 t=exp(-o.x*mix(vec3(.62,1.,1.55),vec3(.94,1.,1.07),sat(uAir.x*6000.-.1))-o.y);
+vec3 air(vec3 col,vec3 P){if(any(isnan(col))||any(isinf(col)))col=vec3(.1);if(uOda>.5)return col;vec3 v=P-uCam;float d=length(v);vec3 r=v/max(d,.01);vec2 o=airOD(uCam,r,d);vec3 t=exp(-o.x*mix(vec3(.62,1.,1.55),vec3(.94,1.,1.07),sat(uAir.x*6000.-.1))-o.y);
   vec3 s=skyL(normalize(vec3(r.x,max(r.y,0.)+.02,r.z)),1.5);return col*t+s*(1.-t)*vec3(.94,.98,1.);}
 `;
 export const MAPG=`

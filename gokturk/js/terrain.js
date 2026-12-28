@@ -15,7 +15,7 @@ export class Terrain{
     this.m=mat(`out vec3 vP;flat out float vL;void main(){float s=modelMatrix[0][0];vec2 c=modelMatrix[3].xz;vec2 g=position.xz;float n=modelMatrix[1][1];
   vec2 e=abs(g)/(n*.5);float k=smoothstep(.72,.95,max(e.x,e.y));vec2 w=c+g*s;vec2 f=mod(g,2.);w-=f*s*k;float h=hgt(w);vL=s;if(s>40.)h=max(h,.35);vP=vec3(w.x,h,w.y);
   vec2 a=abs(w)-SZ*.5;float o=max(a.x,a.y);if(o>0.)vP.y=mix(vP.y,max(vP.y,0.)*.4,smoothstep(0.,6000.,o));gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-`in vec3 vP;flat in float vL;uniform vec4 uRun[${RN}];uniform vec2 uRunS[${RN}];uniform float uCR;uniform sampler2D uC0,uC1,uC2;uniform vec4 uCL[3];
+`in vec3 vP;flat in float vL;uniform vec4 uRun[${RN}];uniform vec2 uRunS[${RN}];uniform float uCR;uniform sampler2D uC0,uC1,uC2,uC3;uniform vec4 uCL[4];
 float ln(float d,float w,float a){return smoothstep(w+a,w-a,abs(d));}
 void main(){vec3 P=vP;vec2 p=P.xz;vec3 V=uCam-P;float ds=length(V);V/=ds;vec4 G=grd(p);float sd=shr(p);if(vL>40.&&sd>0.)discard;
   float e=max(CELL2,ds*.004);vec3 N=normalize(vec3(hgt(p-vec2(e,0))-hgt(p+vec2(e,0)),2.*e,hgt(p-vec2(0,e))-hgt(p+vec2(0,e))));float sl=N.y;
@@ -32,7 +32,8 @@ void main(){vec3 P=vP;vec2 p=P.xz;vec3 V=uCam-P;float ds=length(V);V/=ds;vec4 G=
   /* zemin haritası: üç katman, içten dışa */
   vec4 cm=vec4(0);float w=0.,rd=0.;{vec2 q=(p-uCL[2].xy)/uCL[2].z;float k=smoothstep(.98,.80,max(abs(q.x),abs(q.y)))*uCL[2].w;vec4 t=texture(uC2,q*.5+.5);cm=t;w=k;
     q=(p-uCL[1].xy)/uCL[1].z;k=smoothstep(.98,.78,max(abs(q.x),abs(q.y)))*uCL[1].w;t=texture(uC1,q*.5+.5);cm=mix(cm,t,k);w=max(w,k);
-    q=(p-uCL[0].xy)/uCL[0].z;k=smoothstep(.98,.72,max(abs(q.x),abs(q.y)))*uCL[0].w*smoothstep(1500.,900.,ds);t=texture(uC0,q*.5+.5);cm=mix(cm,t,k);w=max(w,k);}
+    q=(p-uCL[0].xy)/uCL[0].z;k=smoothstep(.98,.72,max(abs(q.x),abs(q.y)))*uCL[0].w*smoothstep(1500.,900.,ds);t=texture(uC0,q*.5+.5);cm=mix(cm,t,k);w=max(w,k);
+    q=(p-uCL[3].xy)/uCL[3].z;k=smoothstep(.98,.70,max(abs(q.x),abs(q.y)))*uCL[3].w;if(k>0.){t=texture(uC3,q*.5+.5);cm=mix(cm,t,k);w=max(w,k);}}
   {float u=max(ur,sat(cm.a*1.5));float k=w*mix(.55,1.,u)*(1.-cn*(1.-u)*.75);a=mix(a,cm.rgb*cm.rgb*mix(1.,.86+.28*n3.g,cn),k*(1.-rk*.7));rd=cm.a*w;R=mix(R,.84,rd);ao=mix(ao,1.,rd)*mix(1.,.66,ur*sat(1.-rd*.4));N=normalize(mix(N,vec3(0,1,0),.35*u*w));}
   /* gece: sokak lambaları, uzakta ana yolların sarı izi ve mahalle ışıkları */
   float glow=0.;if(uLamp>.05){vec2 c=p/29.,i=floor(c);vec2 o=(vec2(hash2(ivec2(i)+4000,1),hash2(ivec2(i)+4000,2))*.6+.2-fract(c))*29.;float l=dot(o,o),nb=smoothstep(9.,2.5,px);float far=smoothstep(26.,8.,G.a*127.5)*.55;glow=mix(max(rd*.55,far),rd*(.16+2.2*exp(-l*.016)),nb)+ur*(1.-rd)*mix(.13,.05,nb);glow+=ur*(1.-nb)*step(.90,hash2(ivec2(floor(p/17.))+4000,3))*smoothstep(18.,5.,px)*1.1;}
