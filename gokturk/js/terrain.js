@@ -6,10 +6,10 @@ const RN=10;
 export class Terrain{
   constructor(g,zem){this.g=g;
     const h=new Uint16Array(N*N);for(let i=0;i<h.length;i++)h[i]=T.DataUtils.toHalfFloat(M.H[i]);
-    const ht=new T.DataTexture(h,N,N,T.RedFormat,T.HalfFloatType);ht.minFilter=ht.magFilter=T.LinearFilter;ht.needsUpdate=true;U.uHeight.value=ht;
+    const ht=new T.DataTexture(h,N,N,T.RedFormat,T.HalfFloatType);ht.minFilter=ht.magFilter=T.LinearFilter;ht.needsUpdate=true;U.uHeight.value=ht;/* karta yüklenince işlemci belleğindeki kopya bırakılır */ht.onUpdate=()=>{ht.image={width:N,height:N,data:null};ht.onUpdate=null};
     const gt=new T.DataTexture(M.G,N,N,T.RGBAFormat,T.UnsignedByteType);gt.minFilter=T.LinearMipmapLinearFilter;gt.magFilter=T.LinearFilter;gt.generateMipmaps=true;gt.anisotropy=8;gt.needsUpdate=true;U.uGround.value=gt;
     const st=new T.DataTexture(M.S,SN,SN,T.RedFormat,T.UnsignedByteType);st.minFilter=T.LinearMipmapLinearFilter;st.magFilter=T.LinearFilter;st.generateMipmaps=true;st.unpackAlignment=1;st.needsUpdate=true;U.uShore.value=st;
-    const sat=new T.Texture(M.sat);sat.colorSpace=T.SRGBColorSpace;sat.flipY=false;sat.minFilter=T.LinearMipmapLinearFilter;sat.magFilter=T.LinearFilter;sat.generateMipmaps=true;sat.anisotropy=8;sat.needsUpdate=true;U.uSat.value=sat;
+    const sat=new T.Texture(M.sat);sat.colorSpace=T.SRGBColorSpace;sat.flipY=false;sat.minFilter=T.LinearMipmapLinearFilter;sat.magFilter=T.LinearFilter;sat.generateMipmaps=true;sat.anisotropy=8;sat.needsUpdate=true;U.uSat.value=sat;sat.onUpdate=()=>{sat.onUpdate=null;M.sat?.close?.();M.sat=null};
     const runs=[];for(const a of AIRPORTS)for(const r of a.runs)runs.push(r);this.runs=runs;
     this.u={uGround:U.uGround,uHeight:U.uHeight,uSat:U.uSat,uShore:U.uShore,uCR:{value:7500},...zem.u,uRun:{value:Array.from({length:RN},(_,i)=>{const r=runs[i];return r?new T.Vector4(r.x,r.z,Math.cos(r.a),Math.sin(r.a)):new T.Vector4(1e7,1e7,1,0)})},uRunS:{value:Array.from({length:RN},(_,i)=>runs[i]?new T.Vector2(runs[i].l,runs[i].w):new T.Vector2(1,1))}};
     this.m=mat(`out vec3 vP;flat out float vL;void main(){float s=modelMatrix[0][0];vec2 c=modelMatrix[3].xz;vec2 g=position.xz;float n=modelMatrix[1][1];
