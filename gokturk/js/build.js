@@ -83,6 +83,8 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;float px
   else if(pt==13){a=mix(a,a*.6,step(.5,fract(vO.y*1.25))*k);a=mix(a,vec3(.7),step(.93,hash2(ivec2(floor(uv*1.6))+900,2)));}
   else if(pt==14){ivec3 id=ivec3(floor(vO/vec3(2.5,2.6,12.4)))+400;float h=hash2(id.xy+id.z*31,int(vT.w));a=(.5+.5*cos(6.283*(h*3.+vec3(0,.33,.67))));a=mix(vec3(dot(a,vec3(.33))),a,.55)*.30+.02;float l=max(cr(uv.x,an.x>an.z?12.4:2.5,.05,px),cr(uv.y,2.6,.05,px));a*=1.-l*.7*k;a*=.85+.15*sin((an.x>an.z?vO.z:vO.x)*18.)*k;}
   else if(pt==15){a=mix(vec3(.06,.13,.03),vec3(.09,.18,.045),step(.5,fract(vO.z/11.)));float l=max(cr(vO.x,68.,.08,px)*step(abs(vO.z),52.5),max(cr(vO.z,105.,.08,px)*step(abs(vO.x),34.),smoothstep(.1+px,.1-px,abs(length(vO.xz)-9.15))));l=max(l,smoothstep(.1+px,.1-px,abs(vO.z))*step(abs(vO.x),34.));a=mix(a,vec3(.7),l);}
+  /* anıt aydınlatması: aşağıdan vuran sıcak ışık */
+  if(uLamp>.001&&pt>=1&&pt<=3){float up=.55+.45*sat(.35-N.y);em+=a*vec3(1.,.70,.36)*uLamp*(pt==3?.26:.62)*up*(.62+.76*ns.b);}
   em+=vC.a*vC.rgb*uLamp*uGlow;
   R=mix(R,R*.5,uWet*smoothstep(.3,.9,N.y));if(!gl_FrontFacing)N=-N;
   float sh=shadow(P,N)*cloudSh(P);O=vec4(air(lit(P,N,V,a,R,m,ao,sh)+em,P),uSelf);}`;

@@ -78,7 +78,7 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;float px
 #endif
       {gc=mix(gc,vec3(.20,.19,.175),step(cur,.38)*.6);em=warm*on*gl*.42;}
       float fr=gl*(1.-bx(u2,c,s-vec2(.07,.08),px*.5)*(1.-smoothstep(.05+px*.5,.05-px*.5,abs(u2.x-c.x))));vec3 fc=st==1?vec3(.30,.19,.11):vec3(.62);if(st==6)a=mix(a,vec3(.66),.0);
-      if(shop&&st!=4){float sg=bx(uv,vec2(bw*.5,3.05),vec2(bw*.46,.27),px*.5);vec3 sc=.5+.5*cos(6.28*(hash2(ivec2(int(bay),7),int(sd))+vec3(0.,.33,.67)));a=mix(a,mix(vec3(.30),sc*.34,.38),sg*k);em+=mix(vec3(.8,.7,.55),sc,.55)*sg*uLamp*.6;em+=gl*uLamp*vec3(1.,.8,.55)*.5;}
+      if(shop&&st!=4){float sg=bx(uv,vec2(bw*.5,3.05),vec2(bw*.46,.27),px*.5);vec3 sc=.5+.5*cos(6.28*(hash2(ivec2(int(bay),7),int(sd))+vec3(0.,.33,.67)));a=mix(a,mix(vec3(.30),sc*.34,.38),sg*k);float op=step(.42,hash2(ivec2(int(bay),9),int(sd)));em+=mix(vec3(.8,.7,.55),sc,.55)*sg*uLamp*.34*op;em+=gl*uLamp*mix(vec3(1.,.70,.40),vec3(.85,.88,.9),step(.8,fract(sd*.77)))*mix(.03,.30,op);}
       a=mix(a,gc,gl);a=mix(a,fc,fr*k);R=mix(R,.07,gl*(1.-fr));
       if(t==2u||t==7u){float b=step(uv.y,1.02);float rl=t==7u?1.:max(smoothstep(.03+px*.4,.03-px*.4,abs(fract(uv.x/.13)-.5)*.13),smoothstep(.05+px,.05-px,abs(uv.y-1.)));rl=mix(.4,rl,smoothstep(.12,.03,px));a=mix(a,t==7u?base*1.1:vec3(.10),b*rl*k*.9);float sl=smoothstep(.11+px,.11-px,abs(uv.y));a=mix(a,vec3(.55,.53,.5),sl*k);ao*=mix(1.,.62,smoothstep(.9,0.,fh-uv.y)*k);gl*=1.-b*rl;em*=1.-b*rl*.8;}
       if(t==6u){float b=bx(uv,vec2(bw*.5+.2,.42),vec2(.42,.28),px*.5);a=mix(a,vec3(.60),b*k);gl*=1.-b;}

@@ -106,6 +106,6 @@ void main(){vec4 q=uInv*vec4(vUv*2.-1.,1.,1.);vec3 r=normalize(q.xyz/q.w-uCam);f
       this.u.uMI.value=mI*(useMoon?1:0);this.u.uHaze.value=w.haze;this.u.uGrey.value=grey;U.uNight.value=night;U.uWet.value=w.wet;U.uCloud.value.set(w.cov,w.base,w.top,0);U.uAir.value.set(w.air,1400,w.fog*.35,95);
       const a=(this.hour/24+this.day/365)*Math.PI*2;this.dome.material.uniforms.uRot.value.setFromMatrix4(new T.Matrix4().makeRotationAxis(new T.Vector3(0,Math.sin(.716),-Math.cos(.716)),a));
       /* pozlama: gözün ışığa alışması */
-      this.exp=lerp(lerp(.40,.62,smooth(.25,.0,this.sun.y)),13,Math.pow(smooth(.06,-.17,this.sun.y),2.2))*(1+grey*.75);if(Math.abs(this.exp/(this.exp0||1e-9)-1)>.012||this.key!==this.key0&&!this.to){this.hist=0}this.exp0=this.exp;this.key0=this.key;U.uLamp.value=night*1.9/this.exp;run(this.R,this.pL,this.lut)}
+      this.exp=lerp(lerp(.40,.62,smooth(.25,.0,this.sun.y)),13,Math.pow(smooth(.06,-.17,this.sun.y),1.75))*(1+grey*.75);if(Math.abs(this.exp/(this.exp0||1e-9)-1)>.012||this.key!==this.key0&&!this.to){this.hist=0}this.exp0=this.exp;this.key0=this.key;U.uLamp.value=Math.max(night,.55*smooth(.05,-.04,this.sun.y))*1.9/this.exp;run(this.R,this.pL,this.lut)}
     this.inv=(this.inv||new T.Matrix4()).multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);this.dome.material.uniforms.uInv.value.copy(this.inv)}
 }

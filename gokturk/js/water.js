@@ -27,7 +27,12 @@ void main(){vec3 P=vP,V=uCam-P;float ds=length(V);V/=ds;vec2 p=vG,sc=gl_FragCoor
   float F=.02+.98*pow(1.-nv,5.)/(1.+R*3.2);F=min(F,.86);
   vec3 r=reflect(-V,N);r.y=abs(r.y)+.004;r=normalize(r);vec3 ref=skyL(r,1.+R*7.);{float t=(uCloud.y+400.-P.y)/max(r.y,.04);float cv=cloudCov(P.xz+r.xz*t);vec3 cc=uSunC*.23+skyL(vec3(.01,1,0),4.)*.75;ref=mix(ref,mix(cc,cc*.35,cv),cv*cv*.72*smoothstep(.02,.22,r.y));}
 #if SSR>0
-  {vec3 rs=reflect(-V,normalize(mix(N,vec3(0,1,0),mix(.80,.965,smoothstep(150.,1100.,ds)))));rs.y=abs(rs.y)+.003;float st=max(ds*.035,1.6),t=st*(.6+ign(gl_FragCoord.xy));for(int i=0;i<SSR;i++){vec3 q=P+rs*t;vec4 h=uVP*vec4(q,1.);if(h.w<=0.)break;vec2 u=h.xy/h.w*.5+.5;if(u.x<0.||u.x>1.||u.y>1.||u.y<0.)break;float z=texture(tDp,u).r;if(z<1.){float dz=h.w-ld(z);if(dz>0.&&dz<st*4.+3.){float e=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x)*smoothstep(1.,.93,u.y);ref=mix(ref,min(textureLod(tC,u,0.).rgb,vec3(30.)),e*.9);break;}}t+=st;st*=1.17;}}
+  /* yansıma: büyüyen adımlarla ilerle, yüzeyin arkasına geçince ikiye bölerek kesin noktayı bul */
+  {vec3 rs=reflect(-V,normalize(mix(N,vec3(0,1,0),mix(.80,.975,smoothstep(150.,1100.,ds)))));rs.y=abs(rs.y)+.002;float s0=max(ds*.02,1.2),gr=pow(9000./s0,1./float(SSR)),t=s0*mix(.7+.6*ign(gl_FragCoord.xy),1.,smoothstep(60.,400.,ds)),lo=0.;vec4 h0=uVP*vec4(P,1.),dh=uVP*vec4(rs,0.);
+  for(int i=0;i<SSR;i++){vec4 h=h0+dh*t;if(h.w<=0.)break;vec2 u=h.xy/h.w*.5+.5;if(u.x<0.||u.x>1.||u.y>1.||u.y<0.)break;float dz=h.w-ld(texture(tDp,u).r);
+    if(dz>0.){float a=lo,b=t;for(int k=0;k<5;k++){float m=(a+b)*.5;h=h0+dh*m;dz=h.w-ld(texture(tDp,h.xy/h.w*.5+.5).r);if(dz>0.)b=m;else a=m;}
+      h=h0+dh*b;u=h.xy/h.w*.5+.5;dz=h.w-ld(texture(tDp,u).r);if(dz<(b-a)*3.+2.+b*.03){float e=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x)*smoothstep(1.,.93,u.y);ref=mix(ref,min(textureLod(tC,u,0.).rgb,vec3(30.)),e*.9);break;}}
+    lo=t;t*=gr;}}
 #endif
   float sh=shadow(P,vec3(0,1,0))*cloudSh(P);
   /* sığlık: dipten yansıyan turkuaz */

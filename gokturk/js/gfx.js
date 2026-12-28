@@ -4,12 +4,12 @@ import {U,pass,run,rt,requality,quality} from './glsl.js';
 import {clamp} from './map.js';
 /* k: görüntü ölçeği, c: bulut ölçeği, r: şehir yarıçapı */
 export const LEVELS={
-  dusuk:{name:'Düşük',k:.72,c:.22,cs:22,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:96,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110},
-  orta:{name:'Orta',k:.9,c:.28,cs:30,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260},
-  yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:10000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420},
-  ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:14000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700}};
+  dusuk:{name:'Düşük',k:.72,c:.22,cs:22,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,fs:6},
+  orta:{name:'Orta',k:.9,c:.28,cs:30,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,fs:4},
+  yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:10000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420,fs:3},
+  ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:14000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700,fs:2}};
 export class Gfx{
-  constructor(cv){
+  constructor(cv){this.fr=new T.Frustum();this.fm=new T.Matrix4();this.sp=new T.Sphere();
     const R=this.R=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,stencil:false,depth:false,powerPreference:'high-performance'});
     R.outputColorSpace=T.LinearSRGBColorSpace;R.toneMapping=T.NoToneMapping;R.autoClear=false;R.info.autoReset=false;R.setPixelRatio(1);this.cv=cv;this.scale=1;
     this.cam=new T.PerspectiveCamera(60,1,1.5,90000);this.solid=new T.Scene();this.water=new T.Scene();this.fx=new T.Scene();this.shA=new T.Scene();
@@ -85,9 +85,11 @@ void main(){vec2 u=vUv;
     this.A=rt(w,h,{depthBuffer:true,samples:q.ms});this.A.depthTexture=new T.DepthTexture(w,h,T.FloatType);this.B=rt(w,h,{depthBuffer:true});
     this.b=[];for(let i=1,a=w>>1,c=h>>1;i<7&&a>6&&c>6;i++,a>>=1,c>>=1)this.b.push(rt(a,c));const s=this.b[2]||this.b[this.b.length-1];this.st=[rt(s.width,s.height),rt(s.width,s.height)];this.G=rt(w>>2,h>>2);this.Ao=new T.WebGLRenderTarget(w>>1,h>>1,{depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false});
     this.sky?.size(Math.round(w*q.c),Math.round(h*q.c));U.uRes.value.set(w,h)}
+  /* küre kameranın gördüğü yerde mi (uzak gölge düşürenleri elemek için) */
+  sees(x,y,z,r){this.sp.center.set(x,y,z);this.sp.radius=r;return this.fr.intersectsSphere(this.sp)}
   /* gölge: 0 yakın (uçak ve çevresi), 1 uzak (şehir) */
   shadows(focus){const on=U.uSunC.value.y>.002;U.uShOn.value=on?1:0;if(!on)return;const R=this.R,S=U.uSun.value;
-    for(let i=0;i<2;i++){if(i&&this.shF%3)continue;const r=i?3600:this.near||190,c=this.lc[i],n=this.q.sh,f=focus.clone();if(i)f.y=60;
+    for(let i=0;i<2;i++){if(i&&this.shF%this.q.fs)continue;const r=i?3600:this.near||190,c=this.lc[i],n=this.q.sh,f=focus.clone();if(i)f.y=60;
       c.up.set(0,1,0);if(Math.abs(S.y)>.98)c.up.set(1,0,0);c.position.copy(f).addScaledVector(S,i?9000:2500);c.lookAt(f);c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();
       /* harita ızgarasına oturt: gölge kenarı uçarken titremesin */
       const e=c.matrixWorld.elements,t=2*r/n,X=f.x*e[0]+f.y*e[1]+f.z*e[2],Y=f.x*e[4]+f.y*e[5]+f.z*e[6],ox=X-Math.round(X/t)*t,oy=Y-Math.round(Y/t)*t;
@@ -96,7 +98,7 @@ void main(){vec2 u=vUv;
       this.onShadow?.(i,f,r);c.layers.set(i?2:1);R.setRenderTarget(this.sm[i]);R.clear(true,true,false);R.render(this.shA,c)}
     this.shF++}
   render(dt,focus){const R=this.R,c=this.cam,q=this.q,sky=this.sky;c.updateProjectionMatrix();c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();U.uCam.value.setFromMatrixPosition(c.matrixWorld);U.uNF.value.set(c.near,c.far);R.info.reset();
-    sky.tick(dt,c);this.shadows(focus);
+    sky.tick(dt,c);this.fr.setFromProjectionMatrix(this.fm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));this.shadows(focus);
     R.setRenderTarget(this.A);R.setClearColor(0,1);R.clear(true,true,false);R.render(this.solid,c);
     const A=this.A.texture,D=this.A.depthTexture;let u=this.pAO.u;if(q.ao){u.tM.value=A;u.tD.value=D;u.uInv.value.copy(sky.inv);u.uFull.value.set(this.w,this.h);run(R,this.pAO,this.Ao)}u=this.pCopy.u;u.tC.value=A;u.tD.value=D;u.tA.value=this.Ao.texture;R.setRenderTarget(this.B);R.clear(true,true,false);R.render(this.pCopy.s,c);
     this.onWater?.(A,D);R.render(this.water,c);

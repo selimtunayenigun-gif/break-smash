@@ -9,7 +9,7 @@ const YAL=['#efe9dc','#a5392c','#e9dcc0','#dfe6e2','#e8d3b8','#c9d6d2'];
 export class Anit{
   constructor(g){this.g=g;this.items=[];this.groups=[]}
   async load(onp){const r=await fetch(new URL('../d/anit.bin',import.meta.url));if(!r.ok)throw Error('anit '+r.status);const a=await r.arrayBuffer();onp?.(a.byteLength);const b=new Uint8Array(a);this.d=JSON.parse(await new Response(b[0]===31?new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip')):a).text());return this}
-  build(){const G=new Map();for(const it of this.d){const k=Math.floor(it.x/1800)*1000+Math.floor(it.z/1800);let q=G.get(k);if(!q)G.set(k,q=[]);q.push(it)}
+  build(){const G=new Map();for(const it of this.d){const k=Math.floor(it.x/900)*1000+Math.floor(it.z/900);let q=G.get(k);if(!q)G.set(k,q=[]);q.push(it)}
     for(const L of G.values()){let cx=0,cz=0;for(const i of L){cx+=i.x/L.length;cz+=i.z/L.length}cx=Math.round(cx);cz=Math.round(cz);const b=new Build(1);for(const i of L)this.one(b,i,cx,cz);const geo=b.geo(),m=new T.Mesh(geo,solidMat),s=new T.Mesh(geo,shSolid);for(const q of[m,s]){q.matrixAutoUpdate=false;q.matrixWorld.makeTranslation(cx,0,cz)}s.frustumCulled=false;s.layers.enable(1);s.layers.enable(2);this.g.solid.add(m);this.g.shA.add(s);this.groups.push({m,s,x:cx,z:cz,r:geo.boundingSphere.radius})}
     this.d=null}
   one(b,it,cx,cz){const X=it.x-cx,Z=it.z-cz,st=it.s,[wc,wp,rc,rp,cc]=BI[st],R=rng(it.x*31+it.z*7),W=it.w.map(w=>{const o=[];for(let i=0;i<w.length;i+=2)o.push([w[i]/10,w[i+1]/10]);return o});
@@ -29,7 +29,7 @@ export class Anit{
     /* gözü dolduran küçükler: bacalar */
     if((st<3||st===6||st===10)&&r.length>90)for(let i=0;i<Math.min(9,r.length/90);i++){const v=(R()*(r.length/3)|0)*3;if(r[v+2]>12)b.s(cc,.85).box(1,2.6,1.4,X+r[v]/10,top+r[v+2]/10-1,Z+r[v+1]/10)}}
   tick(C){for(const o of this.groups)o.m.visible=Math.hypot(o.x-C.x,o.z-C.z)-o.r<11000}
-  shadowSet(f,r){for(const o of this.groups)o.s.visible=Math.hypot(o.x-f.x,o.z-f.z)<r*1.4+o.r}
+  shadowSet(k,f,r){for(const o of this.groups){const d=Math.hypot(o.x-f.x,o.z-f.z);o.s.visible=d<r*1.1+o.r&&(!k||d<900+o.r||this.g.sees(o.x,40,o.z,o.r+500))}}
   /* çokgene işaretli uzaklık */
   hit(x,y,z,r,o){for(const i of this.items){const X=x-i.x,Z=z-i.z;if(X*X+Z*Z>(i.r+40)**2||y>i.y1+60)continue;let ins=0,d=1e9;for(const w of i.w)for(let k=0,n=w.length,j=n-1;k<n;j=k++){const a=w[k],b=w[j];if(a[1]>Z!==b[1]>Z&&X<(b[0]-a[0])*(Z-a[1])/(b[1]-a[1])+a[0])ins^=1;const ux=b[0]-a[0],uz=b[1]-a[1],t=Math.max(0,Math.min(1,((X-a[0])*ux+(Z-a[1])*uz)/(ux*ux+uz*uz||1)));d=Math.min(d,Math.hypot(X-a[0]-ux*t,Z-a[1]-uz*t))}
       const u=ins?-d:d,v=y-i.y1-1.5,q=u>0||v>0?Math.hypot(Math.max(u,0),Math.max(v,0)):Math.max(u,v);if(q<o.d){o.d=q;o.h=v}}return o.d<r}
