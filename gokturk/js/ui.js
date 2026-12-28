@@ -63,6 +63,8 @@ export class Ui{
   goal(a,b,key){$('b',this.g1).textContent=a;const s=$('span',this.g1);s.textContent=b||'';s.hidden=!b;this.g1.classList.toggle('key',!!key)}
   radio(w,t){this.q.push([w,t])}
   tick(dt){if(this.rT>0){this.rT-=dt;if(this.rT<=0)this.rad.classList.remove('on')}else if(this.q.length){const[w,t]=this.q.shift();$('b',this.rad).textContent=w;$('p',this.rad).textContent=t;this.rad.classList.add('on');this.rT=2.2+t.length*.045;this.app.snd.radio()}}
+  /* yeni bölgenin verisi inerken kısa perde */
+  wait(on){let w=this.wt;if(!w){w=this.wt=el('div','wait','<b>İstanbul yaklaşıyor</b><i></i>');w.setAttribute('role','status');document.body.append(w)}w.classList.toggle('on',!!on)}
   toast(t,p){const e=el('div','tst',`<span>${t}</span>${p?`<b>+${nf(p)}</b>`:''}`);this.cash.prepend(e);while(this.cash.children.length>4)this.cash.lastChild.remove();setTimeout(()=>e.classList.add('out'),2600);setTimeout(()=>e.remove(),3100)}
   kill(n,p,k){this.app.hud.kl=1;this.toast(k>1?`${n} düştü, seri ×${k}`:`${n} düştü`,p)}
   mark(b){this.app.hud.mk=1;if(b)this.app.hud.kl=1}

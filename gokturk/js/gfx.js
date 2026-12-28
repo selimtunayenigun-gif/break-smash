@@ -4,10 +4,10 @@ import {U,pass,run,rt,requality,quality} from './glsl.js';
 import {clamp} from './map.js';
 /* k: görüntü ölçeği, c: bulut ölçeği, r: şehir yarıçapı */
 export const LEVELS={
-  dusuk:{name:'Düşük',k:.72,c:.22,cs:22,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:96,ssr:0,mb:0,det:0},
-  orta:{name:'Orta',k:.9,c:.28,cs:30,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1},
-  yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:10000,tree:1,grid:128,ssr:22,mb:8,det:1},
-  ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:14000,tree:1.4,grid:192,ssr:36,mb:12,det:1}};
+  dusuk:{name:'Düşük',k:.72,c:.22,cs:22,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:96,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110},
+  orta:{name:'Orta',k:.9,c:.28,cs:30,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260},
+  yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:10000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420},
+  ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:14000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700}};
 export class Gfx{
   constructor(cv){
     const R=this.R=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,stencil:false,depth:false,powerPreference:'high-performance'});

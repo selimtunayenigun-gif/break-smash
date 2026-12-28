@@ -90,7 +90,7 @@ void main(){vec4 q=uInv*vec4(vUv*2.-1.,1.,1.);vec3 r=normalize(q.xyz/q.w-uCam);f
 #endif
   vec4 c=vec4(L,1.-Tr);if(uKeep>0.){float tm=clamp(((uCloud.y+uCloud.z)*.5-uCam.y)/(abs(r.y)<1e-3?1e-3:r.y),0.,20000.);if(tm<=0.)tm=3000.;vec4 h=uPrev*vec4(uCam+r*tm,1.);vec2 v=h.xy/h.w*.5+.5;
     if(h.w>0.&&all(greaterThan(v,vec2(.002)))&&all(lessThan(v,vec2(.998)))){vec4 o=texture(tHist,v);c=mix(c,o,uKeep*exp(-abs(o.a-c.a)*1.5));}}
-  O=c;}`,{u:{tDepth:{value:null},tMask:{value:null},tHist:{value:null},uN3:U.uN3,uGround:U.uGround,uHeight:U.uHeight,uDist:U.uDist,uInv:{value:new T.Matrix4()},uPrev:{value:new T.Matrix4()},uFwd:{value:new T.Vector3()},uJit:{value:0},uKeep:{value:0}},def:{CSTEP:36,CLIT:4,VFOG:12}})}
+  O=c;}`,{u:{tDepth:{value:null},tMask:{value:null},tHist:{value:null},uN3:U.uN3,uGround:U.uGround,uHeight:U.uHeight,uSat:U.uSat,uShore:U.uShore,uInv:{value:new T.Matrix4()},uPrev:{value:new T.Matrix4()},uFwd:{value:new T.Vector3()},uJit:{value:0},uKeep:{value:0}},def:{CSTEP:36,CLIT:4,VFOG:12}})}
   size(w,h){this.a?.dispose();this.b?.dispose();this.a=rt(w,h);this.b=rt(w,h);this.hist=0}
   drawClouds(cam,depth,mask){const u=this.pC.u,R=this.R;u.tDepth.value=depth;u.tMask.value=mask;u.tHist.value=this.a.texture;u.uInv.value.copy(this.inv);u.uFwd.value.set(0,0,-1).transformDirection(cam.matrixWorld);u.uJit.value=(this.fr++*.61803)%1;u.uKeep.value=this.hist?.86:0;run(R,this.pC,this.b);
     [this.a,this.b]=[this.b,this.a];this.hist=1;u.uPrev.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);return this.a.texture}

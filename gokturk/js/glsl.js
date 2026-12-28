@@ -1,10 +1,10 @@
 // Bütün malzemelerin paylaştığı ışık modeli: GGX, gökyüzünden IBL, iki kademeli yumuşak gölge, bulut gölgesi, hava perspektifi.
 import * as T from './lib/three.module.min.js';
-import {SIZE,DC,DN} from './map.js';
+import {SIZE} from './map.js';
 export const U={
   uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Vector3(3,3,3)},uCam:{value:new T.Vector3()},uTime:{value:0},uNight:{value:0},uLamp:{value:0},uWet:{value:0},
   uSky:{value:null},uAir:{value:new T.Vector4(2e-5,1300,0,120)},uSh0:{value:null},uSh1:{value:null},uShM0:{value:new T.Matrix4()},uShM1:{value:new T.Matrix4()},uShOn:{value:1},
-  uWeather:{value:null},uCloud:{value:new T.Vector4(.45,1400,3000,0)},uWind:{value:new T.Vector2()},uGround:{value:null},uHeight:{value:null},uDist:{value:null},uNoise:{value:null},uN3:{value:null},
+  uWeather:{value:null},uCloud:{value:new T.Vector4(.45,1400,3000,0)},uWind:{value:new T.Vector2()},uGround:{value:null},uHeight:{value:null},uSat:{value:null},uShore:{value:null},uNoise:{value:null},uN3:{value:null},
   uRes:{value:new T.Vector2(1,1)},uNF:{value:new T.Vector2(1.5,90000)},uFlash:{value:new T.Vector4(0,0,0,0)},uDim:{value:1}};
 export const HEAD=`
 precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2DShadow;
@@ -46,16 +46,16 @@ vec3 air(vec3 col,vec3 P){vec3 v=P-uCam;float d=length(v);vec3 r=v/max(d,.01);ve
   vec3 s=skyL(normalize(vec3(r.x,max(r.y,0.)+.02,r.z)),1.5);return col*t+s*(1.-t)*vec3(.94,.98,1.);}
 `;
 export const MAPG=`
-uniform sampler2D uGround,uHeight;uniform highp sampler2D uDist;
-const float SZ=${SIZE}.;const float DC=${DC}.;const int DN=${DN};
+uniform sampler2D uGround,uHeight,uSat,uShore;
+const float SZ=${SIZE}.;
 vec2 muv(vec2 p){return p/SZ+.5;}
 float hgt(vec2 p){return textureLod(uHeight,muv(p),0.).r;}
 vec4 grd(vec2 p){return texture(uGround,muv(p));}
-/* map.js içindeki district() ile aynı hesap */
-void district(vec2 p,out vec4 A,out vec4 B,out float e,out ivec2 id){ivec2 c=ivec2(floor(p/DC+float(DN)*.5));float b=1e18,s=1e18;vec2 bp=vec2(0),sp=vec2(0);id=ivec2(0);
-  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 k=clamp(c+ivec2(i,j),ivec2(0),ivec2(DN-1));vec4 t=texelFetch(uDist,ivec2(k.x*2,k.y),0);vec2 q=t.xy-p;float d=dot(q,q);if(d<b){s=b;sp=bp;b=d;bp=t.xy;A=t;id=k;}else if(d<s){s=d;sp=t.xy;}}
-  B=texelFetch(uDist,ivec2(id.x*2+1,id.y),0);e=(s-b)/(2.*max(distance(sp,bp),1.));}
-vec2 warp(vec2 p,float a){return p+a*vec2(sin(p.y/83.+p.x/310.),sin(p.x/97.-p.y/270.));}
+/* kıyıya uzaklık, >0 deniz */
+float shr(vec2 p){return (texture(uShore,muv(p)).r*255.-100.)*2.5;}
+/* uydudan yüzey yansıtması */
+vec3 satc(vec2 p){return texture(uSat,muv(p)).rgb*.5;}
+vec3 satl(vec2 p,float l){return textureLod(uSat,muv(p),l).rgb*.5;}
 `;
 export const FULL=`out vec2 vUv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vUv=p;gl_Position=vec4(p*2.-1.,1.,1.);}`;
 let Q={SHTAP:8};export const quality=o=>Object.assign(Q,o);
