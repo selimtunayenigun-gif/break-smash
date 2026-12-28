@@ -36,7 +36,7 @@ export class Yer{
   /* yakından uzağa iste, çok uzakta kalanı bırak */
   want(x,z,R){for(const[,k]of this.list(x,z,R)){if(this.q.size>=4)break;if(!this.ok(k)&&!this.q.has(k)&&performance.now()-(this.bad.get(k)??-1e9)>8000)this.load(k)}
     if(this.t.size>30)for(const[k,t]of this.t)if(Math.hypot(Math.max(t.x-x,0,x-t.x-TS),Math.max(t.z-z,0,z-t.z-TS))>R+7000){for(const f of this.onDrop)f(t);this.t.delete(k)}}
-  async need(x,z,R,onp){const L=this.list(x,z,R).filter(([,k])=>!this.ok(k));let n=0;await Promise.all(L.map(([,k])=>this.load(k).then(()=>onp?.(++n/L.length))))}
+  async need(x,z,R,onp,ms=9000){const L=this.list(x,z,R).filter(([,k])=>!this.ok(k));let n=0;/* bağlantı takılırsa sonsuza dek bekleme: kalan parçalar uçarken gelir */await Promise.race([Promise.all(L.map(([,k])=>this.load(k).then(()=>onp?.(++n/L.length)))),new Promise(r=>setTimeout(r,ms))])}
   /* 4 m'lik doluluk ızgarası: 1 bina, 2 yol, üst bitler alan türü (ağaçlar buna bakar) */
   occ(t){if(t.occ)return t.occ;const n=1024,o=t.occ=new Uint8Array(n*n);
     for(const{c,p}of t.areas){const m=p.length/2;let z0=1e9,z1=-1e9;for(let i=0;i<m;i++){z0=Math.min(z0,p[i*2+1]);z1=Math.max(z1,p[i*2+1])}

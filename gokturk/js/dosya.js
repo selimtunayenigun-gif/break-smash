@@ -3,7 +3,7 @@
 const R=document.documentElement,PK='paket' in R.dataset,url=n=>new URL('../d/'+n,import.meta.url);
 /* admin sürümü: her şey açık, para bitmez, kayıt ayrı */
 export const ADMIN='admin' in R.dataset;
-const al=async n=>{const r=await fetch(url(n));if(!r.ok)throw Error(n+' '+r.status);return r};
+const al=async n=>{const c=new AbortController(),z=setTimeout(()=>c.abort(),25e3);let r;try{r=await fetch(url(n),{signal:c.signal})}finally{clearTimeout(z)}if(!r.ok)throw Error(n+' '+r.status);return r};
 const coz=s=>{const t=atob(s),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);return b};
 const kume=new Map();
 export async function veri(n){
