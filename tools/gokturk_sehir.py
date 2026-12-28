@@ -50,6 +50,7 @@ def buildings():
         if un.area>.6*bg[b].area:kill[b]=True
         elif ph[k].max()>25:fl[b]=min(fl[b],5);h[b]=0
     ax=np.load(MID+'/anit_idx.npy') if os.path.exists(MID+'/anit_idx.npy') else [];kill[ax]=True  # elle modellenen ve gokturk_anit.py ile örülen yapılar
+    ab=shapely.union_all(shapely.buffer(shapely.make_valid(bg[ax]),2.)) if len(ax) else shapely.Point(1e9,0);shapely.prepare(ab);pt=shapely.point_on_surface(bg);kill|=shapely.contains(ab,pt);q=q[~shapely.contains(ab,shapely.point_on_surface(g[q]))]
     big=(ar>9000)&(np.maximum(h,fl*3.2)>70);fl[big]=np.minimum(fl[big],7);h[big]=0
     add=[]
     for k in q:
@@ -60,6 +61,7 @@ def buildings():
     med=np.load(U+'/med.npy').astype(np.float32)/1e4;N=med.shape[0];J=np.clip(((zz+HALF)/56000*N),0,N-1).astype(int);I=np.clip(((x+HALF)/56000*N),0,N-1).astype(int)
     b=nd.uniform_filter(med[...,0],2)[J,I]/(nd.uniform_filter(med[...,2],2)[J,I]+1e-3);f=fl[i];c=cl[i];A=ar[i];n=len(i)
     hist,_,_=np.histogram2d(z['cz'],z['cx'],bins=560,range=[[-HALF,HALF]]*2,weights=np.minimum(ar[:n0],4000));den=nd.gaussian_filter(hist,1.2)[np.clip((zz+HALF)/100,0,559).astype(int),np.clip((x+HALF)/100,0,559).astype(int)]/1e4
+    sur=(x>-8300)&(x<-2750)&(zz>2300)&(zz<7300);f=np.where(sur&(h[i]<=2),np.minimum(f,6.2),f)
     old=np.zeros(n,bool)
     for a,q,r in OLDZ:old|=np.hypot(x-a,zz-q)<r
     ind=np.isin(c,['industrial','warehouse','retail','supermarket','hangar','factory','storage_tank','transportation','train_station','stadium','sports_centre','greenhouse','mall']);off=np.isin(c,['commercial','office','hotel'])
@@ -105,7 +107,7 @@ def areas():
             v=m.get(c,0)
             if v and 'Polygon' in q.geom_type and (v not in(1,2,7,8,14) or q.area<4e6):put(v,q)
     return o
-def coast(segl):
+def coast(segl,B):
     t,g=read(G+'/water.parquet');k=[];st,cl=t['subtype'].to_pylist(),t['class'].to_pylist()
     for s,c,q in zip(st,cl,g):
         if s in('ocean','lake','reservoir','river','water','canal') and c not in('swimming_pool','wastewater','reflecting_pool') and 'Polygon' in q.geom_type and (s=='ocean' or q.area>12000):k.append(q)
@@ -123,12 +125,13 @@ def coast(segl):
     jj,ii=np.where(abs(sd)<34);pts=shapely.points((ii+.5)/s-HALF,(jj+.5)/s-HALF);sg=[shapely.LineString(c[a:a+12]) for r in near for c in [shapely.get_coordinates(r)] for a in range(0,len(c)-1,11) if len(c[a:a+12])>1];tr=shapely.STRtree(np.array(sg,object))
     ix,ds=tr.query_nearest(pts,return_distance=True,all_matches=False);sh=shapely.contains_xy(big,(ii+.5)/s-HALF,(jj+.5)/s-HALF);v=np.zeros(len(pts));v[ix[0]]=ds;sd[jj,ii]=np.where(sh,v,-v)
     say('kıyı alanı')
-    rn=raster([q for c,q in segl if (c&15)<=6],1400);dr=nd.distance_transform_edt(rn==0)*40;o=[];inn=shapely.box(-HALF+30,-HALF+30,HALF-30,HALF-30)
+    rn=raster([q for c,q in segl if (c&15)<=7],2800);dr=nd.distance_transform_edt(rn==0)*20;bn=np.zeros((2800,2800),bool);bn[np.clip((B['z']+HALF)/20,0,2799).astype(int),np.clip((B['x']+HALF)/20,0,2799).astype(int)]=1;db=nd.distance_transform_edt(~bn)*20
+    tl,gl=read(G+'/land.parquet',['geometry','class']);pj=raster([q for c,q in zip(tl['class'].to_pylist(),gl) if c in('beach','sand') and 'Polygon' in q.geom_type],2800);dp=nd.distance_transform_edt(pj==0)*20;ok=((dr<66)|(db<74))&(dp>45);o=[];inn=shapely.box(-HALF+30,-HALF+30,HALF-30,HALF-30)
     for r in near:
         l=shapely.intersection(shapely.LineString(shapely.get_coordinates(r)),inn)
         for q in shapely.get_parts(l):
             if q.geom_type!='LineString' or q.length<8:continue
-            c=shapely.get_coordinates(shapely.segmentize(shapely.simplify(q,.8),45));m=(c[:-1]+c[1:])/2;u=dr[np.clip((m[:,1]+HALF)/40,0,1399).astype(int),np.clip((m[:,0]+HALF)/40,0,1399).astype(int)]<62
+            c=shapely.get_coordinates(shapely.segmentize(shapely.simplify(q,.8),45));m=(c[:-1]+c[1:])/2;u=ok[np.clip((m[:,1]+HALF)/20,0,2799).astype(int),np.clip((m[:,0]+HALF)/20,0,2799).astype(int)];u=nd.binary_closing(np.pad(u,4,mode='edge'),iterations=3)[4:-4] if len(u)>2 else u
             a=0
             while a<len(u):
                 e=a
@@ -183,7 +186,7 @@ if __name__=='__main__':
     os.makedirs(OUT+'/p',exist_ok=True)
     for f in os.listdir(OUT+'/p'):os.remove(f'{OUT}/p/{f}')
     B=buildings();say('bina',len(B['x']),'stil',np.bincount(B['st']),'kiremit',round(B['P'].mean(),2))
-    S=segs();say('yol',len(S));sd,quay,pier=coast(S);say('rıhtım',len(quay),'iskele',len(pier));J,I=np.clip((B['z']+HALF)/56000*4096,0,4095).astype(int),np.clip((B['x']+HALF)/56000*4096,0,4095).astype(int);ya=(sd[J,I]>-42)&(B['A']<760)&(B['f']<5.5)&(B['x']>-1500)&(B['x']<6600)&(B['z']>-12500)&(B['z']<2000)&(B['z']<1500-B['x']*.0)&(B['st']!=3);B['st'][ya]=6;B['P'][ya]=True;say('yalı',int(ya.sum()));AR=areas();say('alan',len(AR));MI=misc();say('direk/ağaç',len(MI))
+    S=segs();say('yol',len(S));sd,quay,pier=coast(S,B);say('rıhtım',len(quay),'iskele',len(pier));J,I=np.clip((B['z']+HALF)/56000*4096,0,4095).astype(int),np.clip((B['x']+HALF)/56000*4096,0,4095).astype(int);ya=(sd[J,I]>-42)&(B['A']<760)&(B['f']<5.5)&(B['x']>-1500)&(B['x']<6600)&(B['z']>-12500)&(B['z']<2000)&(B['z']<1500-B['x']*.0)&(B['st']!=3);B['st'][ya]=6;B['P'][ya]=True;say('yalı',int(ya.sum()));AR=areas();say('alan',len(AR));MI=misc();say('direk/ağaç',len(MI))
     np.save(MID+'/sd.npy',sd.astype(np.float32));pack(np.clip(np.round(sd/2.5),-100,100).astype(int)+100,'kiyi')
     # ---- uydu dokusu: su üstü kıyı renkleriyle doldurulur ----
     med=np.load(U+'/med.npy').astype(np.float32)/1e4;N=med.shape[0];wat=nd.zoom(sd,N/4096,order=1)>-6;rgb=med[...,:3].copy()

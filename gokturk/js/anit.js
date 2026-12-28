@@ -2,9 +2,9 @@
 import * as T from './lib/three.module.min.js';
 import {Build,solidMat,shSolid} from './build.js';
 import {H,ground,rng} from './map.js';
-const LEAD='#7d8b92',TILE='#a4543a';
+const LEAD='#7d8b92',TILE='#8c5e4b';
 //            duvar, desen, çatı, çatı deseni, silme
-const BI=[['#e6dcc6',2,'#87929a',3,'#f4eddd'],['#cdb68c',2,TILE,11,'#dccaa4'],['#a35a42',2,'#8d4a3a',11,'#d9c9a8'],['#c2b28f',1,'#9b9484',5,'#d3c6a6'],['#7d95a1',4,'#aeb3b3',5,'#d4d9da'],['#d5d0c5',9,'#a9a69c',5,'#e4e0d6'],['#d9cdb4',2,LEAD,3,'#e6dcc6'],['#c6b187',1,TILE,11,'#d3c6a6'],['#d6c8ab',2,LEAD,3,'#e6dcc6'],['#c9b995',1,LEAD,3,'#d8cbaa'],['#efe9dc',10,TILE,11,'#ffffff'],['#b98d6c',2,LEAD,3,'#d9c9a8']];
+const BI=[['#e6dcc6',2,'#87929a',3,'#f4eddd'],['#cdb68c',2,TILE,11,'#dccaa4'],['#a35a42',2,'#85503f',11,'#d9c9a8'],['#c2b28f',1,'#9b9484',5,'#d3c6a6'],['#7d95a1',4,'#aeb3b3',5,'#d4d9da'],['#d5d0c5',9,'#a9a69c',5,'#e4e0d6'],['#d9cdb4',2,LEAD,3,'#e6dcc6'],['#c6b187',1,TILE,11,'#d3c6a6'],['#d6c8ab',2,LEAD,3,'#e6dcc6'],['#c9b995',1,LEAD,3,'#d8cbaa'],['#efe9dc',10,TILE,11,'#ffffff'],['#b98d6c',2,LEAD,3,'#d9c9a8']];
 const YAL=['#efe9dc','#a5392c','#e9dcc0','#dfe6e2','#e8d3b8','#c9d6d2'];
 export class Anit{
   constructor(g){this.g=g;this.items=[];this.groups=[]}
@@ -15,7 +15,7 @@ export class Anit{
   one(b,it,cx,cz){const X=it.x-cx,Z=it.z-cz,st=it.s,[wc,wp,rc,rp,cc]=BI[st],R=rng(it.x*31+it.z*7),W=it.w.map(w=>{const o=[];for(let i=0;i<w.length;i+=2)o.push([w[i]/10,w[i+1]/10]);return o});
     let lo=1e9,hi=-1e9;for(const p of W[0]){const g=ground(it.x+p[0],it.z+p[1]);lo=Math.min(lo,g);hi=Math.max(hi,g)}const y0=Math.max(1.8,lo+Math.min(hi-lo,8)*.5),yb=lo-2,h=it.h,top=y0+h;const col=st===10?YAL[R()*YAL.length|0]:wc;b.seed(R()*255);
     const o={x:it.x,z:it.z,w:W,y0:yb,y1:top,n:it.n,s:st,yr:y0,b:it.b,r:0};for(const p of W[0])o.r=Math.max(o.r,Math.hypot(p[0],p[1]));this.items.push(o);
-    if(st===7){const a=it.a;o.y1=y0+9;for(let i=0;i<it.c.length;i+=5){const x=it.c[i]/10,z=it.c[i+1]/10,w=it.c[i+2]/10,d=it.c[i+3]/10,hh=it.c[i+4]/10,g=ground(it.x+x,it.z+z);b.at(X+x,0,Z+z,-a,q=>{q.s(wc,.9,0,1).box(w,hh-1.4+3,d,0,g-3,0);q.s(R()<.2?'#8c6a55':['#a4543a','#994b33','#ad6246'][R()*3|0],.86,0,11);const u=w/2+.3,v=d/2+.25,y=g+hh-1.4,t=y+Math.min(2.6,d*.2);q.quad([-u,y,v],[u,y,v],[u,t,0],[-u,t,0]).quad([u,y,-v],[-u,y,-v],[-u,t,0],[u,t,0]);q.s(wc,.9,0,1);for(const e of[-1,1])q.quad([e*w/2,y,-v*e],[e*w/2,y,v*e],[e*w/2,t-.1,.01*e],[e*w/2,t-.1,-.01*e]);if(R()<.35)q.s('#8f8a7e',.8).box(1,1.5,1,(R()-.5)*w*.7,t-.6,(R()-.5)*d*.4)})}
+    if(st===7){const a=it.a;o.y1=y0+9;for(let i=0;i<it.c.length;i+=5){const x=it.c[i]/10,z=it.c[i+1]/10,w=it.c[i+2]/10,d=it.c[i+3]/10,hh=it.c[i+4]/10,g=ground(it.x+x,it.z+z);b.at(X+x,0,Z+z,-a,q=>{q.s(wc,.9,0,1).box(w,hh-1.4+3,d,0,g-3,0);q.s(R()<.2?'#8c6a55':['#875947','#7d5343','#946652'][R()*3|0],.86,0,11);const u=w/2+.3,v=d/2+.25,y=g+hh-1.4,t=y+Math.min(2.6,d*.2);q.quad([-u,y,v],[u,y,v],[u,t,0],[-u,t,0]).quad([u,y,-v],[-u,y,-v],[-u,t,0],[u,t,0]);q.s(wc,.9,0,1);for(const e of[-1,1])q.quad([e*w/2,y,-v*e],[e*w/2,y,v*e],[e*w/2,t-.1,.01*e],[e*w/2,t-.1,-.01*e]);if(R()<.35)q.s('#8f8a7e',.8).box(1,1.5,1,(R()-.5)*w*.7,t-.6,(R()-.5)*d*.4)})}
       /* Cevahir ve Sandal bedestenleri: kurşun kubbeler */
       for(const[x,z,n,m]of[[-4360,4924,5,3],[-4224,4884,5,4]]){const g=ground(x,z);b.at(x-cx,g,z-cz,-a,q=>{q.s('#b59c78',.9,0,1).box(n*8.6,10.5,m*8.6);for(let i=0;i<n;i++)for(let j=0;j<m;j++)q.s(LEAD,.46,.3,3).dome(3.9,2.9,(i-(n-1)/2)*8.6,10.5,(j-(m-1)/2)*8.6,16,5)})}return}
     /* duvarlar, su basman ve saçak silmesi */
