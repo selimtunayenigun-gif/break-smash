@@ -28,7 +28,7 @@ function geo(w,h){const b=new Build(),l=w*1.08,Z=[];for(let z=-l;z<=l+.01;z+=l/4
   b.at(-w*.66,0,-l*.70,.4,q=>{q.s('#3f6a52',.5,.2).box(2,1.1,1.1,0,.34,0);q.s('#1a1f22',.7).box(1.5,.5,.04,-.1,.6,.56);q.s('#17191a',.85);for(const x of[-.7,.7])for(const z of[-.5,.5])q.at(x,.22,z,0,e=>e.box(.36,.36,.14,0,-.18,0));q.s('#e0a92f',.5).tube([[1,.5,0],[1.8,.35,0]],.04,6)});
   b.s('#5c6146',.75,0,6);b.at(w*.70,0,l*.60,.3,q=>q.box(1.6,.7,.9,0,0,0).box(1.4,.6,.8,.05,.7,.02));
   /* oturma köşesi ve ekip */
-  b.at(-w*.62,0,l*.10,1.9,q=>kisi(q,'#2f5d8c','bel'));b.at(w*.52,0,-l*.42,-.9,q=>kisi(q,'#b5281f','yan'));b.at(-w*.30,0,-l*.80,.2,q=>kisi(q,'#7a3f9a','yuru'));
+  b.at(-w*.62,0,l*.10,1.9,q=>kisi(q,'#2f5d8c','bel'));b.at(w*.74,0,-l*.74,-.9,q=>kisi(q,'#b5281f','yan'));b.at(-w*.30,0,-l*.80,.2,q=>kisi(q,'#7a3f9a','yuru'));
   return b.geo()}
 export class Oda{
   constructor(){this.s=new T.Scene();this.sh=new T.Scene();this.s.matrixWorldAutoUpdate=false;this.sh.matrixWorldAutoUpdate=false;this.c={};
