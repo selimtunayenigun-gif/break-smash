@@ -1,4 +1,5 @@
 // İstanbul haritası: yükselti, kıyı, bitki, yoğunluk ve uydu görüntüsü. Hem oyun (JS) hem ekran kartı (GLSL) aynı sayıları okur.
+import {veri} from './dosya.js';
 export const SIZE=56000,HALF=28000,N=2048,CELL=SIZE/N;
 export const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)};
 export const hash=(x,y,k=0)=>{let a=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(k,1274126177))|0;a=Math.imul(a^a>>>13,1274126177);a^=a>>>16;return(a>>>8)/16777216};
@@ -14,8 +15,7 @@ export const AIRPORTS=[
 export const FLATS=AIRPORTS.map(a=>({...a,f:500}));
 
 async function bin(name,w,h,wide,onp){
-  const r=await fetch(new URL(`../d/${name}.bin`,import.meta.url));if(!r.ok)throw Error(name+' '+r.status);
-  const raw=new Uint8Array(await r.arrayBuffer());onp?.(raw.length);
+  const raw=await veri(name);onp?.(raw.length);
   const b=raw[0]===31&&raw[1]===139?new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):raw;
   if(!w)return b;
   const o=wide?new Int32Array(w*h):new Uint8Array(w*h),n=w*h;

@@ -1,4 +1,5 @@
 // Arayüz: hangar menüsü, gök şeridi, garaj, görev seçimi, telsiz, sonuç ekranı.
+import {ADMIN} from './dosya.js';
 import {GUNS,MSL,UPS,upPrice,CH,MISSIONS,CHAL} from './data.js';
 import {SPEC,ORDER} from './flight.js';
 import {PAINTS} from './planes.js';
@@ -40,7 +41,7 @@ export class Ui{
   show(k){this.home.hidden=k!=='home';this.fly.hidden=k!=='fly';document.documentElement.dataset.v=k;if(k==='home'){this.close();this.home0()}}
   panel(t,cls=''){const p=this.pan;p.hidden=false;p.className='pan '+cls;p.innerHTML='';const hd=el('header','',`<h2>${t}</h2>`);const x=this.btn('back','Geri',()=>{this.close();this.home0()});hd.prepend(x);p.append(hd);const b=el('div','body');p.append(b);this.home.classList.add('has');p.scrollTop=0;return b}
   close(){this.pan.hidden=true;this.home.classList.remove('has');this.app.hangar?.go('ana');this.tab=null;if(this.app.shown!==this.d.plane)this.app.preview()}
-  open(i){const d=this.d,q=MISSIONS[i];if(i===0||d.done[MISSIONS[i-1].id]||d.done[q.id])return 1;if(MISSIONS[i-1].ch!==q.ch)return MISSIONS.filter(m=>m.ch===q.ch-1&&d.done[m.id]).length>=3;return 0}
+  open(i){const d=this.d,q=MISSIONS[i];if(ADMIN||i===0||d.done[MISSIONS[i-1].id]||d.done[q.id])return 1;if(MISSIONS[i-1].ch!==q.ch)return MISSIONS.filter(m=>m.ch===q.ch-1&&d.done[m.id]).length>=3;return 0}
   missions(){const b=this.panel('Görevler'),d=this.d,A=this.app;let ch=-1,sec;MISSIONS.forEach((q,i)=>{if(q.ch!==ch){ch=q.ch;const L=MISSIONS.filter(m=>m.ch===ch);sec=el('section','chap',`<h3>${CH[ch]}<small>${L.filter(m=>d.done[m.id]).length} / ${L.length}</small></h3>`);b.append(sec)}const o=this.open(i),r=this.btn('row'+(o?'':' lock'),`<span class="rn"><b>${q.name}</b><small>${o?q.brief:'Önceki görevi bitir'}</small></span><span class="re">${o?stars(d.done[q.id]||0)+`<small>${nf(q.rew)} akçe</small>`:''}</span>`,()=>o&&A.fly('gorev',q));r.disabled=!o;sec.append(r)})}
   chals(){const b=this.panel('Meydan okuma'),d=this.d;b.append(el('p','lead','Kendi uçağınla, süreye karşı. Hava ve saat hangarda bıraktığın gibi olur.'));for(const q of CHAL){const t=d.best[q.id];b.append(this.btn('row',`<span class="rn"><b>${q.name}</b><small>${q.brief}</small><small class="tm">Altın ${fmt(q.m[0])} · Gümüş ${fmt(q.m[1])} · Bronz ${fmt(q.m[2])}</small></span><span class="re">${stars(d.med[q.id]||0)}<small>${t?fmt(t):'—'}</small></span>`,()=>this.app.fly('meydan',q)))}}
   war(){const b=this.panel('Savaş','short'),d=this.d;b.append(el('p','lead','Kara Kanat dalga dalga gelir. Her dalga daha kalabalık, her beşinci dalgada bir bombardıman uçağı var. Dalga aralarında uçağın onarılır.'));b.append(el('p','fact',`<span>En iyi dalga</span><b>${d.wave||'—'}</b>`),el('p','fact',`<span>Düşürülen</span><b>${nf(d.kills)}</b>`),el('p','fact',`<span>Silah</span><b>${GUNS[d.gun].name}</b>`));b.append(this.btn('go','Havalan',()=>this.app.fly('savas',{id:'savas',name:'Savaş',air:[-2500,1100,8500,-.4,170]})))}

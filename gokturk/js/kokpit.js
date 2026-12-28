@@ -61,7 +61,7 @@ export class Kokpit{
     o.mx.forEach((x,i)=>{const s=add(this['p'+o.mw]||(this['p'+o.mw]=new T.PlaneGeometry(o.mw,o.mh)),this.sm[o.ek[i]]);s.position.set(x,py,pz);s.rotation.x=-.138});for(const m of this.sm)m.uniforms.uEn.value=o.mw/o.mh;
     pl.g.add(q);q.visible=false;if(o.hud){const h=o.hud,s=this.gl=new T.Mesh(this.hg||(this.hg=new T.PlaneGeometry(1,1)),this.gm),d=new T.Object3D();d.position.set(0,o.y+.11*h,o.z-.052);d.scale.set(.19*h,.19*h,1);d.rotation.x=.04;q.add(d);s.matrixAutoUpdate=s.matrixWorldAutoUpdate=false;s.matrixWorld=d.matrixWorld;s.frustumCulled=false;s.renderOrder=4;s.visible=false;this.g.fx.add(s)}}
   detach(){if(this.gl){this.g.fx.remove(this.gl);this.gl=null}if(this.grp){this.grp.parent?.remove(this.grp);this.grp=null}this.pl=null}
-  show(v){const pl=this.pl;if(!pl)return;if(this.grp)this.grp.visible=v;if(this.gl)this.gl.visible=v;const e=pl.md.eye,q=pl.mat.uniforms.uEye.value;q.set(e[0],e[1],e[2],v&&this.o?(this.o.genis?1.7:.78):0)}
+  show(v){const pl=this.pl;if(!pl)return;v=!!v;if(this.grp)this.grp.visible=v;if(this.gl)this.gl.visible=v;const e=pl.md.eye,q=pl.mat.uniforms.uEye.value;q.set(e[0],e[1],e[2],v&&this.o?(this.o.genis?1.7:.78):0)}
   tick(G){const me=G.me,u=this.u;if(!me||!this.grp?.visible)return;u.uE.value=1/this.sky.exp;u.uPl.value.set(me.p.x,me.p.z,me.yaw,me.p.y);u.uAt.value.set(me.pitch,me.bank,me.V/me.s.max,me.ab?1:me.thr*.9);u.uGa.value.set(clamp(me.hp/me.hpMax),me.ab?1:0,G.mmax?G.mn/G.mmax:1-(G.heat||0),me.G)}
 }
 /* pervane diski: devir artınca kanatlar yerini yarı saydam bir diske bırakır */

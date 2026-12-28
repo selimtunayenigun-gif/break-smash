@@ -1,4 +1,5 @@
 // Gerçek ayak izinden yükselen yapılar: saraylar, kışlalar, garlar, hanlar, hamamlar, Topkapı Sarayı, Kapalıçarşı (tools/gokturk_anit.py çıktısı).
+import {veri} from './dosya.js';
 import * as T from './lib/three.module.min.js';
 import {Build,solidMat,shSolid} from './build.js';
 import {H,ground,rng} from './map.js';
@@ -8,7 +9,7 @@ const BI=[['#e6dcc6',2,'#87929a',3,'#f4eddd'],['#cdb68c',2,TILE,11,'#dccaa4'],['
 const YAL=['#efe9dc','#a5392c','#e9dcc0','#dfe6e2','#e8d3b8','#c9d6d2'];
 export class Anit{
   constructor(g){this.g=g;this.items=[];this.groups=[]}
-  async load(onp){const r=await fetch(new URL('../d/anit.bin',import.meta.url));if(!r.ok)throw Error('anit '+r.status);const a=await r.arrayBuffer();onp?.(a.byteLength);const b=new Uint8Array(a);this.d=JSON.parse(await new Response(b[0]===31?new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip')):a).text());return this}
+  async load(onp){const a=await veri('anit');onp?.(a.byteLength);const b=new Uint8Array(a);this.d=JSON.parse(await new Response(b[0]===31?new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip')):a).text());return this}
   build(){const G=new Map();for(const it of this.d){const k=Math.floor(it.x/900)*1000+Math.floor(it.z/900);let q=G.get(k);if(!q)G.set(k,q=[]);q.push(it)}
     for(const L of G.values()){let cx=0,cz=0;for(const i of L){cx+=i.x/L.length;cz+=i.z/L.length}cx=Math.round(cx);cz=Math.round(cz);const b=new Build(1);for(const i of L)this.one(b,i,cx,cz);const geo=b.geo(),m=new T.Mesh(geo,solidMat),s=new T.Mesh(geo,shSolid);for(const q of[m,s]){q.matrixAutoUpdate=false;q.matrixWorld.makeTranslation(cx,0,cz)}s.frustumCulled=false;s.layers.enable(1);s.layers.enable(2);this.g.solid.add(m);this.g.shA.add(s);this.groups.push({m,s,x:cx,z:cz,r:geo.boundingSphere.radius})}
     this.d=null}
