@@ -2,8 +2,10 @@
 // Yerler uydunun bitki değerinden, park, mezarlık ve orman alanlarından ve haritada tek tek işlenmiş ağaçlardan gelir.
 import * as T from './lib/three.module.min.js';
 import {U,mat} from './glsl.js';
-import {veg,shore,cover,hash,rng,clamp,smooth,ground} from './map.js';
+import {veg,shore,cover,hash,rng,clamp,smooth,ground,AIRPORTS} from './map.js';
 import {half} from './yer.js';
+/* pist, apron ve terminal çevresinde ağaç olmaz */
+export const pist=(x,z)=>{for(const a of AIRPORTS){if(Math.abs(x-a.x)>6500||Math.abs(z-a.z)>6500)continue;const ic=(q,l,w)=>{const c=Math.cos(q.a),s=Math.sin(q.a),dx=x-q.x,dz=z-q.z;return Math.abs(dx*c+dz*s)<l&&Math.abs(-dx*s+dz*c)<w||Math.abs(-dx*s-dz*c)<l&&Math.abs(dx*c-dz*s)<w};if(a.id!=='istanbul'&&ic(a,a.l,a.w))return 1;for(const r of a.runs)if(ic(r,r.l+260,r.w+170))return 1}return 0};
 const TC=256,KC=1024,KG=60,COL=8,ROW=4;
 /* ---- yaprak dokusu: geniş yaprak, küçük yaprak, çam iğnesi, servi pulu ---- */
 function leafTex(){const S=256,W=S*4,cv=[0,1].map(()=>{const c=document.createElement('canvas');c.width=W;c.height=S;return c}),[L,A]=cv.map(c=>c.getContext('2d',{willReadFrequently:true})),R=rng(77);L.fillStyle='#777';L.fillRect(0,0,W,S);A.fillStyle='#000';A.fillRect(0,0,W,S);
@@ -36,7 +38,7 @@ vec3 leafC(float col,float s,float hue,vec3 sat3,out float bare){bare=0.;bool pi
   if(!pine){g=mix(g,vec3(.066,.086,.020),uMev.x*.45*hue);vec3 au=mix(vec3(.16,.105,.015),vec3(.15,.042,.010),fract(s*7.3));g=mix(g,au,uMev.y*smoothstep(.05,.75,hue+uMev.y*.3));bare=uMev.z;g=mix(g,vec3(.060,.048,.034),uMev.z*.85);if(s>.94&&hue>.5)g=mix(g,vec3(.150,.042,.092),uMev.w);}
   return mix(g,sat3*vec3(.92,1.02,.72),.30);}`;
 export class Trees{
-  constructor(g,yer){this.g=g;this.yer=yer;this.cells=new Map();this.k=1;this.n=0;this.drawn=0;this.todo=null;const leaf=this.leaf=leafTex();this.near=KIND.map((k,i)=>i<5?model(k,SEED[i],[620,640,460,520,300][k],.86):null);this.atlas(256);
+  constructor(g,yer){this.g=g;this.yer=yer;this.cells=new Map();this.k=1;this.n=0;this.drawn=0;this.todo=null;const leaf=this.leaf=leafTex();this.near=KIND.map((k,i)=>i<5?model(k,SEED[i],[400,410,300,340,210][k],1.04):null);this.atlas(256);
     this.u={uAtl:{value:this.at.texture},uLeaf:{value:leaf},uFar:{value:1500},uNear:{value:120},uKR:{value:5000},uMev:{value:new T.Vector4(0,0,0,0)}};
     const qd=this.qd=new T.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3),qi=this.qi=new T.BufferAttribute(new Uint16Array([0,1,2,0,2,3]),1);
     const VS=`uniform float uNear,uFar,uKR;
@@ -93,7 +95,7 @@ vec4 at(float r,float l){return textureLod(uAtl,(vec2(vI.x,r)+clamp(vK,.012,.988
   cell(i,j){const x0=i*TC,z0=j*TC,A=[],B=[],R=rng(i*7919+j*104729),yr=this.yer,sk=this.skip;let tmp=0,y0=0;
     /* Boğaz yamaçları: fıstık çamı ve erguvan */
     const cx=x0+128,cz=z0+128,sd=shore(cx,cz),bog=cx>-3500&&cx<9000&&cz>-15000&&cz<4500&&sd>-900,pb=hash(Math.floor(x0/420),Math.floor(z0/420),4)<(cz>15000||cx>14000&&cz>9000?.8:.20);
-    const push=(x,z,c,h,w)=>{if(sk&&Math.hypot(x-sk[0],z-sk[1])<sk[2])return;const y=ground(x,z)-.25;y0+=y;A.push(x-x0,y,z-z0,h);const q=R(),e=R();B.push(c,q*255,clamp(w*127.5,0,255),(q>.93&&!bog?e*.5:e)*255)},pick=(t,r)=>t===0?(r<.5?0:5):t===1?(r<.5?1:6):t===3?(r<.5?3:7):t;
+    const push=(x,z,c,h,w)=>{if(pist(x,z))return;if(sk&&Math.hypot(x-sk[0],z-sk[1])<sk[2])return;const y=ground(x,z)-.25;y0+=y;A.push(x-x0,y,z-z0,h);const q=R(),e=R();B.push(c,q*255,clamp(w*127.5,0,255),(q>.93&&!bog?e*.5:e)*255)},pick=(t,r)=>t===0?(r<.5?0:5):t===1?(r<.5?1:6):t===3?(r<.5?3:7):t;
     for(const[a,b]of[[1,1],[TC-1,1],[1,TC-1],[TC-1,TC-1]])if(!yr.ok(yr.at(x0+a,z0+b)))tmp=1;
     for(let n=0;n<560;n++){const x=x0+R()*TC,z=z0+R()*TC,t=R(),r=R(),q=R(),v=veg(x,z);if(v<.02&&t>.10)continue;const oc=yr.occAt(x,z);if(oc&3)continue;const a=oc>>2;if(a===3||a===5||a===10||a===11||a===13||a===15)continue;if(shore(x,z)>-5)continue;const cv=cover(x,z);
       const p=a===4?.62:a===1?Math.max(.36,v):a===6?.12:a===2?Math.max(.10,smooth(.10,.8,v)*.6):Math.max(smooth(.14,.78,v)*(cv>.06?.62:1),smooth(.03,.16,cv)*(.055+.62*v));if(t>p)continue;if(a===4){r<.72?push(x,z,4,9+q*8,1):push(x,z,pick(q<.5?0:1,r*3%1),7+q*5,1);continue}
@@ -120,7 +122,7 @@ vec4 at(float r,float l){return textureLod(uAtl,(vec2(vI.x,r)+clamp(vK,.012,.988
 export class Koru{
   constructor(g,yer,trees){this.g=g;this.yer=yer;this.tr=trees;this.live=new Map();this.R=5000;this.u=trees.u;this.sph=new T.Sphere();this.fru=new T.Frustum();this.pm=new T.Matrix4()}
   make(ci,cj){const x0=ci*KC-28000,z0=cj*KC-28000,R=rng(ci*7919+cj*7717),t=this.yer.get(this.yer.at(x0+1,z0+1)),L=[],st=KC/KG;if(!t)return{x:x0,z:z0,n:0,ci,cj};const oc=this.yer.occ(t);
-    for(let j=0;j<KG;j++)for(let i=0;i<KG;i++){const x=x0+(i+.1+R()*.8)*st,z=z0+(j+.1+R()*.8)*st,r=R(),e=R(),v=veg(x,z),cv=cover(x,z);if(v<.28&&(cv<.05||r>.32))continue;const q=oc[((z-t.z)/4|0)*1024+((x-t.x)/4|0)];if(q&3)continue;const a=q>>2;if(a===3||a===5||a===10||a===11||a===13||a===14||a===15)continue;const p=a===4?.55:cv>.07?smooth(.28,.58,v):a===1?smooth(.25,.6,v)*.9:Math.max(smooth(.40,.9,v)*.7,smooth(.03,.16,cv)*(.045+.55*v));if(r>p||shore(x,z)>-9)continue;
+    for(let j=0;j<KG;j++)for(let i=0;i<KG;i++){const x=x0+(i+.1+R()*.8)*st,z=z0+(j+.1+R()*.8)*st,r=R(),e=R(),v=veg(x,z),cv=cover(x,z);if(v<.28&&(cv<.05||r>.32))continue;if(pist(x,z))continue;const q=oc[((z-t.z)/4|0)*1024+((x-t.x)/4|0)];if(q&3)continue;const a=q>>2;if(a===3||a===5||a===10||a===11||a===13||a===14||a===15)continue;const p=a===4?.55:cv>.07?smooth(.28,.58,v):a===1?smooth(.25,.6,v)*.9:Math.max(smooth(.40,.9,v)*.7,smooth(.03,.16,cv)*(.045+.55*v));if(r>p||shore(x,z)>-9)continue;
       const pb=hash(Math.floor(x/420),Math.floor(z/420),4)<(z>15000||x>14000&&z>9000?.8:.20),c=a===4&&e<.7?4:e<(pb?.62:.08)?(e*50|0)%2?3:7:[0,1,5,6][(e*97|0)%4];L.push(x-x0,ground(x,z)-1,z-z0,(Math.min(255,(c===4?13:cv>.07?14+R()*6:9+R()*5)*8)|0)+c*256)}
     const n=L.length/4,o={x:x0,z:z0,n,ci,cj};if(!n)return o;const ix=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=R()*(i+1)|0,k=ix[i];ix[i]=ix[j];ix[j]=k}const A=new Uint16Array(n*4);ix.forEach((k,i)=>{A[i*4]=L[k*4]*32;A[i*4+1]=(L[k*4+1]+120)*64;A[i*4+2]=L[k*4+2]*32;A[i*4+3]=L[k*4+3]});
     const g=new T.InstancedBufferGeometry();g.setAttribute('position',this.tr.qd);g.setIndex(this.tr.qi);g.setAttribute('iA',new T.InstancedBufferAttribute(A,4));const m=o.m=new T.Mesh(g,this.tr.mk);m.frustumCulled=false;m.matrixAutoUpdate=false;m.matrixWorld.identity();m.matrixWorld.elements[12]=x0;m.matrixWorld.elements[14]=z0;this.g.solid.add(m);let y=0;for(let i=0;i<n;i++)y+=L[i*4+1];o.y=y/n;return o}

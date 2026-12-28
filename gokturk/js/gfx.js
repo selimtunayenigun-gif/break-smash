@@ -4,7 +4,7 @@ import {U,pass,run,rt,requality,quality} from './glsl.js';
 import {clamp} from './map.js';
 /* k: görüntü ölçeği, c: bulut ölçeği, r: şehir yarıçapı */
 export const LEVELS={
-  dusuk:{name:'Düşük',k:.72,c:.22,cs:22,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,mid:0,cep:170,fs:6},
+  dusuk:{name:'Düşük',k:.88,c:.2,cs:22,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,mid:0,cep:170,fs:6},
   orta:{name:'Orta',k:.9,c:.28,cs:30,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,mid:1,cep:320,fs:4},
   yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:10000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420,mid:1,cep:480,fs:3},
   ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:14000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700,mid:1,cep:700,fs:2}};
@@ -61,7 +61,8 @@ void main(){vec2 u=vUv;
 #define LM(v) (dot(min(v,vec3(30.)),L)*k/(1.+dot(min(v,vec3(30.)),L)*k))
     vec3 A=texture(tC,u+px*vec2(-1,-1)).rgb,B=texture(tC,u+px*vec2(1,-1)).rgb,C=texture(tC,u+px*vec2(-1,1)).rgb,D=texture(tC,u+px*vec2(1,1)).rgb;float la=LM(A),lb=LM(B),lc=LM(C),ld=LM(D),lm=LM(a),mn=min(lm,min(min(la,lb),min(lc,ld))),mxx=max(lm,max(max(la,lb),max(lc,ld)));
     if(mxx-mn>.04){vec2 dr=vec2(-((la+lb)-(lc+ld)),(la+lc)-(lb+ld));float rd=max((la+lb+lc+ld)*.03125,.0078);dr=clamp(dr/(min(abs(dr.x),abs(dr.y))+rd),-8.,8.)*px;vec3 e=.5*(min(texture(tC,u+dr*-.1667).rgb,vec3(60.))+min(texture(tC,u+dr*.1667).rgb,vec3(60.))),f=e*.5+.25*(min(texture(tC,u-dr*.5).rgb,vec3(60.))+min(texture(tC,u+dr*.5).rgb,vec3(60.)));float lf=LM(f);a=lf<mn||lf>mxx?e:f;}
-    col=a;}
+    /* keskinlik: komşuların aralığından taşmadan */
+    vec3 av=(A+B+C+D)*.25;a=clamp(a+(a-av)*.55,min(a,min(min(A,B),min(C,D))),max(a,max(max(A,B),max(C,D))));col=a;}
   col*=uDim;
   float ca=r2*.006;vec3 bl=vec3(texture(tB,u+c*ca).r,texture(tB,u).g,texture(tB,u-c*ca).b);col=mix(col,bl,.045)+bl*.05;
   col+=texture(tS,u).rgb*vec3(.35,.62,1.25)*.075;
@@ -111,11 +112,11 @@ void main(){vec2 u=vUv;
     this.pLm.u.tC.value=this.B.texture;this.pLm.u.uK.value=this.cut||!this.lm1?1:clamp(dt*5,.02,1);this.lm1=1;run(R,this.pLm,this.Lm);
     /* bloom zinciri */
     const b=this.b,dn=this.pDown,ex=sky.exp*(this.expK||1);dn.u.uTh.value=.9/ex;let src=this.B.texture,sw=this.w,sh=this.h;for(const t of b){dn.u.tC.value=src;dn.u.uPx.value.set(1/sw,1/sh);run(R,dn,t);dn.u.uTh.value=0;src=t.texture;sw=t.width;sh=t.height}
-    const st=this.st,s=this.pStr;s.u.tC.value=(b[2]||b[b.length-1]).texture;const w0=1/st[0].width;s.u.uPx.value=w0;run(R,s,st[0]);s.u.tC.value=st[0].texture;s.u.uPx.value=w0*4;run(R,s,st[1]);s.u.tC.value=st[1].texture;s.u.uPx.value=w0*12;run(R,s,st[0]);
+    const st=this.st,s=this.pStr;if(this.ek!==false){s.u.tC.value=(b[2]||b[b.length-1]).texture;const w0=1/st[0].width;s.u.uPx.value=w0;run(R,s,st[0]);s.u.tC.value=st[0].texture;s.u.uPx.value=w0*4;run(R,s,st[1]);s.u.tC.value=st[1].texture;s.u.uPx.value=w0*12;run(R,s,st[0]);}
     for(let i=b.length-1;i>0;i--){this.pUp.u.tC.value=b[i].texture;this.pUp.u.uPx.value.set(1/b[i].width,1/b[i].height);this.pUp.u.uK.value=.85;run(R,this.pUp,b[i-1])}
     /* ışık huzmeleri */
     const sp=U.uSun.value.clone().multiplyScalar(5e4).add(U.uCam.value).project(c),front=U.uSun.value.dot(new T.Vector3(0,0,-1).transformDirection(c.matrixWorld))>0,vis=front?clamp(1.6-Math.max(Math.abs(sp.x),Math.abs(sp.y))):0;const e=this.pEnd.u;e.uSP.value.set(sp.x*.5+.5,sp.y*.5+.5);
-    const p=this.pRay;p.u.tD.value=D;p.u.tL.value=L;p.u.uSP.value.copy(e.uSP.value);p.u.uK.value=vis;p.u.uAsp.value=c.aspect;run(R,p,this.G);
+    const p=this.pRay;p.u.tD.value=D;p.u.tL.value=L;p.u.uSP.value.copy(e.uSP.value);p.u.uK.value=vis;p.u.uAsp.value=c.aspect;if(this.ek!==false)run(R,p,this.G);
     e.uRay.value.copy(U.uSunC.value).multiplyScalar(.16);e.tC.value=this.B.texture;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.tLm.value=this.Lm.texture;e.uExp.value=ex;e.uAsp.value=c.aspect;
     e.uHot.value=vis*(this.sunVis??1);e.uP.value.set(this.fade,this.hurt,this.gee,this.gri||0);e.uRain.value=this.lensRain||0;
     e.uRe.value.multiplyMatrices(this.pv,sky.inv);e.uMB.value=dt>0&&!this.cut?clamp(.012/dt,.2,1):0;this.cut=0;run(R,this.pEnd,null);this.pv.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
