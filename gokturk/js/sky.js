@@ -21,7 +21,7 @@ export const WEATHER={
   acik:{name:'Açık',cov:.40,base:1500,top:2700,haze:1,air:1.5e-5,fog:0,wet:0,rain:0,wind:9},
   parcali:{name:'Parçalı bulutlu',cov:.56,base:1300,top:3000,haze:1.4,air:1.8e-5,fog:0,wet:0,rain:0,wind:13},
   sis:{name:'Boğaz sisi',cov:.42,base:1700,top:2700,haze:2.4,air:2.6e-5,fog:9e-4,wet:.15,rain:0,wind:4},
-  yagmur:{name:'Yağmurlu',cov:.84,base:1000,top:3200,haze:3,air:5.5e-5,fog:0,wet:1,rain:1,wind:24}};
+  yagmur:{name:'Yağmurlu',cov:.84,base:1000,top:3200,haze:3,air:1.9e-4,fog:0,wet:1,rain:1,wind:24}};
 
 export class Sky{
   constructor(R){this.R=R;this.hour=18.6;this.day=172;this.w={...WEATHER.acik};this.sun=new T.Vector3();this.moon=new T.Vector3();this.dirty=1;this.wind=new T.Vector2(3000,1500);this.fr=0;
@@ -36,11 +36,13 @@ vec3 sc(vec3 o,vec3 d,vec3 s,float I){vec2 g=sph(o,d,RG);float t=g.x>0.?g.x:sph(
 void main(){float a=(vUv.x-.5)*2.*PI,v=vUv.y*2.-1.,e=sign(v)*v*v*PI*.5;vec3 d=vec3(cos(e)*cos(a),sin(e),cos(e)*sin(a)),o=vec3(0,RG+250.,0);
   vec3 c=sc(o,d,uS,20.);if(uMI>0.)c+=sc(o,d,uMoon,20.*uMI);
   c+=uNight*(vec3(.0016,.0025,.0052)+vec3(.030,.017,.008)*exp(-abs(d.y)*9.)*.55);
-  float g=dot(c,vec3(.3,.5,.2));vec3 gr=vec3(.92,.98,1.06)*mix(g,.34*max(uS.y+.12,0.)*3.+.004*uNight,.75)*(d.y<0.?.45:.75+.35*d.y);c=mix(c,gr,uGrey);O=vec4(max(c,0.),1);}`,{u:this.u});
+  float g=dot(c,vec3(.3,.5,.2));vec3 gr=vec3(.92,.98,1.06)*mix(g,.34*max(uS.y+.12,0.)*3.+.004*uNight,.90)*(d.y<0.?.45:.75+.35*d.y);c=mix(c,gr,uGrey);O=vec4(max(c,0.),1);}`,{u:this.u});
     /* gök kubbesi: ekranı kaplar, en uzak derinlikte */
     const dome=mat(`out vec3 vD;uniform mat4 uInv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;vec4 q=uInv*vec4(p,1.,1.);vD=q.xyz/q.w-uCam;gl_Position=vec4(p,1.,1.);}`,
 `in vec3 vD;uniform vec3 uS,uMoon,uDisc;uniform float uMI,uStar;uniform mat3 uRot;
-void main(){vec3 d=normalize(vD),c=skyL(d,0.);
+void main(){vec3 d=normalize(vD),c=skyL(vec3(d.x,max(d.y,.0015),d.z),0.);
+  /* dünyanın kenarından ufka kadar: puslu deniz/kara devamı */
+  if(d.y<.0005){vec3 g=ambient(vec3(0,1,0))*vec3(.05,.07,.08)+skyL(normalize(vec3(d.x,.05,d.z)),3.)*.35;c=mix(c,air(g,uCam+d*min(uCam.y/max(-d.y,1e-5),4e5)),smoothstep(.0005,-.0015,d.y));}
   float m=dot(d,uS);c+=uDisc*(smoothstep(.99996,.999985,m)*260.+pow(max(m,0.),3000.)*2.);
   float k=dot(d,uMoon);if(k>.9995){vec3 x=normalize(cross(uMoon,vec3(0,1,0))),y=cross(x,uMoon);vec2 q=vec2(dot(d,x),dot(d,y))/.0165;float r=dot(q,q);if(r<1.){vec3 n=normalize(q.x*x+q.y*y-uMoon*sqrt(1.-r));float l=sat(dot(n,normalize(uS+uMoon*-.25))*1.3+.1);float s=texture(uNoise,q*.23+.3).r;c+=vec3(1.,.96,.88)*(l*.9+.02)*(.45+.75*s)*(.05+uStar*.5)*smoothstep(1.,.9,r);}}
   c+=vec3(.5,.6,.8)*pow(max(k,0.),900.)*uMI*2.;
@@ -106,6 +108,6 @@ void main(){vec4 q=uInv*vec4(vUv*2.-1.,1.,1.);vec3 r=normalize(q.xyz/q.w-uCam);f
       this.u.uMI.value=mI*(useMoon?1:0);this.u.uHaze.value=w.haze;this.u.uGrey.value=grey;U.uNight.value=night;U.uWet.value=w.wet;U.uCloud.value.set(w.cov,w.base,w.top,0);U.uAir.value.set(w.air,1400,w.fog*.35,95);
       const a=(this.hour/24+this.day/365)*Math.PI*2;this.dome.material.uniforms.uRot.value.setFromMatrix4(new T.Matrix4().makeRotationAxis(new T.Vector3(0,Math.sin(.716),-Math.cos(.716)),a));
       /* pozlama: gözün ışığa alışması */
-      this.exp=lerp(lerp(.40,.62,smooth(.25,.0,this.sun.y)),13,Math.pow(smooth(.06,-.17,this.sun.y),1.75))*(1+grey*.75);if(Math.abs(this.exp/(this.exp0||1e-9)-1)>.012||this.key!==this.key0&&!this.to){this.hist=0}this.exp0=this.exp;this.key0=this.key;U.uLamp.value=Math.max(night,.55*smooth(.05,-.04,this.sun.y))*1.9/this.exp;run(this.R,this.pL,this.lut)}
+      this.exp=lerp(lerp(.40,.74,smooth(.44,.03,this.sun.y)),13,Math.pow(smooth(.06,-.17,this.sun.y),1.75))*(1+grey*.75);if(Math.abs(this.exp/(this.exp0||1e-9)-1)>.012||this.key!==this.key0&&!this.to){this.hist=0}this.exp0=this.exp;this.key0=this.key;U.uLamp.value=Math.max(night,.55*smooth(.05,-.04,this.sun.y))*1.9/this.exp;run(this.R,this.pL,this.lut)}
     this.inv=(this.inv||new T.Matrix4()).multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);this.dome.material.uniforms.uInv.value.copy(this.inv)}
 }

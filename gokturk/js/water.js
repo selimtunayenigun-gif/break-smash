@@ -38,7 +38,7 @@ void main(){vec3 P=vP,V=uCam-P;float ds=length(V);V/=ds;vec2 p=vG,sc=gl_FragCoor
   /* sığlık: dipten yansıyan turkuaz */
   float dep=max(sd,0.)*.32;vec3 amb=ambient(vec3(0,1,0)),sun=uSunC*max(uSun.y,0.)*sh;vec3 li=(amb+sun*.85);float bos=smoothstep(-20500.,-15000.,p.y)*smoothstep(3500.,1500.,p.y),calm=smoothstep(-17500.,-15500.,p.y)*(1.-.75*smoothstep(4700.,6800.,p.y));
   vec3 deep=mix(vec3(.006,.034,.050),vec3(.008,.055,.062),bos),shl=vec3(.028,.120,.112);vec3 bd=mix(deep,shl,exp(-dep*.16)*mix(.85,.22,calm))*(.85+.4*big.a);
-  bd+=vec3(.006,.045,.040)*max(0.,s.x*uSun.x+s.y*uSun.z+.05)*pow(sat(1.-V.y),2.)*2.*sh;vec3 c=bd*li;
+  bd+=vec3(.006,.045,.040)*max(0.,s.x*uSun.x+s.y*uSun.z+.05)*pow(sat(1.-V.y),2.)*2.*sh;bd=mix(bd,vec3(dot(bd,vec3(.3,.5,.2)))*vec3(.90,1.02,1.05),uWet*.62);vec3 c=bd*li;
   if(ds<900.&&dep<9.){vec2 u=sc+s*.02*min(1.,dep*.4);float z=ld(texture(tDp,u).r),w=ld(gl_FragCoord.z);if(z>w){float th=(z-w);vec3 b=textureLod(tC,u,0.).rgb;c=mix(c,b,exp(-th*vec3(.42,.19,.17)*(1.+2.6*calm))*smoothstep(900.,500.,ds));}}
   c=mix(c,ref,F);
   vec3 H=normalize(V+uSun);float nh=max(dot(N,H),0.),nl=max(dot(N,uSun),0.);float a=R*R,k=(R+1.)*(R+1.)/8.;c+=uSunC*PI*nl*sh*min(ggx(nh,a)/((nv*(1.-k)+k)*(nl*(1.-k)+k)*4.),60.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.));

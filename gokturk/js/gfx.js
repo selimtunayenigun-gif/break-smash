@@ -40,13 +40,15 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);if(texelFetch(tM,p,0).a<.5){O=vec4(0)
     this.pDown=pass(`uniform sampler2D tC;uniform vec2 uPx;uniform float uTh;vec3 g(vec2 o){return min(texture(tC,vUv+o*uPx).rgb,vec3(400.));}
 void main(){vec3 c=g(vec2(0))*.25+(g(vec2(-1,-1))+g(vec2(1,-1))+g(vec2(-1,1))+g(vec2(1,1)))*.125+(g(vec2(-2,0))+g(vec2(2,0))+g(vec2(0,2))+g(vec2(0,-2)))*.0625;if(uTh>0.){c*=uDim;float l=max(c.r,max(c.g,c.b));c*=smoothstep(uTh*.6,uTh*2.2,l);c/=1.+l*.012;}O=vec4(c,1);}`,{u:{tC:S(),uPx:S(new T.Vector2()),uTh:S(0)}});
     this.pUp=pass(`uniform sampler2D tC;uniform vec2 uPx;uniform float uK;void main(){vec3 c=vec3(0);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)c+=texture(tC,vUv+vec2(x,y)*uPx).rgb*(x==0?2.:1.)*(y==0?2.:1.);O=vec4(c/16.*uK,1);}`,{u:{tC:S(),uPx:S(new T.Vector2()),uK:S(1)},transparent:true,blending:T.AdditiveBlending});
+    /* yerel pozlama: ekranın 64x32'lik parlaklık haritası; gölgede kalan şehir açılır, gök patlamaz */
+    this.pLm=pass(`uniform sampler2D tC;uniform float uK;void main(){float s=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++)s+=log2(dot(min(texture(tC,vUv+(vec2(x,y)-1.5)*vec2(1./256.,1./128.)).rgb,vec3(120.)),vec3(.3,.59,.11))+1e-4);O=vec4(s/16.,0,0,uK);}`,{u:{tC:S(),uK:S(1)},transparent:true,blending:T.NormalBlending});this.Lm=rt(64,32,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
     this.pStr=pass(`uniform sampler2D tC;uniform float uPx;void main(){vec3 c=vec3(0);float w=0.;for(int i=-4;i<5;i++){float k=exp(-float(i*i)*.09);c+=texture(tC,vUv+vec2(float(i)*uPx,0)).rgb*k;w+=k;}O=vec4(c/w,1);}`,{u:{tC:S(),uPx:S(0)}});
     this.pRay=pass(`uniform sampler2D tD,tL;uniform vec2 uSP;uniform float uK,uAsp;void main(){vec2 d=(uSP-vUv)/30.;float s=0.,k=1.;vec2 u=vUv+d*ign(gl_FragCoord.xy);for(int i=0;i<30;i++){vec2 e=(u-uSP)*vec2(uAsp,1.);float v=step(1.,texture(tD,u).r)*(1.-texture(tL,u).a);s+=v*k*exp(-dot(e,e)*7.);k*=.958;u+=d;}O=vec4(s/16.*uK);}`,{u:{tD:S(),tL:S(),uSP:S(new T.Vector2()),uK:S(0),uAsp:S(1)}});
-    this.pEnd=pass(`uniform sampler2D tC,tB,tS,tR,tD,tM,tL;uniform mat4 uRe;uniform vec2 uSP;uniform vec4 uP,uP2;uniform vec3 uRay;uniform float uExp,uMB,uRain,uAsp,uHot;
+    this.pEnd=pass(`uniform sampler2D tC,tB,tS,tR,tD,tM,tL,tLm;uniform mat4 uRe;uniform vec2 uSP;uniform vec4 uP,uP2;uniform vec3 uRay;uniform float uExp,uMB,uRain,uAsp,uHot;
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.432951)+.238081;return sat(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b));}
 vec3 ghost(vec2 u,float s,float r,vec3 c){vec2 g=(vUv-.5)*vec2(uAsp,1.)+(u-.5)*vec2(uAsp,1.)*s;float d=length(g*vec2(.62,1.));return c*smoothstep(r,r*.82,d)*(.35+.65*smoothstep(r*.55,r,d));}
 void main(){vec2 u=vUv;
-  if(uRain>0.){for(int k=0;k<2;k++){float s=k==0?9.:19.;vec2 g=vec2(u.x*uAsp,u.y)*s;g.y+=uTime*(k==0?.25:.5);ivec2 i=ivec2(floor(g))+90;float h=hash2(i,k+3),t=fract(uTime*.35*(.5+h)+h*7.);vec2 c=vec2(.5)+(vec2(h,fract(h*17.))-.5)*.6,p=fract(g)-c;float r=(.09+.16*fract(h*31.))*(1.-t);float l=length(p*vec2(1.,.75));if(h>.72&&l<r)u+=p*(1.-l/r)*-.12*uRain;}}
+  if(uRain>0.&&texture(tM,vUv).a>.5){for(int k=0;k<2;k++){float s=k==0?9.:19.;vec2 g=vec2(u.x*uAsp,u.y)*s;g.y+=uTime*(k==0?.25:.5);ivec2 i=ivec2(floor(g))+90;float h=hash2(i,k+3),t=fract(uTime*.35*(.5+h)+h*7.);vec2 c=vec2(.5)+(vec2(h,fract(h*17.))-.5)*.6,p=fract(g)-c;float r=(.09+.16*fract(h*31.))*(1.-t);float l=length(p*vec2(1.,.75));if(h>.72&&l<r)u+=p*(1.-l/r)*-.12*uRain;}}
   vec2 c=u-.5;float r2=dot(c,c);vec3 col;vec2 px=1./uRes;
   float mk=texture(tM,u).a;vec2 mv=vec2(0);
   if(uMB>0.&&mk>.5){float d=texture(tD,u).r;vec4 q=uRe*vec4(vec3(u,min(d,.99999))*2.-1.,1.);vec2 o=q.xy/q.w*.5+.5;mv=(u-o)*uMB;float l=length(mv);mv*=min(1.,.045/max(l,1e-5));}
@@ -65,6 +67,7 @@ void main(){vec2 u=vUv;
   col+=texture(tS,u).rgb*vec3(.35,.62,1.25)*.075;
   col+=uRay*texture(tR,u).r;
   if(uHot>0.){vec3 s=uRay*uHot;vec3 g=ghost(uSP,.45,.055,vec3(.5,.9,.6))+ghost(uSP,.9,.10,vec3(.35,.5,1.))+ghost(uSP,-.35,.03,vec3(1.,.6,.3))+ghost(uSP,1.5,.17,vec3(.4,.3,.7))*.6;vec2 e=(vUv-uSP)*vec2(uAsp,1.);g+=vec3(.4,.7,1.4)*exp(-abs(e.y)*150.)*exp(-abs(e.x)*1.7)*1.3;col+=s*g*.05;}
+  {vec2 e=vec2(.75/64.,.75/32.);float l=(textureLod(tLm,u+e,1.).r+textureLod(tLm,u-e,1.).r+textureLod(tLm,u+vec2(e.x,-e.y),1.).r+textureLod(tLm,u+vec2(-e.x,e.y),1.).r)*.25,m=textureLod(tLm,vec2(.5),6.).r;col*=exp2(clamp((m-l)*.36,-.26,.95));}
   col*=uExp;
   float vg=1.-r2*(.55+uP.z*1.6);col*=vg;
   col=aces(col*1.55);
@@ -72,7 +75,7 @@ void main(){vec2 u=vUv;
   col=mix(col,col*col*(3.-2.*col),.22);
   col=mix(col,vec3(.75,.04,.02),uP.y*smoothstep(.08,.5,r2)*.85);
   col=mix(col,vec3(.03,.035,.05),smoothstep(.06,.34,r2)*uP.z*.9);
-  col+=(ign(gl_FragCoord.xy+fract(uTime)*61.)-.5)*.018;O=vec4(col*(1.-uP.x),1.);}`,{u:{tC:S(),tB:S(),tS:S(),tR:S(),tD:S(),tM:S(),tL:S(),uRe:S(new T.Matrix4()),uSP:S(new T.Vector2()),uP:S(new T.Vector4()),uP2:S(new T.Vector4()),uRay:S(new T.Vector3()),uExp:S(1),uMB:S(0),uRain:S(0),uAsp:S(1),uHot:S(0)},def:{MB:8}});
+  col+=(ign(gl_FragCoord.xy+fract(uTime)*61.)-.5)*.018;O=vec4(col*(1.-uP.x),1.);}`,{u:{tC:S(),tB:S(),tS:S(),tR:S(),tD:S(),tM:S(),tL:S(),tLm:S(),uRe:S(new T.Matrix4()),uSP:S(new T.Vector2()),uP:S(new T.Vector4()),uP2:S(new T.Vector4()),uRay:S(new T.Vector3()),uExp:S(1),uMB:S(0),uRain:S(0),uAsp:S(1),uHot:S(0)},def:{MB:8}});
     this.lc=[new T.OrthographicCamera(-1,1,1,-1,0,1),new T.OrthographicCamera(-1,1,1,-1,0,1)];this.pv=new T.Matrix4();
     this.level('orta')}
   level(k){const q=this.q=LEVELS[k];this.key=k;requality({SHTAP:q.tap,SSR:q.ssr,DET:q.det});
@@ -104,6 +107,7 @@ void main(){vec2 u=vUv;
     this.onWater?.(A,D);R.render(this.water,c);
     const L=sky.drawClouds(c,D,A);u=this.pMix.u;u.tL.value=L;u.tD.value=D;u.tM.value=A;u.uLo.value.set(L.image.width,L.image.height);run(R,this.pMix,this.B);
     this.onFx?.(D);R.setRenderTarget(this.B);R.render(this.fx,c);
+    this.pLm.u.tC.value=this.B.texture;this.pLm.u.uK.value=this.cut||!this.lm1?1:clamp(dt*5,.02,1);this.lm1=1;run(R,this.pLm,this.Lm);
     /* bloom zinciri */
     const b=this.b,dn=this.pDown,ex=sky.exp*(this.expK||1);dn.u.uTh.value=.9/ex;let src=this.B.texture,sw=this.w,sh=this.h;for(const t of b){dn.u.tC.value=src;dn.u.uPx.value.set(1/sw,1/sh);run(R,dn,t);dn.u.uTh.value=0;src=t.texture;sw=t.width;sh=t.height}
     const st=this.st,s=this.pStr;s.u.tC.value=(b[2]||b[b.length-1]).texture;const w0=1/st[0].width;s.u.uPx.value=w0;run(R,s,st[0]);s.u.tC.value=st[0].texture;s.u.uPx.value=w0*4;run(R,s,st[1]);s.u.tC.value=st[1].texture;s.u.uPx.value=w0*12;run(R,s,st[0]);
@@ -111,7 +115,7 @@ void main(){vec2 u=vUv;
     /* ışık huzmeleri */
     const sp=U.uSun.value.clone().multiplyScalar(5e4).add(U.uCam.value).project(c),front=U.uSun.value.dot(new T.Vector3(0,0,-1).transformDirection(c.matrixWorld))>0,vis=front?clamp(1.6-Math.max(Math.abs(sp.x),Math.abs(sp.y))):0;const e=this.pEnd.u;e.uSP.value.set(sp.x*.5+.5,sp.y*.5+.5);
     const p=this.pRay;p.u.tD.value=D;p.u.tL.value=L;p.u.uSP.value.copy(e.uSP.value);p.u.uK.value=vis;p.u.uAsp.value=c.aspect;run(R,p,this.G);
-    e.uRay.value.copy(U.uSunC.value).multiplyScalar(.16);e.tC.value=this.B.texture;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.uExp.value=ex;e.uAsp.value=c.aspect;
+    e.uRay.value.copy(U.uSunC.value).multiplyScalar(.16);e.tC.value=this.B.texture;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.tLm.value=this.Lm.texture;e.uExp.value=ex;e.uAsp.value=c.aspect;
     e.uHot.value=vis*(this.sunVis??1);e.uP.value.set(this.fade,this.hurt,this.gee,0);e.uRain.value=this.lensRain||0;
     e.uRe.value.multiplyMatrices(this.pv,sky.inv);e.uMB.value=dt>0&&!this.cut?clamp(.012/dt,.2,1):0;this.cut=0;run(R,this.pEnd,null);this.pv.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
 }

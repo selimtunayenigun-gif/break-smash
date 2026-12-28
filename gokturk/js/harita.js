@@ -64,7 +64,7 @@ export class Harita{
     const x0=Math.max(-HALF,v.x-W/2/k),x1=Math.min(HALF,v.x+W/2/k),z0=Math.max(-HALF,v.z-H/2/k),z1=Math.min(HALF,v.z+H/2/k),s=n/SIZE;x.drawImage(m,(x0+HALF)*s,(z0+HALF)*s,(x1-x0)*s,(z1-z0)*s,(x0-v.x)*k+W/2,(z0-v.z)*k+H/2,(x1-x0)*k,(z1-z0)*k);
     if(this.L&&k>.09){const L=this.L,f=k/L.k;x.globalAlpha=smooth(.09,.13,k);const lw=L.w*2*k,lh=L.h*2*k;x.drawImage(this.lay,(L.x-v.x)*k+W/2-lw/2,(L.z-v.z)*k+H/2-lh/2,lw,lh);x.globalAlpha=1}
     /* adlar: önemliden önemsize, çakışan yazılmaz */
-    const B=[],hit=(a,b,c,e)=>{for(const q of B)if(a<q[2]&&c>q[0]&&b<q[3]&&e>q[1])return 1;B.push([a,b,c,e]);return 0};B.push([0,0,W,W<760?116:64],[0,H-46,190,H],[W-64,H/2-60,W,H/2+60]);if(!this.pc.hidden)B.push([W/2-240,H-120,W/2+240,H]);const vis=this.vis=[];x.textBaseline='alphabetic';
+    const B=[],hit=(a,b,c,e)=>{for(const q of B)if(a<q[2]&&c>q[0]&&b<q[3]&&e>q[1])return 1;B.push([a,b,c,e]);return 0};B.push([0,0,W,W<760?116:64],[0,H-46,190,H],[W-280,H-20,W,H],[W-64,H/2-60,W,H/2+60]);if(!this.pc.hidden)B.push([W/2-240,H-120,W/2+240,H]);const vis=this.vis=[];x.textBaseline='alphabetic';
     const tw=(t,f)=>{const q=f+t;let w=this.mw.get(q);if(w===undefined){x.font=f;w=x.measureText(t).width;this.mw.set(q,w)}return w};
     if(!this.S)this.S=[...this.adlar()].sort((a,b)=>b.w-a.w);let c1=0;for(const q of this.S){const X=(q.x-v.x)*k+W/2,Y=(q.z-v.z)*k+H/2;if(X<-60||Y<-20||X>W+60||Y>H+20)continue;
       if(q.c===0?k>.3:q.c===1?k<.07:q.c===2?(k<.02?q.w<2700:k<.035&&q.w<2000):q.w*k<20||k<.09)continue;if(c1>150)break;

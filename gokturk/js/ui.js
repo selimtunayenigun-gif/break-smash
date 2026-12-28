@@ -60,7 +60,7 @@ export class Ui{
   note(t){clearTimeout(this.nt);if(!this.no){this.no=el('div','note');this.no.setAttribute('role','status');this.root.append(this.no)}this.no.textContent=t;this.no.classList.add('on');this.nt=setTimeout(()=>this.no.classList.remove('on'),1900)}
   /* ---- uçuş ---- */
   enterFly(G){this.show('fly');this.mod.hidden=true;this.cash.innerHTML='';this.rad.classList.remove('on');this.q=[];this.rT=0;this.g1.classList.remove('key');const t=this.tc;t.querySelector('[data-b=KeyF]').hidden=!G.mmax;t.querySelector('[data-b=KeyC]').hidden=!G.steps?.some(s=>s.t==='drop'||s.t==='fire');if(G.M.name)this.banner(G.M.name)}
-  goal(a,b,key){$('b',this.g1).textContent=a;const s=$('span',this.g1);s.textContent=b||'';s.hidden=!b;this.g1.classList.toggle('key',!!key)}
+  goal(a,b,key){this.g1.hidden=!a;$('b',this.g1).textContent=a;const s=$('span',this.g1);s.textContent=b||'';s.hidden=!b;this.g1.classList.toggle('key',!!key)}
   radio(w,t){this.q.push([w,t])}
   tick(dt){if(this.rT>0){this.rT-=dt;if(this.rT<=0)this.rad.classList.remove('on')}else if(this.q.length){const[w,t]=this.q.shift();$('b',this.rad).textContent=w;$('p',this.rad).textContent=t;this.rad.classList.add('on');this.rT=2.2+t.length*.045;this.app.snd.radio()}}
   /* yeni bölgenin verisi inerken kısa perde */
