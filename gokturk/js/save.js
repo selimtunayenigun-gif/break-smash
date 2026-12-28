@@ -1,0 +1,12 @@
+// Kayıt: tarayıcıda tek anahtar altında durur.
+import {PAINTS} from './planes.js';
+import {RANKS} from './data.js';
+const K='gokturk.v1';
+const DEF=()=>({money:1200,xp:0,kills:0,time:0,plane:'hurkus',planes:['hurkus'],paint:{},paints:[0],custom:['#1d6f74','#f3efe4','#c8102e',3],ozel:0,gun:'tek',guns:['tek'],msl:'yok',msls:['yok'],up:{motor:0,zirh:0,silah:0},done:{},best:{},med:{},found:{},wave:0,hour:18.9,day:125,w:'parcali',set:{kolay:1,inv:0,mouse:0,q:'oto',ses:.8,muz:.5,golge:1,sars:1,uc:0}});
+export class Save{
+  constructor(){let d=null;try{d=JSON.parse(localStorage.getItem(K))}catch{}const b=DEF();this.d=d?{...b,...d,set:{...b.set,...d.set},up:{...b.up,...d.up}}:b;this.first=!d}
+  put(){try{localStorage.setItem(K,JSON.stringify(this.d))}catch{}}
+  reset(){this.d=DEF();this.put()}
+  paintOf(id){const p=this.d.paint[id]??0;return p==='ozel'?['Özel',...this.d.custom.slice(0,3),this.d.custom[3],.32,.25,0]:PAINTS[p]||PAINTS[0]}
+  get rank(){const L=[0,3000,9000,20000,38000,64000,100000,150000,230000];let i=0;while(i<8&&this.d.xp>=L[i+1])i++;return{name:RANKS[i],k:i<8?(this.d.xp-L[i])/(L[i+1]-L[i]):1,next:i<8?L[i+1]-this.d.xp:0}}
+}

@@ -1,0 +1,21 @@
+// Girişler: klavye, fare, dokunmatik, oyun kolu.
+import {clamp} from './map.js';
+export const KEYS=[['W S  /  ↑ ↓','Burun aşağı / yukarı'],['A D  /  ← →','Sola / sağa yat'],['Q E','Dümen'],['Shift / Ctrl','Gaz aç / kıs'],['Tab','Art yakıcı'],['Boşluk','Top ateşi'],['F','Füze ya da bomba'],['R','Hedef değiştir'],['X','Fişek at'],['G','İniş takımı'],['B','Hava freni, yerde fren'],['C','Kargo bırak'],['V','Kamera'],['Sağ tuş + fare','Etrafa bak'],['P / Esc','Duraklat']];
+export class Input{
+  constructor(el){this.k={};this.p=0;this.r=0;this.y=0;this.thrD=0;this.fire=0;this.look=[0,0];this.lk=0;this.once=new Set();this.touch=0;this.t={x:0,y:0,on:0,fire:0,ab:0,brake:0,yaw:0};this.mouse=[0,0];this.useMouse=0;this.inv=1;this.thrSet=null;this.md=0;this.el=el;this.onKey=null;this.pad=null;
+    const pd=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'];
+    addEventListener('keydown',e=>{if(e.target.closest?.('input,select'))return;if(this.active&&pd.includes(e.code))e.preventDefault();if(!e.repeat){this.k[e.code]=1;this.once.add(e.code);this.onKey?.(e.code,e)}});addEventListener('keyup',e=>{this.k[e.code]=0});addEventListener('blur',()=>{this.k={};this.md=0;this.lk=0});
+    el.addEventListener('contextmenu',e=>e.preventDefault());el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){this.setTouch(1);return}if(e.button===2||!this.useMouse&&e.button===0&&!this.active)this.lk=1;else if(e.button===0)this.md=1;try{el.setPointerCapture(e.pointerId)}catch{}});
+    el.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;this.mouse=[clamp((e.clientX/innerWidth*2-1)*1.7,-1,1),clamp((e.clientY/innerHeight*2-1)*1.7,-1,1)];if(this.lk){this.look[0]-=e.movementX*.005;this.look[1]=clamp(this.look[1]-e.movementY*.004,-1.2,1.2)}});
+    const up=()=>{this.lk=0;this.md=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    /* dokunmatik bakış: boş alanda sürükle */
+    let lt=null,lx,ly;el.addEventListener('touchstart',e=>{const t=e.changedTouches[0];lt=t.identifier;lx=t.clientX;ly=t.clientY},{passive:true});el.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===lt){this.look[0]-=(t.clientX-lx)*.006;this.look[1]=clamp(this.look[1]-(t.clientY-ly)*.005,-1.2,1.2);lx=t.clientX;ly=t.clientY;this.lk=1}},{passive:true});const te=e=>{for(const t of e.changedTouches)if(t.identifier===lt){lt=null;this.lk=0}};el.addEventListener('touchend',te);el.addEventListener('touchcancel',te);
+    if(matchMedia('(pointer:coarse)').matches)this.setTouch(1)}
+  setTouch(v){if(this.touch===v)return;this.touch=v;document.documentElement.classList.toggle('touch',!!v);this.onTouch?.(v)}
+  hit(c){const h=this.once.has(c);this.once.delete(c);return h}
+  tick(dt){const k=this.k,d=(a,b)=>(k[a]||0)-(k[b]||0),ax=(c,t,s)=>c+(t-c)*Math.min(1,dt*s);let p=(k.KeyS||k.ArrowDown?1:0)-(k.KeyW||k.ArrowUp?1:0),r=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0),y=d('KeyE','KeyQ'),fire=k.Space||0,th=(k.ShiftLeft||k.ShiftRight?1:0)-(k.ControlLeft||k.KeyZ?1:0),ab=k.Tab||0,br=k.KeyB||0,soft=5.5;p*=this.inv;
+    if(this.useMouse&&!this.touch){const e=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.06)**1.3;if(!p)p=e(this.mouse[1])*this.inv;if(!r)r=e(this.mouse[0]);if(this.md)fire=1;soft=9}
+    const t=this.t;if(t.on||t.fire||t.yaw){if(t.on){p=t.y*this.inv;r=t.x;soft=11}fire=fire||t.fire;y=y||t.yaw}ab=ab||t.ab;br=br||t.brake;
+    const gp=navigator.getGamepads?.()?.[this.pad??0];if(gp){const z=v=>Math.abs(v)<.12?0:(v-Math.sign(v)*.12)/.88,b=i=>gp.buttons[i]?.pressed?1:0;const a=z(gp.axes[0]||0),c=z(gp.axes[1]||0);if(a||c){r=a;p=c*this.inv;soft=12}y=y||b(5)-b(4);fire=fire||b(0);th=th||(gp.buttons[7]?.value||0)-(gp.buttons[6]?.value||0);ab=ab||b(10);br=br||b(1);const l=z(gp.axes[2]||0),m=z(gp.axes[3]||0);if(l||m){this.look=[-l*2.4,-m*1];this.lk=1;this.gl=1}else if(this.gl){this.lk=0;this.gl=0}for(const[i,c]of[[2,'KeyF'],[3,'KeyR'],[12,'KeyV'],[13,'KeyG'],[14,'KeyX'],[15,'KeyC'],[9,'KeyP']]){if(b(i)&&!this['g'+i]){this.once.add(c);this.onKey?.(c)}this['g'+i]=b(i)}}
+    this.p=ax(this.p,clamp(p,-1,1),soft);this.r=ax(this.r,clamp(r,-1,1),soft);this.y=ax(this.y,clamp(y,-1,1),6);this.fire=fire?1:0;this.thrD=th;this.ab=ab?1:0;this.brake=br?1:0;if(!this.lk){this.look[0]*=Math.exp(-dt*3.5);this.look[1]*=Math.exp(-dt*3.5)}}
+}

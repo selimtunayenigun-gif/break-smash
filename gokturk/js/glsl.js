@@ -1,0 +1,70 @@
+// Bütün malzemelerin paylaştığı ışık modeli: GGX, gökyüzünden IBL, iki kademeli yumuşak gölge, bulut gölgesi, hava perspektifi.
+import * as T from './lib/three.module.min.js';
+import {SIZE,DC,DN} from './map.js';
+export const U={
+  uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Vector3(3,3,3)},uCam:{value:new T.Vector3()},uTime:{value:0},uNight:{value:0},uLamp:{value:0},uWet:{value:0},
+  uSky:{value:null},uAir:{value:new T.Vector4(2e-5,1300,0,120)},uSh0:{value:null},uSh1:{value:null},uShM0:{value:new T.Matrix4()},uShM1:{value:new T.Matrix4()},uShOn:{value:1},
+  uWeather:{value:null},uCloud:{value:new T.Vector4(.45,1400,3000,0)},uWind:{value:new T.Vector2()},uGround:{value:null},uHeight:{value:null},uDist:{value:null},uNoise:{value:null},uN3:{value:null},
+  uRes:{value:new T.Vector2(1,1)},uNF:{value:new T.Vector2(1.5,90000)},uFlash:{value:new T.Vector4(0,0,0,0)},uDim:{value:1}};
+export const HEAD=`
+precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2DShadow;
+#define PI 3.14159265
+uniform vec3 uSun,uSunC,uCam;uniform float uTime,uNight,uLamp,uWet,uShOn,uDim;uniform sampler2D uSky,uWeather,uNoise;uniform vec4 uAir,uCloud,uFlash;uniform vec2 uWind,uRes,uNF;
+uniform sampler2DShadow uSh0,uSh1;uniform mat4 uShM0,uShM1;
+float sat(float x){return clamp(x,0.,1.);}vec3 sat(vec3 x){return clamp(x,0.,1.);}
+float hash1(uvec3 p){uint a=p.x*374761393u+p.y*668265263u+p.z*1274126177u;a=(a^(a>>13))*1274126177u;a^=a>>16;return float(a>>8)/16777216.;}
+float hash2(ivec2 p,int k){return hash1(uvec3(uint(p.x),uint(p.y),uint(k)));}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+vec2 skyUV(vec3 d){float e=asin(clamp(d.y,-1.,1.))/1.5707963;return vec2(atan(d.z,d.x)*.15915494+.5,.5+.5*sign(e)*sqrt(abs(e)));}
+vec3 skyL(vec3 d,float l){return textureLod(uSky,skyUV(d),l).rgb;}
+vec3 ambient(vec3 n){return mix(skyL(vec3(n.x*.3,n.y,n.z*.3)+vec3(1e-3,0,0),5.),skyL(vec3(.01,1.,0.),5.),.35);}
+float cloudCov(vec2 p){vec2 q=(p+uWind)/26000.;float a=textureLod(uWeather,q,0.).r;return sat((a-(1.-uCloud.x))/max(uCloud.x*.55,.08));}
+float cloudSh(vec3 P){vec2 q=P.xz+uSun.xz/max(uSun.y,.12)*(uCloud.y+500.-P.y);float c=cloudCov(q);return P.y>uCloud.z?1.:1.-c*c*(3.-2.*c)*.86*smoothstep(.02,.25,uSun.y);}
+#ifdef FS
+float shTap(sampler2DShadow t,vec3 q,float r){float s=0.,a=ign(gl_FragCoord.xy)*6.2831;
+  for(int i=0;i<SHTAP;i++){float k=sqrt((float(i)+.5)/float(SHTAP))*r;float b=a+float(i)*2.399963;s+=texture(t,vec3(q.xy+vec2(cos(b),sin(b))*k,q.z));}return s/float(SHTAP);}
+float shadow(vec3 P,vec3 N){if(uShOn<.5)return 1.;vec3 q=(uShM0*vec4(P+N*.35,1.)).xyz;vec3 e=abs(q-.5);
+  if(max(e.x,max(e.y,e.z))<.485)return shTap(uSh0,q-vec3(0,0,.0006),1.6/1024.);
+  q=(uShM1*vec4(P+N*3.,1.)).xyz;e=abs(q-.5);float m=max(e.x,e.y);if(m>.495||e.z>.495)return 1.;
+  return mix(shTap(uSh1,q-vec3(0,0,.0012),1.4/1024.),1.,smoothstep(.4,.495,m));}
+#endif
+vec3 fres(float r,float nv,vec3 f0){vec4 c=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(c.x*c.x,exp2(-9.28*nv))*c.x+c.y;vec2 k=vec2(-1.04,1.04)*a+c.zw;return f0*k.x+k.y;}
+float ggx(float nh,float a){a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}
+/* P konum, N normal, V göze doğru, alb renk, r pürüz, m metal, ao kapanma, sh gölge */
+vec3 lit(vec3 P,vec3 N,vec3 V,vec3 alb,float r,float m,float ao,float sh){
+  r=clamp(r,.045,1.);float nv=max(dot(N,V),1e-3),nl=max(dot(N,uSun),0.);vec3 H=normalize(V+uSun),f0=mix(vec3(.04),alb,m);
+  float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),a=r*r,k=(r+1.)*(r+1.)/8.;
+  vec3 F=f0+(1.-f0)*pow(1.-vh,5.);float G=1./((nv*(1.-k)+k)*(nl*(1.-k)+k)*4.);
+  vec3 dif=alb*(1.-m),c=(dif*(1.-F)/PI+min(ggx(nh,a)*G,40.)*F)*uSunC*PI*nl*sh;
+  vec3 R=reflect(-V,N);R.y=max(R.y,-.2);
+  c+=dif*ambient(N)*ao+skyL(R,r*5.5)*fres(r,nv,f0)*mix(ao,1.,.3);
+  if(uFlash.w>0.){vec3 l=uFlash.xyz-P;float d=dot(l,l);c+=dif*vec3(1.,.55,.2)*uFlash.w*max(dot(N,l/sqrt(d+1.)),0.)/(1.+d*.0009);}
+  return c;}
+vec2 airOD(vec3 a,vec3 r,float d){float b=1./uAir.y,t=r.y*d*b,I=uAir.x*exp(-max(a.y,0.)*b)*d*(abs(t)<1e-3?1.:(1.-exp(-t))/t);
+  b=1./uAir.w;t=r.y*d*b;t=clamp(t,-30.,30.);float F=uAir.z*exp(-max(a.y,0.)*b)*d*(abs(t)<1e-3?1.:(1.-exp(-t))/t);return vec2(I,F);}
+vec3 air(vec3 col,vec3 P){vec3 v=P-uCam;float d=length(v);vec3 r=v/max(d,.01);vec2 o=airOD(uCam,r,d);vec3 t=exp(-o.x*vec3(.62,1.,1.55)-o.y);
+  vec3 s=skyL(normalize(vec3(r.x,max(r.y,0.)+.02,r.z)),1.5);return col*t+s*(1.-t)*vec3(.94,.98,1.);}
+`;
+export const MAPG=`
+uniform sampler2D uGround,uHeight;uniform highp sampler2D uDist;
+const float SZ=${SIZE}.;const float DC=${DC}.;const int DN=${DN};
+vec2 muv(vec2 p){return p/SZ+.5;}
+float hgt(vec2 p){return textureLod(uHeight,muv(p),0.).r;}
+vec4 grd(vec2 p){return texture(uGround,muv(p));}
+/* map.js içindeki district() ile aynı hesap */
+void district(vec2 p,out vec4 A,out vec4 B,out float e,out ivec2 id){ivec2 c=ivec2(floor(p/DC+float(DN)*.5));float b=1e18,s=1e18;vec2 bp=vec2(0),sp=vec2(0);id=ivec2(0);
+  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 k=clamp(c+ivec2(i,j),ivec2(0),ivec2(DN-1));vec4 t=texelFetch(uDist,ivec2(k.x*2,k.y),0);vec2 q=t.xy-p;float d=dot(q,q);if(d<b){s=b;sp=bp;b=d;bp=t.xy;A=t;id=k;}else if(d<s){s=d;sp=t.xy;}}
+  B=texelFetch(uDist,ivec2(id.x*2+1,id.y),0);e=(s-b)/(2.*max(distance(sp,bp),1.));}
+vec2 warp(vec2 p,float a){return p+a*vec2(sin(p.y/83.+p.x/310.),sin(p.x/97.-p.y/270.));}
+`;
+export const FULL=`out vec2 vUv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vUv=p;gl_Position=vec4(p*2.-1.,1.,1.);}`;
+let Q={SHTAP:8};export const quality=o=>Object.assign(Q,o);
+export const mats=new Set();
+export function mat(vs,fs,o={}){const {u={},def={},map,...r}=o;const m=new T.ShaderMaterial({glslVersion:T.GLSL3,uniforms:{...U,...u},vertexShader:HEAD+(map?MAPG:'')+vs,fragmentShader:'#define FS\n'+HEAD+(map?MAPG:'')+'layout(location=0) out vec4 O;\n'+fs,defines:{...Q,...def},...r});m.userData.def=def;mats.add(m);return m}
+export const requality=o=>{quality(o);for(const m of mats){m.defines={...Q,...m.userData.def};m.needsUpdate=true}};
+const tri=new T.BufferGeometry();tri.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));tri.boundingSphere=new T.Sphere(new T.Vector3(),1e9);
+export {tri};
+export function pass(fs,o={}){const m=mat(FULL,'in vec2 vUv;\n'+fs,{depthTest:false,depthWrite:false,...o}),s=new T.Scene(),q=new T.Mesh(tri,m);q.frustumCulled=false;s.add(q);s.matrixWorldAutoUpdate=false;return {m,s,u:m.uniforms}}
+const dummy=new T.Camera();
+export const run=(R,p,rt,layer)=>{R.setRenderTarget(rt||null,layer);R.render(p.s,dummy)};
+export const rt=(w,h,o={})=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false,...o});
