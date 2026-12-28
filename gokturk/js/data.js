@@ -12,7 +12,9 @@ export const MSL={
   gokdogan:{name:'Gökdoğan',info:'Radar güdümlü, 7 km menzil.',price:8000,n:.75,lock:1.8,range:7200,v:850,turn:1.7,dmg:140,cd:1},
   cirit:{name:'Cirit',info:'Küçük lazer güdümlü füze; bol taşınır, yer ve deniz hedefinde etkili.',price:5000,n:2.2,lock:.6,range:2600,v:520,turn:1.6,dmg:55,cd:.35,gnd:1},
   mam:{name:'MAM-L',info:'Akıllı mühimmat. Yer ve deniz hedefinde büyük hasar.',price:9000,n:1,lock:.8,range:5000,v:260,turn:1.2,dmg:220,cd:.8,gnd:2,blast:40}};
-export const UPS={motor:{name:'Motor',info:'Hız ve ivme'},zirh:{name:'Zırh',info:'Dayanıklılık'},silah:{name:'Mühimmat',info:'Top hasarı ve füze sayısı'}};
+export const UPS={motor:{name:'Motor',info:'Hız ve ivme'},zirh:{name:'Zırh',info:'Dayanıklılık'},kanat:{name:'Kanat ve kumanda',info:'Dönüş ve yuvarlanma'},silah:{name:'Mühimmat',info:'Top hasarı ve füze sayısı'},sogutma:{name:'Namlu soğutma',info:'Döner top ve lazer geç ısınır'}};
+/* görünüm parçaları: motor alevi, gösteri dumanı, kanopi camı */
+export const EK={alev:{name:'Motor alevi',L:[['Standart',0,null],['Turkuaz',1200,[.12,1,.85]],['Mor',1200,[.75,.25,1]],['Kızıl',1500,[1,.10,.06]],['Yeşil',1500,[.25,1,.20]],['Altın',2500,[1,.72,.14]]]},duman:{name:'Gösteri dumanı',L:[['Yok',0,null],['Beyaz',800,[.92,.94,.96]],['Al',1200,[.80,.05,.08]],['Turkuaz',1200,[.05,.62,.62]],['Amber',1200,[.95,.55,.10]],['Al ve beyaz',2200,[.80,.05,.08],[.92,.94,.96]]]},cam:{name:'Kanopi camı',L:[['Standart',0,.40],['Açık',600,.16],['Koyu',900,.80]]}};
 export const upPrice=l=>[1500,3000,5500,9000,14000][l];
 export const CH=['Uçuş Okulu','Şehrin Kanatları','Boğaz Fırtınası','Gök Kalkanı'];
 /* Köprü sıraları: 0 15 Temmuz, 1 FSM, 2 YSS, 3 Galata, 4 Atatürk, 5 Haliç */

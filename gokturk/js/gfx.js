@@ -100,24 +100,24 @@ void main(){vec2 u=vUv;
       const e=c.matrixWorld.elements,t=2*r/n,X=f.x*e[0]+f.y*e[1]+f.z*e[2],Y=f.x*e[4]+f.y*e[5]+f.z*e[6],ox=X-Math.round(X/t)*t,oy=Y-Math.round(Y/t)*t;
       c.left=-r-ox;c.right=r-ox;c.bottom=-r-oy;c.top=r-oy;c.near=i?500:200;c.far=i?18000:5000;c.updateProjectionMatrix();
       const m=(i===2?U.uShM2:i?U.uShM1:U.uShM0).value;m.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
-      this.onShadow?.(i,f,r);c.layers.set(i?2:1);if(i===2){c.layers.enable(3);U.uMid.value=1}R.setRenderTarget(this.sm[i]);R.clear(true,true,false);R.render(this.shA,c)}
+      this.onShadow?.(i,f,r);c.layers.set(i?2:1);if(i===2){c.layers.enable(3);U.uMid.value=1}R.setRenderTarget(this.sm[i]);R.clear(true,true,false);R.render(this.oda?this.oda.sh:this.shA,c);if(this.oda)break}
     this.shF++}
   render(dt,focus){const R=this.R,c=this.cam,q=this.q,sky=this.sky;c.updateProjectionMatrix();c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();U.uCam.value.setFromMatrixPosition(c.matrixWorld);U.uNF.value.set(c.near,c.far);R.info.reset();
-    sky.tick(dt,c);this.fr.setFromProjectionMatrix(this.fm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));this.shadows(focus);
-    R.setRenderTarget(this.A);R.setClearColor(0,1);R.clear(true,true,false);R.render(this.solid,c);
+    sky.tick(dt,c);const od=this.oda;U.uOda.value=od?1:0;if(od)od.isik();this.fr.setFromProjectionMatrix(this.fm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));this.shadows(focus);
+    R.setRenderTarget(this.A);R.setClearColor(0,1);R.clear(true,true,false);R.render(od?od.s:this.solid,c);
     const A=this.A.texture,D=this.A.depthTexture;let u=this.pAO.u;if(q.ao){u.tM.value=A;u.tD.value=D;u.uInv.value.copy(sky.inv);u.uFull.value.set(this.w,this.h);run(R,this.pAO,this.Ao)}u=this.pCopy.u;u.tC.value=A;u.tD.value=D;u.tA.value=this.Ao.texture;R.setRenderTarget(this.B);R.clear(true,true,false);R.render(this.pCopy.s,c);
-    this.onWater?.(A,D);R.render(this.water,c);
-    const L=sky.drawClouds(c,D,A);u=this.pMix.u;u.tL.value=L;u.tD.value=D;u.tM.value=A;u.uLo.value.set(L.image.width,L.image.height);run(R,this.pMix,this.B);
+    let L=null;if(!od){this.onWater?.(A,D);R.render(this.water,c);
+    L=sky.drawClouds(c,D,A);u=this.pMix.u;u.tL.value=L;u.tD.value=D;u.tM.value=A;u.uLo.value.set(L.image.width,L.image.height);run(R,this.pMix,this.B)}
     this.onFx?.(D);R.setRenderTarget(this.B);R.render(this.fx,c);
     this.pLm.u.tC.value=this.B.texture;this.pLm.u.uK.value=this.cut||!this.lm1?1:clamp(dt*5,.02,1);this.lm1=1;run(R,this.pLm,this.Lm);
     /* bloom zinciri */
-    const b=this.b,dn=this.pDown,ex=sky.exp*(this.expK||1);dn.u.uTh.value=.9/ex;let src=this.B.texture,sw=this.w,sh=this.h;for(const t of b){dn.u.tC.value=src;dn.u.uPx.value.set(1/sw,1/sh);run(R,dn,t);dn.u.uTh.value=0;src=t.texture;sw=t.width;sh=t.height}
+    const b=this.b,dn=this.pDown,ex=od?1.45:sky.exp*(this.expK||1);dn.u.uTh.value=.9/ex;let src=this.B.texture,sw=this.w,sh=this.h;for(const t of b){dn.u.tC.value=src;dn.u.uPx.value.set(1/sw,1/sh);run(R,dn,t);dn.u.uTh.value=0;src=t.texture;sw=t.width;sh=t.height}
     const st=this.st,s=this.pStr;if(this.ek!==false){s.u.tC.value=(b[2]||b[b.length-1]).texture;const w0=1/st[0].width;s.u.uPx.value=w0;run(R,s,st[0]);s.u.tC.value=st[0].texture;s.u.uPx.value=w0*4;run(R,s,st[1]);s.u.tC.value=st[1].texture;s.u.uPx.value=w0*12;run(R,s,st[0]);}
     for(let i=b.length-1;i>0;i--){this.pUp.u.tC.value=b[i].texture;this.pUp.u.uPx.value.set(1/b[i].width,1/b[i].height);this.pUp.u.uK.value=.85;run(R,this.pUp,b[i-1])}
     /* ışık huzmeleri */
-    const sp=U.uSun.value.clone().multiplyScalar(5e4).add(U.uCam.value).project(c),front=U.uSun.value.dot(new T.Vector3(0,0,-1).transformDirection(c.matrixWorld))>0,vis=front?clamp(1.6-Math.max(Math.abs(sp.x),Math.abs(sp.y))):0;const e=this.pEnd.u;e.uSP.value.set(sp.x*.5+.5,sp.y*.5+.5);
-    const p=this.pRay;p.u.tD.value=D;p.u.tL.value=L;p.u.uSP.value.copy(e.uSP.value);p.u.uK.value=vis;p.u.uAsp.value=c.aspect;if(this.ek!==false)run(R,p,this.G);
-    e.uRay.value.copy(U.uSunC.value).multiplyScalar(.16);e.tC.value=this.B.texture;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.tLm.value=this.Lm.texture;e.uExp.value=ex;e.uAsp.value=c.aspect;
+    const sp=U.uSun.value.clone().multiplyScalar(5e4).add(U.uCam.value).project(c),front=U.uSun.value.dot(new T.Vector3(0,0,-1).transformDirection(c.matrixWorld))>0,vis=front&&!od?clamp(1.6-Math.max(Math.abs(sp.x),Math.abs(sp.y))):0;const e=this.pEnd.u;e.uSP.value.set(sp.x*.5+.5,sp.y*.5+.5);
+    const p=this.pRay;p.u.tD.value=D;p.u.tL.value=L;p.u.uSP.value.copy(e.uSP.value);p.u.uK.value=vis;p.u.uAsp.value=c.aspect;if(this.ek!==false&&!od)run(R,p,this.G);
+    e.uRay.value.copy(U.uSunC.value).multiplyScalar(od?0:.16);e.tC.value=this.B.texture;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.tLm.value=this.Lm.texture;e.uExp.value=ex;e.uAsp.value=c.aspect;
     {const y=U.uSun.value.y;e.uP2.value.x=clamp((.34-y)/.26)*clamp((y+.10)/.10)}e.uHot.value=vis*(this.sunVis??1);e.uP.value.set(this.fade,this.hurt,this.gee,this.gri||0);e.uRain.value=this.lensRain||0;
     e.uRe.value.multiplyMatrices(this.pv,sky.inv);e.uMB.value=dt>0&&!this.cut?clamp(.012/dt,.2,1):0;this.cut=0;run(R,this.pEnd,null);this.pv.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
 }

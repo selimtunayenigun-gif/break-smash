@@ -171,7 +171,7 @@ const FAB={hurkus:['#66727a','#98a3a8','#3b4348'],hurjet:['#55616a','#8f9aa0','#
 export const fabrika=id=>[PAINTS[0][0],...(FAB[id]||PAINTS[0].slice(1,4)),7,.46,.12,0];
 export const ENEMYP=['Kuzgun','#2b2d31','#5a1616','#8e1f1f',1,.5,.2,0];
 const lin=h=>new T.Color(h);
-export function paintMat(p,s,self=0,def={}){const u={uP1:{value:lin(p[1])},uP2:{value:lin(p[2])},uP3:{value:lin(p[3])},uFx:{value:new T.Vector4(p[4],p[5],p[6],s)},uSelf:{value:self?0:1},uHeat:{value:0},uHp:{value:1},uLit:{value:1},uEye:{value:new T.Vector4()},uObj:{value:new T.Matrix4()},uMN:{value:new T.Matrix4()},uTint:{value:.40},uDm:{value:Array.from({length:8},()=>new T.Vector4(0,0,0,0))},uB0:{value:new T.Vector3(-1e3,-1e3,-1e3)},uB1:{value:new T.Vector3(1e3,1e3,1e3)}};const m=mat(VS,FS,{u,side:T.DoubleSide,def});return m}
+export function paintMat(p,s,self=0,def={}){const u={uP1:{value:lin(p[1])},uP2:{value:lin(p[2])},uP3:{value:lin(p[3])},uFx:{value:new T.Vector4(p[4],p[5],p[6],s)},uSelf:{value:self?0:1},uHeat:{value:0},uHp:{value:1},uLit:{value:1},uEye:{value:new T.Vector4(0,0,0,0)},uObj:{value:new T.Matrix4()},uMN:{value:new T.Matrix4()},uTint:{value:.40},uDm:{value:Array.from({length:8},()=>new T.Vector4(0,0,0,0))},uB0:{value:new T.Vector3(-1e3,-1e3,-1e3)},uB1:{value:new T.Vector3(1e3,1e3,1e3)}};const m=mat(VS,FS,{u,side:T.DoubleSide,def});return m}
 export function repaint(m,p){const u=m.uniforms;u.uP1.value.set(p[1]);u.uP2.value.set(p[2]);u.uP3.value.set(p[3]);u.uFx.value.x=p[4];u.uFx.value.y=p[5];u.uFx.value.z=p[6]}
 const cache={};
 /* cam yüzleri ayrı örgüye al: saydam geçişte çizilir */
@@ -201,6 +201,7 @@ export class Plane{
   dent(x,y,z,r=.35){const P=this.md.geo.attributes.position,n=P.count;let b=1e9,k=0;for(let i=0;i<90;i++){const j=(Math.random()*n)|0,d=(P.getX(j)-x)**2+(P.getY(j)-y)**2+(P.getZ(j)-z)**2;if(d<b){b=d;k=j}}const L=this.mat.uniforms.uDm.value,i=this.di=((this.di??-1)+1)%8;L[i].set(P.getX(k),P.getY(k),P.getZ(k),r);return L[i]}
   /* kanat ucu kopar; s: 1 sağ, -1 sol */
   shear(s,x){const u=this.mat.uniforms;if(s>0)u.uB1.value.x=x;else u.uB0.value.x=-x}
+  cam(v){this.mat.uniforms.uTint.value=v;if(this.gm)this.gm.uniforms.uTint.value=v}
   show(v){this.g.visible=v;if(this.gl)this.gl.visible=v;for(const e of this.disks)e.visible=v&&e.material.uniforms.uKd.value>.02;if(this.shg)for(const q of this.sh)q.visible=v}
   dispose(sc,sh){for(const e of this.disks){this.fx.remove(e);mats.delete(e.material);e.material.dispose()}if(this.gl){this.fx.remove(this.gl);mats.delete(this.gm);this.gm.dispose()}sc.remove(this.g);if(this.shg)sh.remove(this.shg);mats.delete(this.mat);this.mat.dispose()}
 }
