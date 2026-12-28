@@ -19,6 +19,17 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))
 vec2 skyUV(vec3 d){float e=asin(clamp(d.y,-1.,1.))/1.5707963;return vec2(atan(d.z,d.x)*.15915494+.5,.5+.5*sign(e)*sqrt(abs(e)));}
 vec3 skyL(vec3 d,float l){return textureLod(uSky,skyUV(d),l).rgb;}
 vec3 ambient(vec3 n){return mix(skyL(vec3(n.x*.3,n.y,n.z*.3)+vec3(1e-3,0,0),5.),skyL(vec3(.01,1.,0.),5.),.35)*vec3(1.30,1.12,.86)*mix(.82,1.,n.y*.5+.5)+uSunC*max(uSun.y,0.)*vec3(.150,.122,.090)*(.5-.5*n.y);}
+/* asfalt: p dünya, lx şerit ortasından, z yol boyu, e kenara uzaklık, px piksel boyu; b.w pürüz */
+vec4 asfalt(vec2 p,float lx,float z,float e,float px,float ky){vec4 a=texture(uNoise,p/19.),b=texture(uNoise,p/170.),d=texture(uNoise,p/2.3);float yk=smoothstep(.55,.08,px),or=smoothstep(1.6,.3,px);
+  vec3 c=mix(vec3(.050,.051,.055),vec3(.098,.096,.092),b.r*.75+b.a*.35);c*=.78+.40*a.g;c*=mix(1.,.62+.76*d.g,yk);
+  /* tekerlek izi ve ortadaki yağ şeridi */
+  float iz=exp(-pow((abs(lx)-.82)/.30,2.)),yg=exp(-lx*lx/.10);c*=1.-or*(.20*iz+.26*yg*smoothstep(.35,.7,a.r));
+  /* yama: farklı yaşta dikdörtgen kaplama, kenarında bitüm dikişi */
+  float g=floor(z/13.);float h=hash2(ivec2(int(g)+7000,int(ky)+90),3);if(h<.30){float y0=(fract(h*37.)*.5+.1)*13.,L=2.+fract(h*91.)*5.5,q=abs(fract(z/13.)*13.-y0-L*.5)-L*.5,w=1.1+fract(h*53.)*.7,r=max(q,abs(lx)-w),m=smoothstep(px*.6,-px*.6,r);c=mix(c,c*(h<.17?.58:1.42),m*or);c*=1.-.45*or*smoothstep(.07+px*.5,.0,abs(r));}
+  /* çatlak: gürültünün eş yükselti çizgisi, ziftle doldurulmuş */
+  float k1=abs(a.r-.5+(d.r-.5)*.10),k2=abs(texture(uNoise,p/47.+.3).a-.5+(d.b-.5)*.05);c*=1.-.62*yk*smoothstep(.55,.72,b.g+.12)*max(smoothstep(.016,.003,k1),smoothstep(.009,.002,k2));
+  /* kenarda toz ve çakıl */
+  c=mix(c,vec3(.185,.160,.125)*(.7+.6*a.a),smoothstep(1.1,.0,e+(a.b-.5)*1.3)*.62);return vec4(c,.90-.16*iz*or-.2*yg*or);}
 float cloudCov(vec2 p){vec2 q=(p+uWind)/26000.;float a=textureLod(uWeather,q,0.).r;return sat((a-(1.-uCloud.x))/max(uCloud.x*.55,.08));}
 float cloudSh(vec3 P){vec2 q=P.xz+uSun.xz/max(uSun.y,.12)*(uCloud.y+500.-P.y);float c=cloudCov(q);return P.y>uCloud.z?1.:1.-c*c*(3.-2.*c)*.86*smoothstep(.02,.25,uSun.y);}
 /* çarpma yeri: is ve kırık cephe; w=yarıçap */

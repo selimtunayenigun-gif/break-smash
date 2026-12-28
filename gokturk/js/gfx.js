@@ -4,8 +4,8 @@ import {U,pass,run,rt,requality,quality} from './glsl.js';
 import {clamp} from './map.js';
 /* k: görüntü ölçeği, c: bulut ölçeği, r: şehir yarıçapı */
 export const LEVELS={
-  dusuk:{name:'Düşük',k:.88,c:.2,cs:22,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,mid:0,cep:170,fs:6},
-  orta:{name:'Orta',k:.9,c:.28,cs:30,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,mid:1,cep:320,fs:4},
+  dusuk:{name:'Düşük',k:.88,c:.3,cs:20,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,mid:0,cep:170,fs:6},
+  orta:{name:'Orta',k:.9,c:.36,cs:28,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,mid:1,cep:320,fs:4},
   yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:10000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420,mid:1,cep:480,fs:3},
   ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:14000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700,mid:1,cep:700,fs:2}};
 export class Gfx{
@@ -35,7 +35,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 c=texelFetch(tC,p,0);float d=tex
   O=c;gl_FragDepth=d;}`,{u:{tC:S(),tD:S(),tA:S()},def:{AO:8},depthTest:true,depthWrite:true,depthFunc:T.AlwaysDepth});
     this.pMix=pass(`uniform sampler2D tL,tD,tM;uniform vec2 uLo;float ld(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);if(texelFetch(tM,p,0).a<.5){O=vec4(0);return;}float z=ld(texelFetch(tD,p,0).r);vec2 q=vUv*uLo-.5,f=fract(q),b=floor(q);vec4 s=vec4(0);float w=0.;
-  for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1),u=(b+o+.5)/uLo;float zi=ld(texture(tD,u).r),k=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)+.01;k/=.02+abs(zi-z)/z;s+=textureLod(tL,u,0.)*k;w+=k;}O=s/w;}`,
+  for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1),u=(b+o+.5)/uLo;float zi=ld(texture(tD,u).r),k=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)+.01;k/=.02+abs(zi-z)/z;s+=textureLod(tL,u,0.)*k;w+=k;}vec4 r=s/w;if(z>uNF.y*.35){/* gökte bulutu 9 örnekle yumuşat: kare kare görünmesin */vec4 t=vec4(0);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)t+=textureLod(tL,vUv+vec2(x,y)*.85/uLo,0.)*(x==0?2.:1.)*(y==0?2.:1.);r=t/16.;}O=r;}`,
       {u:{tL:S(),tD:S(),tM:S(),uLo:S(new T.Vector2())},transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor});
     this.pDown=pass(`uniform sampler2D tC;uniform vec2 uPx;uniform float uTh;vec3 g(vec2 o){return min(texture(tC,vUv+o*uPx).rgb,vec3(400.));}
 void main(){vec3 c=g(vec2(0))*.25+(g(vec2(-1,-1))+g(vec2(1,-1))+g(vec2(-1,1))+g(vec2(1,1)))*.125+(g(vec2(-2,0))+g(vec2(2,0))+g(vec2(0,2))+g(vec2(0,-2)))*.0625;if(uTh>0.){c*=uDim;float l=max(c.r,max(c.g,c.b));c*=smoothstep(uTh*.6,uTh*2.2,l);c/=1.+l*.012;}O=vec4(c,1);}`,{u:{tC:S(),uPx:S(new T.Vector2()),uTh:S(0)}});
@@ -72,7 +72,7 @@ void main(){vec2 u=vUv;
   col*=uExp;
   float vg=1.-r2*(.55+uP.z*1.6);col*=vg;
   col=aces(col*1.55);
-  col=pow(col,vec3(1./2.2));col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.01-uP.z*.8);
+  col=pow(col,vec3(1./2.2));{/* renk: gün batımında ışıklar amber, gölgeler mora çalar; gündüz hafif sıcak ve canlı */float l=dot(col,vec3(.3,.59,.11)),g=uP2.x;col=mix(vec3(l),col,1.14+.16*g-uP.z*.9);vec3 hi=mix(vec3(1.025,1.,.965),vec3(1.16,1.00,.80),g),lo=mix(vec3(1.),vec3(1.05,.94,1.08),g);col=max(col,0.)*mix(lo,hi,smoothstep(.10,.75,l));}
   col=mix(col,col*col*(3.-2.*col),.22);
   if(uP.w>0.){float g=dot(col,vec3(.34,.54,.12));vec3 q=mix(vec3(g)*vec3(1.02,1.,.97),col,.10+.35*smoothstep(.25,.6,col.r-col.b));q=mix(q,q*q*(3.-2.*q),.5)*(.92-1.05*r2);col=mix(col,q,uP.w);}
   col=mix(col,vec3(.75,.04,.02),uP.y*smoothstep(.08,.5,r2)*.85);
@@ -118,6 +118,6 @@ void main(){vec2 u=vUv;
     const sp=U.uSun.value.clone().multiplyScalar(5e4).add(U.uCam.value).project(c),front=U.uSun.value.dot(new T.Vector3(0,0,-1).transformDirection(c.matrixWorld))>0,vis=front?clamp(1.6-Math.max(Math.abs(sp.x),Math.abs(sp.y))):0;const e=this.pEnd.u;e.uSP.value.set(sp.x*.5+.5,sp.y*.5+.5);
     const p=this.pRay;p.u.tD.value=D;p.u.tL.value=L;p.u.uSP.value.copy(e.uSP.value);p.u.uK.value=vis;p.u.uAsp.value=c.aspect;if(this.ek!==false)run(R,p,this.G);
     e.uRay.value.copy(U.uSunC.value).multiplyScalar(.16);e.tC.value=this.B.texture;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.tLm.value=this.Lm.texture;e.uExp.value=ex;e.uAsp.value=c.aspect;
-    e.uHot.value=vis*(this.sunVis??1);e.uP.value.set(this.fade,this.hurt,this.gee,this.gri||0);e.uRain.value=this.lensRain||0;
+    {const y=U.uSun.value.y;e.uP2.value.x=clamp((.34-y)/.26)*clamp((y+.10)/.10)}e.uHot.value=vis*(this.sunVis??1);e.uP.value.set(this.fade,this.hurt,this.gee,this.gri||0);e.uRain.value=this.lensRain||0;
     e.uRe.value.multiplyMatrices(this.pv,sky.inv);e.uMB.value=dt>0&&!this.cut?clamp(.012/dt,.2,1):0;this.cut=0;run(R,this.pEnd,null);this.pv.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
 }

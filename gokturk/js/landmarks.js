@@ -1,6 +1,7 @@
 // İstanbul'un simge yapıları: hepsi gerçek yerinde, gerçek ölçüsüne yakın, elle modellenmiş.
 import * as T from './lib/three.module.min.js';
 import {Build,solidMat,shSolid,instMat,shInst,bakeHits,subdivide} from './build.js';
+import {ussler} from './havalimani.js';
 import {H,ground,shore,rng,smooth,clamp,AIRPORTS} from './map.js';
 const QB=.496; // kıble doğrultusu: yerel +z güneydoğuya bakar
 const STEEL='#8d979d',LEAD='#7d8b92',STONE='#cbbd9f',MARBLE='#e4dccb',GOLD='#d9a441',CONC='#b9b7b0';
@@ -123,6 +124,7 @@ export class Landmarks{
     for(const s of SKY)A(s[0],s[1],s[5],q=>sky(q.seed(s[2]),s),{hole:Math.max(s[3],s[4])+14,far:60000});
     this.places.push({name:'Levent',x:-900,z:-2900,y:120,h:180},{name:'Maslak',x:100,z:-6200,y:110,h:180},{name:'Ataşehir Finans Merkezi',x:7700,z:6000,y:100,h:300});
     /* havalimanı yapıları */
+    ussler(A);
     const term=(x,z,ry,L,n)=>A(x,z,ry,q=>{q.hit=1;q.s('#cfd3d3',.4,.2,4).box(L,15,60);q.hit=0;q.s('#e6e8e8',.45,.3).sheet(24,6,(u,v)=>[(u-.5)*(L+12),15+Math.sin(v*Math.PI)*9+Math.sin(u*Math.PI*8)*1.2,(.5-v)*74]);for(let i=0;i<n;i++){q.hit=1;q.s('#c3c8c9',.45,.2,4).box(16,10,90,-L/2+L*(i+.5)/n,0,72);q.hit=0}});
     term(-16950,8840,Math.atan2(-1289,2170)+Math.PI/2+Math.PI,520,5);term(-25420,-24700,Math.PI/2+.0,760,6);term(24560,17900,Math.atan2(-.655,1.345)*-1,520,5);
     A(-25384,-25441,0,q=>{q.hit=1;q.s('#e4e6e6',.45,.1).lathe([[8,0],[5.4,20],[5,50],[8.6,68],[10,76],[7,84],[2,90]],24);q.hit=0;q.s('#1b262c',.1,.6).lathe([[8.8,69],[10.1,76]],24)},{name:'İstanbul Havalimanı',top:90});

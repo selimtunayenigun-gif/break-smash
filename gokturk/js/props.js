@@ -11,7 +11,7 @@ export class Roads{
     this.m=mat(`in vec4 uvw;out vec3 vP;out vec4 vU;void main(){vP=position;vU=uvw;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
 `in vec3 vP;in vec4 vU;void main(){vec3 P=vP,V=uCam-P;float ds=length(V);V/=ds;if(ds>${RD}.)discard;float px=ds/uRes.y*1.35/max(abs(V.y),.15),hw=vU.z,x=vU.x*hw,z=vU.y,e=hw-abs(x);bool ow=vU.w>.5;vec4 ns=texture(uNoise,P.xz/19.),n2=texture(uNoise,P.xz/170.);
   float w=ow?2.*hw-1.2:hw-.6,m=max(1.,floor(w/3.4+.45)),lw=w/m,u=(ow?x+hw-.6:abs(x))/lw,ln=clamp(floor(u),0.,m-1.),lx=(u-ln-.5)*lw,dir=ow||x>0.?1.:-1.;
-  vec3 a=mix(vec3(.098,.098,.101),vec3(.135,.133,.130),n2.r)*(.78+.44*ns.g);float R=.86,k=smoothstep(.6,.1,px),af=smoothstep(px,-px,.0-e);
+  vec4 as=asfalt(P.xz,lx,z,e,px,ln+hw*8.+(x>0.?40.:0.));vec3 a=as.rgb;float R=as.a,k=smoothstep(.6,.1,px),af=smoothstep(px,-px,.0-e);
   float l=0.,q0=floor(u+.5);if(q0>.5&&q0<m-.5)l=smoothstep(.09+px*.5,.09-px*.5,abs(u-q0)*lw)*step(.5,fract(z/9.));if(!ow&&hw>2.4)l=max(l,smoothstep(.09+px*.5,.09-px*.5,abs(abs(x)-(m>1.5?.17:0.)))*(m>1.5?1.:step(.45,fract(z/8.))));if(hw>4.4)l=max(l,smoothstep(.10+px*.5,.10-px*.5,abs(e-.55)));a=mix(a,vec3(.58),l*k);
   vec3 em=uLamp*vec3(1.,.60,.26)*(.028+.05*smoothstep(.6,1.,cos(z*.157)));
   /* uzaktaki trafik: yakında yerini üç boyutlu arabalar alır */

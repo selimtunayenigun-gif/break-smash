@@ -23,7 +23,7 @@ void main(){vec3 P=vP;vec2 p=P.xz;vec3 V=uCam-P;float ds=length(V);V/=ds;vec4 G=
   float vg=G.g,ur=sat(G.b*2.4),nr=smoothstep(3200.,500.,ds),cn=smoothstep(700.,120.,ds);
   /* uydu rengi + yakın plan dokusu: ot, çalı, orman altı, kaya, kum */
   vec3 S=satc(p),a=S*mix(1.,.70+.34*n1.r+.26*n1.g,nr);float f=smoothstep(.45,.72,vg+(n1.a-.5)*.3),R=.93;
-  vec3 gr=mix(vec3(.055,.080,.022),vec3(.135,.135,.052),sat(n1.a*.8+n3.r*.6-.35)),so=mix(vec3(.17,.125,.08),vec3(.25,.20,.135),n3.a);vec3 cl=mix(so,gr,smoothstep(.06,.30,vg+n1.r*.2-.06));
+  vec4 n4=texture(uNoise,p/97.),n5=texture(uNoise,p/1.9);vec3 gr=mix(vec3(.050,.078,.020),vec3(.150,.140,.052),sat(n1.a*.8+n3.r*.6-.35)),so=mix(vec3(.185,.118,.068),vec3(.27,.205,.13),n3.a);gr=mix(gr,vec3(.215,.180,.082),smoothstep(.48,.74,n4.g)*.75);/* kuru ot */so=mix(so,vec3(.155,.075,.042),smoothstep(.55,.8,n4.r)*.6);/* kızıl toprak */so*=mix(1.,.62+.76*n5.g,cn);gr*=mix(1.,.55+.9*n5.r,cn);vec3 cl=mix(so,gr,smoothstep(.10,.34,vg+n1.r*.2-.06+(n4.a-.5)*.42+(n3.b-.5)*.22));/* patika ve çıplak toprak lekeleri */cl=mix(cl,so*1.12,smoothstep(.030,.008,abs(n4.b-.5))*.7);
   a=mix(a,mix(S,cl,.55)*(.70+.6*n3.g),cn*(1.-ur)*.8);
   float rk=smoothstep(.84,.68,sl+(n1.r-.5)*.16)*(1.-ur);a=mix(a,mix(vec3(.21,.185,.15),vec3(.33,.30,.255),n1.r),rk*.8);
   vec2 bn=(vec2(texture(uNoise,p/61.+vec2(.004,0)).r,texture(uNoise,p/61.+vec2(0,.004)).r)-texture(uNoise,p/61.).r)*mix(3.,9.,f);N=normalize(N-vec3(bn.x,0,bn.y)*smoothstep(4000.,300.,ds)*(1.-ur*.8));
@@ -38,7 +38,7 @@ void main(){vec3 P=vP;vec2 p=P.xz;vec3 V=uCam-P;float ds=length(V);V/=ds;vec4 G=
   float glow=0.;if(uLamp>.05){vec2 c=p/29.,i=floor(c);vec2 o=(vec2(hash2(ivec2(i)+4000,1),hash2(ivec2(i)+4000,2))*.6+.2-fract(c))*29.;float l=dot(o,o),nb=smoothstep(9.,2.5,px);float far=smoothstep(26.,8.,G.a*127.5)*.55;glow=mix(max(rd*.55,far),rd*(.16+2.2*exp(-l*.016)),nb)+ur*(1.-rd)*mix(.13,.05,nb);glow+=ur*(1.-nb)*step(.90,hash2(ivec2(floor(p/17.))+4000,3))*smoothstep(18.,5.,px)*1.1;}
   /* pistler */
   for(int k=0;k<${RN};k++){vec2 q=p-uRun[k].xy;q=vec2(q.x*uRun[k].z+q.y*uRun[k].w,-q.x*uRun[k].w+q.y*uRun[k].z);vec2 s=uRunS[k],b=abs(q);float o=max(b.x-s.x-60.,b.y-s.y-7.);if(o>60.)continue;
-    float r=smoothstep(px,-px,o);if(r>0.){vec3 c=vec3(.090,.091,.094)*(.75+.5*n1.g)*(1.-.35*exp(-pow((b.x-s.x*.78)/160.,2.))*exp(-b.y*b.y/40.));float w=ln(b.y-s.y*.93,.45,px);w=max(w,ln(q.y,.4,px)*step(.42,fract(q.x/60.))*step(b.x,s.x-140.));
+    float r=smoothstep(px,-px,o);if(r>0.){vec3 c=asfalt(p,mod(q.y+300.,7.5)-3.75,q.x+4000.,9.,px,floor(q.y/7.5)+60.).rgb*1.12;/* derz, lastik izi */c*=1.-.35*smoothstep(.05+px*.5,.0,abs(mod(q.y+300.,7.5)-3.75))*smoothstep(1.,.2,px);{float rz=exp(-pow((b.x-s.x*.76)/190.,2.));float st=texture(uNoise,vec2(q.x*.0021,q.y*.31)).r;c*=1.-.72*rz*smoothstep(.36,.66,st+.16*exp(-pow((b.y-3.2)/2.2,2.)))*smoothstep(13.,6.,b.y);}float w=ln(b.y-s.y*.93,.45,px);w=max(w,ln(q.y,.4,px)*step(.42,fract(q.x/60.))*step(b.x,s.x-140.));
       w=max(w,step(abs(b.x-s.x+45.),18.)*step(b.y,s.y*.82)*smoothstep(.5+px*.3,.5-px*.3,abs(fract(b.y/3.6)-.5)*2.));w=max(w,step(abs(b.x-s.x+330.),24.)*step(abs(b.y-s.y*.4),4.));w=max(w,step(abs(b.x-s.x+185.),12.)*step(abs(b.y-s.y*.4),1.8));w*=step(b.x,s.x);
       c=mix(c,vec3(.72)*(.8+.3*n1.r),w*.9);a=mix(a,c,r);R=mix(R,.8,r);ao=1.;N=mix(N,vec3(0,1,0),r);
       vec2 e2=vec2(abs(fract(q.x/60.+.5)-.5)*60.,b.y-s.y-1.);glow=mix(glow,0.,r)+r*exp(-dot(e2,e2)*.35)*14.*step(b.x,s.x+2.);}}
