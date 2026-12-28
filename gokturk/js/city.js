@@ -24,37 +24,54 @@ function unit(){const p=[],k=[],id=[];const q=(a,b,c,d,f)=>{const i=p.length/3;f
   let i=p.length/3;p.push(.5,1,.5,.5,1,-.5,.5,2,0);k.push(5,5,5);id.push(i,i+1,i+2);i+=3;p.push(-.5,1,-.5,-.5,1,.5,-.5,2,0);k.push(7,7,7);id.push(i,i+1,i+2);
   return{p:new T.Float32BufferAttribute(p,3),k:new T.Float32BufferAttribute(k,1),id}}
 function shUnit(){const p=[],k=[];for(const y of[0,1])for(const[x,z]of[[-.5,.5],[.5,.5],[.5,-.5],[-.5,-.5]]){p.push(x,y,z);k.push(0)}p.push(-.5,2,0,.5,2,0);k.push(4,4);const id=[];for(let i=0;i<4;i++){const j=(i+1)%4;id.push(i,j,4+j,i,4+j,4+i)}id.push(4,5,9,4,9,8,6,7,8,6,8,9,5,6,9,7,4,8);return{p:new T.Float32BufferAttribute(p,3),k:new T.Float32BufferAttribute(k,1),id:new T.BufferAttribute(new Uint16Array(id),1)}}
+/* sıva renkleri; cephe.js de kullanır */
+export const PAL=`vec3 pal(float k,float s){int i=int(k*11.99);vec3 P[12]=vec3[12](vec3(.56,.50,.40),vec3(.62,.58,.50),vec3(.50,.42,.31),vec3(.60,.46,.36),vec3(.46,.45,.42),vec3(.66,.64,.60),vec3(.55,.47,.28),vec3(.38,.38,.38),vec3(.50,.33,.25),vec3(.40,.43,.43),vec3(.62,.55,.42),vec3(.54,.52,.49));
+  vec3 Q[12]=vec3[12](vec3(.58,.36,.16),vec3(.50,.20,.13),vec3(.62,.52,.36),vec3(.32,.38,.42),vec3(.55,.42,.22),vec3(.60,.50,.44),vec3(.42,.25,.18),vec3(.60,.57,.50),vec3(.36,.40,.30),vec3(.55,.33,.27),vec3(.45,.42,.38),vec3(.64,.46,.30));vec3 c=s>.5?Q[i]:P[i];float l=dot(c,vec3(.3,.6,.1));return mix(vec3(l)*vec3(1.05,1.,.92),c,s>.5?.80:.72);}
+vec3 yal(float k){int i=int(k*7.99);vec3 Y[8]=vec3[8](vec3(.66,.64,.60),vec3(.62,.55,.42),vec3(.36,.10,.065),vec3(.60,.43,.38),vec3(.43,.50,.55),vec3(.56,.42,.23),vec3(.43,.47,.38),vec3(.70,.68,.64));return Y[i];}
+`;
 const VS=`in float face;in vec4 aA,aB,aC;`;
 const PLACE=`vec4 A=aA/vec4(32.,32.,64.,10430.378),B=aB/64.;float fr=modelMatrix[1][1],rk=aC.w/255.,gr=smoothstep(0.,.09,fr-rk);vec3 org=modelMatrix[3].xyz;
   float cs=cos(A.w),sn=sin(A.w);vec3 l=position;float hh=B.z*gr,rh=B.w*gr;bool ro=face>3.5;float ov=ro&&rh>.3?.45:0.;
-  vec3 q=vec3(l.x*(B.x+ov*2.),l.y>1.5?hh+rh:l.y>.5?hh-ov*rh/max(B.y*.5,.1):-3.,l.z*(B.y+ov*2.));if(l.y>1.5)q.x=sign(l.x)*max(B.x-B.y,0.)*.5;
+  vec3 q=vec3(l.x*(B.x+ov*2.),l.y>1.5?hh+rh:l.y>.5?hh-ov*rh/max(B.y*.5,.1):aC.x>7.?0.:-3.,l.z*(B.y+ov*2.));if(l.y>1.5)q.x=sign(l.x)*max(B.x-B.y,0.)*.5;
   vec3 P=org+vec3(A.x-64.+q.x*cs-q.z*sn,A.z-120.+q.y,A.y-64.+q.x*sn+q.z*cs);`;
 export class City{
   constructor(g,yer){this.g=g;this.yer=yer;this.ch=new Map();this.cyl=new Map();this.u=unit();this.us=shUnit();this.holes=[];this.mosques=[];this.R=7500;this.shade=1;this.total=0;this.drawn=0;
-    this.uf={uFac:{value:facades()},uDist2:{value:0}};
+    this.uf={uFac:{value:facades()},uDet:{value:480}};
     this.m=mat(VS+`out vec3 vP,vN;out vec4 vQ;flat out vec4 vB;flat out vec4 vC;flat out float vF,vR;flat out vec2 vAx;flat out vec3 vRc;
 void main(){${PLACE}
   float f=mod(face,4.);bool lw=f<.5||(f>1.5&&f<2.5);float W=lw?B.x:B.y;vec3 n;if(ro){float hr=B.w>.3?B.w:0.;n=lw?vec3(0.,B.y*.5,hr*(f<1.?1.:-1.)):vec3(hr*(f<2.?1.:-1.),B.y*.5,0.);n=normalize(n);}else n=lw?vec3(0,0,f<1.?1.:-1.):vec3(f<2.?1.:-1.,0,0);
   float u=f<.5?l.x+.5:f<1.5?.5-l.z:f<2.5?.5-l.x:l.z+.5;vQ=vec4(u*W,q.y,W,q.x);if(ro)vQ=vec4(q.x,q.z,W,q.y);
   vN=vec3(n.x*cs-n.z*sn,n.y,n.x*sn+n.z*cs);vP=P;vB=vec4(B.xy,hh,B.w);vC=aC;vF=face;vR=modelMatrix[0][0];vAx=vec2(cs,sn);vRc=ro?satl(org.xz+vec2(A.x-64.,A.y-64.),0.):vec3(0);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);if(gr<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,
-`in vec3 vP,vN;in vec4 vQ;flat in vec4 vB;flat in vec4 vC;flat in float vF,vR;flat in vec2 vAx;flat in vec3 vRc;uniform highp usampler2D uFac;
+`in vec3 vP,vN;in vec4 vQ;flat in vec4 vB;flat in vec4 vC;flat in float vF,vR;flat in vec2 vAx;flat in vec3 vRc;uniform highp usampler2D uFac;uniform float uDet;
 float bx(vec2 p,vec2 c,vec2 s,float a){vec2 d=abs(p-c)-s;return smoothstep(a,-a,max(d.x,d.y));}
-vec3 pal(float k,float s){int i=int(k*11.99);vec3 P[12]=vec3[12](vec3(.56,.50,.40),vec3(.62,.58,.50),vec3(.50,.42,.31),vec3(.60,.46,.36),vec3(.46,.45,.42),vec3(.66,.64,.60),vec3(.55,.47,.28),vec3(.38,.38,.38),vec3(.50,.33,.25),vec3(.40,.43,.43),vec3(.62,.55,.42),vec3(.54,.52,.49));
-  vec3 Q[12]=vec3[12](vec3(.58,.36,.16),vec3(.50,.20,.13),vec3(.62,.52,.36),vec3(.32,.38,.42),vec3(.55,.42,.22),vec3(.60,.50,.44),vec3(.42,.25,.18),vec3(.60,.57,.50),vec3(.36,.40,.30),vec3(.55,.33,.27),vec3(.45,.42,.38),vec3(.64,.46,.30));return s>.5?Q[i]:P[i];}
-vec3 yal(float k){int i=int(k*7.99);vec3 Y[8]=vec3[8](vec3(.66,.64,.60),vec3(.62,.55,.42),vec3(.36,.10,.065),vec3(.60,.43,.38),vec3(.43,.50,.55),vec3(.56,.42,.23),vec3(.43,.47,.38),vec3(.70,.68,.64));return Y[i];}
-void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;float px=ds/uRes.y*1.35;int st=int(vC.x+.5);float sd=vC.y,cl=fract(vC.z/255.*7.31+sd*.137);vec4 ns=texture(uNoise,P.xz/23.+P.y/19.);
+${PAL}/* çatı örtüsü: kiremidin yaşı ve cinsi binadan binaya değişir, ton uydudan gelir */
+vec3 kir(float sd,float cl,vec3 q,out bool sac){float l=dot(q,vec3(.3,.6,.1)),red=sat((q.r/max(q.g,.01)-1.10)*3.2),h=fract(sd*.6180+cl),k=fract(sd*.377+cl*2.3);h=clamp(h+(.5-red)*.22,0.,1.);sac=h>.905;
+  vec3 c=h<.16?mix(vec3(.340,.170,.098),vec3(.300,.142,.086),k):h<.50?mix(vec3(.238,.128,.086),vec3(.290,.168,.114),k):h<.74?mix(vec3(.158,.100,.074),vec3(.205,.138,.104),k):h<.86?mix(vec3(.190,.160,.132),vec3(.150,.135,.120),k):h<.905?vec3(.105,.105,.110):h<.955?mix(vec3(.150,.052,.044),vec3(.185,.070,.055),k):mix(vec3(.215,.225,.232),vec3(.120,.150,.175),step(.6,k));
+  return mix(c*clamp(l/.135,.70,1.38),q*vec3(1.14,1.02,.94),.30);}
+void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;float px=ds/uRes.y*1.35;int st=int(vC.x+.5);bool cik=st>7;st&=7;float sd=vC.y,cl=fract(vC.z/255.*7.31+sd*.137);vec4 ns=texture(uNoise,P.xz/23.+P.y/19.);
   vec3 a;float R=.86,m=0.,ao=1.;vec3 em=vec3(0);float hist=st==1?1.:0.;vec3 base=(st==6?yal(cl):pal(cl,hist))*(.62+.34*fract(sd*.713));
   if(vF>3.5){ /* çatı */
-    if(vB.w>.3){float s=vF<4.5||(vF>5.5&&vF<6.5)?vQ.y:vQ.x,t=vF<4.5||(vF>5.5&&vF<6.5)?vQ.x:vQ.y;float w=smoothstep(.5,.1,px);{vec3 q=vRc;float l=dot(q,vec3(.3,.6,.1));a=mix(mix(vec3(.200,.086,.055),vec3(.300,.158,.105),fract(sd*.377))*clamp(l/.135,.62,1.5),q*vec3(1.22,1.02,.92),.42)*(.74+.46*ns.a);}a*=mix(1.,.72+.4*abs(sin(t*9.)),w)*mix(1.,.8+.25*fract(s*2.4),w);N=normalize(N+vec3(vAx.x,0,vAx.y)*cos(t*9.)*.22*w);
+    if(vB.w>.3){float s=vF<4.5||(vF>5.5&&vF<6.5)?vQ.y:vQ.x,t=vF<4.5||(vF>5.5&&vF<6.5)?vQ.x:vQ.y;float w=smoothstep(.5,.1,px),up=sat((vQ.w-vB.z)/max(vB.w,.1));bool sac;a=kir(sd,cl,vRc,sac)*(.72+.42*ns.a+.14*ns.r);
+      /* mahya ve saçak: sırtta açık kapak kiremidi, altta oluk */
+      a*=1.+.20*smoothstep(.93-px*.1,.985,up)*step(.5,1.-float(sac))-.30*smoothstep(.05+px*.05,.0,up);
+      if(sac){float e=abs(fract(t/.55)-.5)*.55;a*=mix(1.,1.-.32*smoothstep(.05,.02,e),w);R=.55;m=.25;}
+      else{a*=mix(1.,.72+.4*abs(sin(t*9.)),w)*mix(1.,.8+.25*fract(s*2.4),w);a=mix(a,vec3(.085,.075,.062),smoothstep(.62,.80,ns.b*.6+ns.r*.5)*.35);N=normalize(N+vec3(vAx.x,0,vAx.y)*cos(t*9.)*.22*w);}
       if(st==3){a=(vB.x>26.?satc(P.xz):vRc)*1.12*(.85+.3*ns.r);a*=mix(1.,.86+.14*step(.5,fract(t*1.1)),w);R=.5;m=.15;}}
-    else{float e=min(vB.x*.5-abs(vQ.x),vB.y*.5-abs(vQ.y));{vec3 q=vB.x>30.&&vB.y>22.?satc(P.xz):vRc;float l=dot(q,vec3(.3,.6,.1));a=mix(mix(vec3(.22,.21,.20),vec3(.36,.345,.32),fract(sd*.29))*clamp(l/.16,.6,1.6),q*1.10,vB.x>30.?.85:.45)*(.74+.48*ns.r);}float k=smoothstep(.35+px,.35-px,e);a=mix(a,base*.95,k);ao=mix(.72+.28*smoothstep(0.,2.,e),1.,k);
-      vec2 g=vQ.xy/3.1+sd;ivec2 c=ivec2(floor(g))+300;float h=hash2(c,int(sd));if(h>.80&&e>1.6){float b=bx(fract(g),vec2(.5),vec2(.26,.2),px*.3);a=mix(a,h>.93?vec3(.03,.045,.09):vec3(.58),b*.9);R=mix(R,h>.93?.12:.6,b);}if(st==2)a*=.7;}
+    else{float e=min(vB.x*.5-abs(vQ.x),vB.y*.5-abs(vQ.y));{vec3 q=vB.x>30.&&vB.y>22.?satc(P.xz):vRc;float l=dot(q,vec3(.3,.6,.1));float u=fract(sd*.618+cl*1.7);vec3 b=u<.36?mix(vec3(.250,.240,.222),vec3(.345,.335,.312),fract(sd*.29)):u<.54?vec3(.390,.392,.392):u<.70?vec3(.125,.124,.126):u<.79?vec3(.115,.160,.125):u<.89?vec3(.235,.125,.092):vec3(.300,.262,.205);a=mix(b*clamp(l/.16,.7,1.35),q*1.10,vB.x>30.?.80:.30)*(.70+.52*ns.r);
+      /* su birikintisi izi, membran ekleri */
+      float jn=smoothstep(.06+px*.5,.06-px*.5,abs(fract(vQ.x/2.1+sd)-.5)*2.1)*smoothstep(.5,.15,px);a*=1.-.14*jn;a*=1.-.30*smoothstep(.58,.74,ns.a);}float k=smoothstep(.35+px,.35-px,e);a=mix(a,base*.95,k);ao=mix(.72+.28*smoothstep(0.,2.,e),1.,k);
+      vec2 g=vQ.xy/3.1+sd;ivec2 c=ivec2(floor(g))+300;float h=hash2(c,int(sd));if(h>.90&&e>1.6){float b=bx(fract(g),vec2(.5),vec2(.24,.17),px*.3);a=mix(a,h>.955?vec3(.035,.050,.090):vec3(.34),b*.8*smoothstep(1.6,.5,px));R=mix(R,h>.955?.15:.6,b);}if(st==2)a*=.7;}
   }else{ /* cephe */
-    float y=vQ.y,W=vQ.z,fh=st==2?3.7:3.05,gy=st==2?0.:3.5;vec2 uv;float nb=max(1.,floor(W/(st==2?1.6:st==3?5.:3.05)+.5)),bw=W/nb;float bay=floor(vQ.x/bw),fl=floor((y-gy)/fh);uv=vec2(fract(vQ.x/bw)*bw,y-gy-fl*fh);
+    float y=vQ.y,W=vQ.z,fh=st==2?3.7:3.05,gy=st==2||cik?0.:3.5;vec2 uv;float nb=max(1.,floor(W/(st==2?1.6:st==3?5.:3.05)+.5)),bw=W/nb;float bay=floor(vQ.x/bw),fl=floor((y-gy)/fh);uv=vec2(fract(vQ.x/bw)*bw,y-gy-fl*fh);
     float top=vB.z-y;vec3 T=vec3(N.z,0,-N.x);float gl=0.,k=smoothstep(1.7,.35,px);float lit0=hash2(ivec2(int(bay)+int(vF)*37,int(fl)+50),int(sd)+int(P.x*.02)*0);float on=step(lit0,mix(.16,.42,fract(sd*.37)))*uLamp;vec3 warm=mix(vec3(1.,.66,.34),vec3(.95,.88,.72),fract(lit0*31.));
-    a=base*(.9+.18*ns.a);a*=mix(.72,1.,smoothstep(0.,7.,y))*(1.-.28*smoothstep(.55,.75,ns.r)*smoothstep(7.,0.,top));
+    a=base*(.9+.18*ns.a);float yy=cik?y+3.5:y;a*=mix(.66,1.,smoothstep(0.,7.,yy))*(1.-.34*smoothstep(.50,.75,ns.r)*smoothstep(9.,0.,top));if(st!=2){float ak=texture(uNoise,vec2(vQ.x*.42+sd,y*.030)).r,ak2=texture(uNoise,vec2(vQ.x*1.7+sd,y*.09)).a;a*=1.-.30*smoothstep(.50,.76,ak)-.14*smoothstep(.55,.8,ak2);a=mix(a,a*vec3(.80,.78,.74),smoothstep(3.2,.2,yy)*.7);}ao*=mix(.50,1.,smoothstep(0.,17.,yy));
     if(st==2){ /* giydirme cam */
-      vec3 tc=mix(mix(vec3(.075,.125,.155),vec3(.20,.225,.24),fract(sd*.17)),vec3(.19,.175,.15),step(.90,fract(sd*.61)));float fr=max(smoothstep(.09+px*.5,.09-px*.5,min(uv.x,bw-uv.x)),smoothstep(.28+px*.5,.28-px*.5,uv.y));fr=mix(.17,fr,smoothstep(1.2,.3,px));a=mix(tc,mix(vec3(.34),vec3(.62,.62,.60),fract(sd*.53)),fr);R=mix(.09,.45,fr);m=mix(.65,.3,fr);N=normalize(N+(vec3(hash2(ivec2(int(bay),int(fl)),3),hash2(ivec2(int(bay),int(fl)),4),hash2(ivec2(int(bay),int(fl)),5))-.5)*.022*smoothstep(900.,120.,ds));R=mix(R,.30,smoothstep(250.,1500.,ds)*(1.-fr));em=warm*on*(1.-fr)*.30;gl=0.;
+      float dil=fract(sd*.291+.13);vec3 tc=mix(mix(vec3(.090,.150,.190),vec3(.250,.290,.315),fract(sd*.17)),vec3(.230,.210,.175),step(.88,fract(sd*.61))),fc2=dil<.30?mix(vec3(.30),vec3(.50),fract(sd*.53)):dil<.55?vec3(.60,.59,.56):dil<.80?mix(vec3(.56,.52,.45),vec3(.62,.61,.59),fract(sd*.53)):vec3(.10,.105,.11);
+      /* 0 yalın cam, 1 yatay bantlı, 2 dikey ayaklı, 3 koyu ızgara */
+      float mu=smoothstep(.09+px*.5,.09-px*.5,min(uv.x,bw-uv.x)),sp=smoothstep(.28+px*.5,.28-px*.5,uv.y),ay=mod(bay,3.)<.5?smoothstep(.62+px*.5,.62-px*.5,abs(uv.x-bw*.5)):0.,bt=smoothstep(1.35+px*.5,1.35-px*.5,uv.y);
+      float fr=dil<.30?max(mu,sp):dil<.55?max(bt,mu*.35):dil<.80?max(ay,sp*.7):max(mu,sp),av=dil<.30?.17:dil<.55?.40:dil<.80?.34:.22;fr=mix(av,fr,smoothstep(1.5,.35,px));
+      float mk=smoothstep(2.6+px*.4,2.6-px*.4,abs(mod(y+9.,58.)-29.))*step(60.,vB.z)*step(8.,top),tac=smoothstep(5.2+px*.4,5.2-px*.4,top)*step(40.,vB.z);fr=max(fr,mk*.9);if(tac>0.)fr=mix(fr,dil<.5?.75:.30,tac);
+      a=mix(tc,fc2,fr);if(mk>0.)a=mix(a,vec3(.12),mk*.6);R=mix(.09,.45,fr);m=mix(.65,.3,fr);N=normalize(N+(vec3(hash2(ivec2(int(bay),int(fl)),3),hash2(ivec2(int(bay),int(fl)),4),hash2(ivec2(int(bay),int(fl)),5))-.5)*.022*smoothstep(900.,120.,ds));R=mix(R,.30,smoothstep(250.,1500.,ds)*(1.-fr));em=warm*on*(1.-fr)*.30;gl=0.;
     }else if(st==3){float b=bx(uv,vec2(bw*.5,fh*.6),vec2(bw*.42,.5),px*.5)*step(.5,fract(fl*.5+.25));a=mix(base*.8+.08,vec3(.05,.07,.09),b*k);R=mix(.7,.2,b*k);a*=.92+.08*step(.5,fract(vQ.x*1.6));em=warm*on*b*.1;
     }else{
       ivec2 pt=ivec2(int(sd)&7,(int(sd)>>3)&7)*8;uint t=texelFetch(uFac,pt+ivec2(int(bay)&7,int(max(fl,0.))&7),0).r;if((st==1||st==6)&&t==2u)t=1u;if(W<4.5)t=t==0u?0u:4u;
@@ -80,12 +97,13 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;float px
       float fr=gl*(1.-bx(u2,c,s-vec2(.07,.08),px*.5)*(1.-smoothstep(.05+px*.5,.05-px*.5,abs(u2.x-c.x))));vec3 fc=st==1?vec3(.30,.19,.11):vec3(.62);if(st==6)a=mix(a,vec3(.66),.0);
       if(shop&&st!=4){float sg=bx(uv,vec2(bw*.5,3.05),vec2(bw*.46,.27),px*.5);vec3 sc=.5+.5*cos(6.28*(hash2(ivec2(int(bay),7),int(sd))+vec3(0.,.33,.67)));a=mix(a,mix(vec3(.30),sc*.34,.38),sg*k);float op=step(.42,hash2(ivec2(int(bay),9),int(sd)));em+=mix(vec3(.8,.7,.55),sc,.55)*sg*uLamp*.34*op;em+=gl*uLamp*mix(vec3(1.,.70,.40),vec3(.85,.88,.9),step(.8,fract(sd*.77)))*mix(.03,.30,op);}
       a=mix(a,gc,gl);a=mix(a,fc,fr*k);R=mix(R,.07,gl*(1.-fr));
-      if(t==2u||t==7u){float b=step(uv.y,1.02);float rl=t==7u?1.:max(smoothstep(.03+px*.4,.03-px*.4,abs(fract(uv.x/.13)-.5)*.13),smoothstep(.05+px,.05-px,abs(uv.y-1.)));rl=mix(.4,rl,smoothstep(.12,.03,px));a=mix(a,t==7u?base*1.1:vec3(.10),b*rl*k*.9);float sl=smoothstep(.11+px,.11-px,abs(uv.y));a=mix(a,vec3(.55,.53,.5),sl*k);ao*=mix(1.,.62,smoothstep(.9,0.,fh-uv.y)*k);gl*=1.-b*rl;em*=1.-b*rl*.8;}
+      if(t==2u||t==7u){float b=step(uv.y,1.02);float rl=t==7u?1.:max(smoothstep(.03+px*.4,.03-px*.4,abs(fract(uv.x/.13)-.5)*.13),smoothstep(.05+px,.05-px,abs(uv.y-1.)));rl=mix(.4,rl,smoothstep(.12,.03,px));float yk=smoothstep(uDet*.86,uDet,ds);b*=t==2u?yk:1.;a=mix(a,t==7u?base*1.1:vec3(.10),b*rl*k*.9);float sl=smoothstep(.11+px,.11-px,abs(uv.y));a=mix(a,vec3(.55,.53,.5),sl*k);ao*=mix(1.,.62,smoothstep(.9,0.,fh-uv.y)*k);gl*=1.-b*rl;em*=1.-b*rl*.8;}
       if(t==6u){float b=bx(uv,vec2(bw*.5+.2,.42),vec2(.42,.28),px*.5);a=mix(a,vec3(.60),b*k);gl*=1.-b;}
       /* uzaktan: pencere ortalaması */
       if(k<1.){float av=t==0u?0.:s.x*s.y*4./(bw*fh);vec3 fa=mix(base*.92,vec3(.10,.115,.13),.26);a=mix(fa,a,k);em=mix(warm*uLamp*.085*(.35+1.3*step(lit0,.5)),em,k);R=mix(.62,R,k);}
       if(top<.35&&vB.w<.3)a=mix(a,vec3(.6,.57,.52),.5);}
   }
+  {float s=scar(P);a*=1.-s*.94;em*=1.-s;R=mix(R,1.,s);m*=1.-s;}
   R=mix(R,R*.45,uWet*smoothstep(.4,.9,N.y));a*=1.-uWet*.22;
   float sh=shadow(P,N)*cloudSh(P);vec3 c=lit(P,N,V,a,R,m,ao,sh)+em*1.15*step(.02,uLamp);
   c=mix(vec3(.010,.013,.018)*(1.+uSunC.g*.6),c,vR);
@@ -104,9 +122,15 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;float px
         /* çatı katı, asansör kulesi, klima dairesi */
         if(!rh&&h>9&&m>9&&st!==3&&r>.3){const e=st===2?.5:.26+r*.12,u=(hash(i,k,6)-.5)*w*.4,v=(hash(i,k,7)-.5)*d*.3;put(lx+u*c-v*s,lz+u*s+v*c,y+h,w*e,d*e,st===2?5.6:2.7,0,st===2?3:0,sd,w*d*1.4)}}
       const X0=(ci&3)*CH,Z0=(cj&3)*CH;for(const m of t.mos){if(m[0]<X0||m[1]<Z0||m[0]>=X0+CH||m[1]>=Z0+CH)continue;const x=t.x+m[0],z=t.z+m[1];if(near(x,z,8))continue;const r=m[3]*.5,y=Math.max(.3,Math.min(H(x,z),H(x+r,z),H(x-r,z),H(x,z+r),H(x,z-r)));mos.push([x,y,z,Math.PI/2-m[2],clamp(m[3]/21,.45,1.9),hash(m[0]|0,m[1]|0,8)])}}
-    A.sort((a,b)=>b[10]-a[10]);const n=A.length,a=new Uint16Array(n*4),b=new Uint16Array(n*4),c=new Uint8Array(n*4);
-    for(let i=0;i<n;i++){const e=A[i],j=i*4;a[j]=clamp(e[0]+64,0,2047)*32;a[j+1]=clamp(e[1]+64,0,2047)*32;a[j+2]=(e[2]+120)*64;a[j+3]=(((e[3]/(2*Math.PI))%1+1)%1)*65535;b[j]=Math.min(e[4],1000)*64;b[j+1]=Math.min(e[5],1000)*64;b[j+2]=Math.min(e[6],1000)*64;b[j+3]=e[7]*64;c[j]=e[8];c[j+1]=e[9];c[j+2]=hash(i,ci,cj)*255;c[j+3]=i/n*255}
-    const o2={ci,cj,x:x0,z:z0,n,a,b,c,rv:0,mos,top:ymax};
+    /* 2 m'lik doluluk ızgarası: hangi yüz sokağa açık; açık yüze Boğaz kentinin alışık olduğu üst kat çıkması */
+    {const G=this.occ||(this.occ=new Uint16Array(512*512));G.fill(0);const N0=A.length;for(let i=0;i<N0;i++){const e=A[i];if(e[6]<4)continue;const c=Math.cos(e[3]),s=Math.sin(e[3]),a=e[4]/2,b=e[5]/2,X=Math.abs(a*c)+Math.abs(b*s),Z=Math.abs(a*s)+Math.abs(b*c),x0=Math.max(0,(e[0]-X)>>1),x1=Math.min(511,(e[0]+X)>>1),z0=Math.max(0,(e[1]-Z)>>1),z1=Math.min(511,(e[1]+Z)>>1);for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const dx=x*2+1-e[0],dz=z*2+1-e[1];if(Math.abs(dx*c+dz*s)<a+.4&&Math.abs(-dx*s+dz*c)<b+.4)G[z*512+x]=i+1}}
+      for(let i=0;i<N0;i++){const e=A[i],c=Math.cos(e[3]),s=Math.sin(e[3]),a=e[4]/2,b=e[5]/2;let op=0,fr=[];for(let f=0;f<4;f++){let ok=1;const W=f&1?b:a,E=f&1?a:b;for(const u of[-.7,0,.7])for(const o of[1.9,3.6]){const v=u*W,q=E+o,lx=f===0?v:f===1?q:f===2?-v:-q,lz=f===0?q:f===1?-v:f===2?-q:v,X=(e[0]+lx*c-lz*s)>>1,Z=(e[1]+lx*s+lz*c)>>1;if(X<0||Z<0||X>511||Z>511)continue;const g=G[Z*512+X];if(g&&g!==i+1)ok=0}if(ok){op|=1<<f;fr.push(f)}}e[11]=op;
+        const st=e[8],h=e[6];if(st>1||h<9||h>34||!fr.length||e[7]&&st===1&&e[9]%3===0)continue;if((e[9]*37&255)>150)continue;const f=fr[e[9]%fr.length],W=f&1?e[5]:e[4],E=(f&1?e[4]:e[5])/2;if(W<6.5||W>30)continue;const nb=Math.floor(W/3.05+.5),nn=Math.max(2,Math.round(nb*(.55+(e[9]&3)*.13))),w=nn*W/nb,o=1.1,lx=f===0?0:f===1?E+.25:f===2?0:-E-.25,lz=f===0?E+.25:f===1?0:f===2?-E-.25:0,H2=h-3.5-(e[7]?.45:0);
+        e[11]|=16|f<<5;const L=w,D=o*2-.5+.0;let q=e[3]+[0,-Math.PI/2,Math.PI,Math.PI/2][f];A.push([e[0]+lx*c-lz*s,e[1]+lx*s+lz*c,e[2]+3.5,q,L,D,H2,0,st|8,e[9],e[10]*.8,1,e[12]=hash(e[0]*8|0,e[1]*8|0,3)*255])}}
+    for(let i=0;i<A.length;i++)if(A[i][12]==null)A[i][12]=hash(A[i][0]*8|0,A[i][1]*8|0,3)*255;
+    A.sort((a,b)=>b[10]-a[10]);const n=A.length,op=new Uint8Array(n),a=new Uint16Array(n*4),b=new Uint16Array(n*4),c=new Uint8Array(n*4);
+    for(let i=0;i<n;i++){const e=A[i],j=i*4;op[i]=e[11]||0;a[j]=clamp(e[0]+64,0,2047)*32;a[j+1]=clamp(e[1]+64,0,2047)*32;a[j+2]=(e[2]+120)*64;a[j+3]=(((e[3]/(2*Math.PI))%1+1)%1)*65535;b[j]=Math.min(e[4],1000)*64;b[j+1]=Math.min(e[5],1000)*64;b[j+2]=Math.min(e[6],1000)*64;b[j+3]=e[7]*64;c[j]=e[8];c[j+1]=e[9];c[j+2]=e[12];c[j+3]=i/n*255}
+    const o2={ci,cj,x:x0,z:z0,n,a,b,c,op,rv:0,mos,top:ymax};
     if(n){const mk=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',this.u.p);g.setAttribute('face',this.u.k);g.setIndex(this.idx||(this.idx=new T.BufferAttribute(new Uint16Array(this.u.id),1)));return g},g=mk(),ga=new T.InstancedBufferAttribute(a,4),gb=new T.InstancedBufferAttribute(b,4),gc=new T.InstancedBufferAttribute(c,4);
       g.setAttribute('aA',ga);g.setAttribute('aB',gb);g.setAttribute('aC',gc);g.instanceCount=n;const g2=new T.InstancedBufferGeometry();g2.setAttribute('position',this.us.p);g2.setAttribute('face',this.us.k);g2.setIndex(this.us.id);g2.setAttribute('aA',ga);g2.setAttribute('aB',gb);g2.setAttribute('aC',gc);
       const me=o2.me=new T.Mesh(g,this.m),sh=o2.sh=new T.Mesh(g2,this.ms);for(const q of[me,sh]){q.frustumCulled=false;q.matrixAutoUpdate=false;q.matrixWorld.identity();q.matrixWorld.elements[12]=x0;q.matrixWorld.elements[14]=z0;q.visible=false}sh.layers.enable(1);sh.layers.enable(2);this.g.solid.add(me);this.g.shA.add(sh)}
@@ -122,7 +146,7 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;float px
       c.rv=this.shade?clamp(c.rv+(see?dt*3.2:-dt*1.4)):1;const f=clamp(1.55-d/this.R*1.25),fr=f>=1?1.2:f;c.me.visible=see&&f>0;if(see){const e=c.me.matrixWorld.elements;e[0]=c.rv;e[5]=fr;c.me.geometry.instanceCount=Math.max(1,Math.ceil(c.n*Math.min(1,fr)));dr+=c.me.geometry.instanceCount;this.vis++}}
     this.drawn=dr}
   /* uzak gölge haritasına yalnız görüş alanına gölgesi düşebilecek parçalar girer */
-  shadowSet(i,f,r){for(const c of this.ch.values()){if(!c.sh)continue;const X=c.x+CH/2,Z=c.z+CH/2,d=Math.hypot(X-f.x,Z-f.z);let on=d<(i?r+CH*.6:r*1.2+CH*.75);if(on&&i&&d>1500){this.sph.center.set(X,c.top*.5,Z);this.sph.radius=1150;on=this.fru.intersectsSphere(this.sph)}c.sh.visible=on;if(on){const fr=i?(d<1600?.62:.40):1.2;c.sh.matrixWorld.elements[5]=fr;c.sh.geometry.instanceCount=Math.max(1,Math.ceil(c.n*Math.min(1,fr)))}}}
+  shadowSet(i,f,r){for(const c of this.ch.values()){if(!c.sh)continue;const X=c.x+CH/2,Z=c.z+CH/2,d=Math.hypot(X-f.x,Z-f.z);let on=d<(i?r+CH*.6:r*1.2+CH*.75);if(on&&i&&d>1500){this.sph.center.set(X,c.top*.5,Z);this.sph.radius=1150;on=this.fru.intersectsSphere(this.sph)}c.sh.visible=on;if(on){const fr=i===1?(d<1600?.62:.40):1.2;c.sh.matrixWorld.elements[5]=fr;c.sh.geometry.instanceCount=Math.max(1,Math.ceil(c.n*Math.min(1,fr)))}}}
   /* çarpışma: p noktası r yarıçapla bir binanın içinde mi; en yakın duvara uzaklığı da verir */
   hit(x,y,z,r=0,o={}){o.d=1e9;const i0=Math.floor((x+HALF-60)/CH),i1=Math.floor((x+HALF+60)/CH),j0=Math.floor((z+HALF-60)/CH),j1=Math.floor((z+HALF+60)/CH);
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const c=this.ch.get(j*CN+i);if(!c||y>c.top+60)continue;const a=c.a,b=c.b,X=(x-c.x+64)*32,Z=(z-c.z+64)*32;

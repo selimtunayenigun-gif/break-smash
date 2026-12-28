@@ -86,6 +86,7 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;float px
   /* anıt aydınlatması: aşağıdan vuran sıcak ışık */
   if(uLamp>.001&&pt>=1&&pt<=3){float up=.55+.45*sat(.35-N.y);em+=a*vec3(1.,.70,.36)*uLamp*(pt==3?.26:.62)*up*(.62+.76*ns.b);}
   em+=vC.a*vC.rgb*uLamp*uGlow;
+  {float s=scar(P);a*=1.-s*.93;em*=1.-s;R=mix(R,1.,s);m*=1.-s;}
   R=mix(R,R*.5,uWet*smoothstep(.3,.9,N.y));if(!gl_FrontFacing)N=-N;
   float sh=shadow(P,N)*cloudSh(P);O=vec4(air(lit(P,N,V,a,R,m,ao,sh)+em,P),uSelf);}`;
 const G={uGlow:{value:6},uSelf:{value:1}};

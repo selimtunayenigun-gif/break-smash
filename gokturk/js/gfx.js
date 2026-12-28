@@ -4,10 +4,10 @@ import {U,pass,run,rt,requality,quality} from './glsl.js';
 import {clamp} from './map.js';
 /* k: görüntü ölçeği, c: bulut ölçeği, r: şehir yarıçapı */
 export const LEVELS={
-  dusuk:{name:'Düşük',k:.72,c:.22,cs:22,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,fs:6},
-  orta:{name:'Orta',k:.9,c:.28,cs:30,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,fs:4},
-  yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:10000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420,fs:3},
-  ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:14000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700,fs:2}};
+  dusuk:{name:'Düşük',k:.72,c:.22,cs:22,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,mid:0,cep:170,fs:6},
+  orta:{name:'Orta',k:.9,c:.28,cs:30,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,mid:1,cep:320,fs:4},
+  yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:10000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420,mid:1,cep:480,fs:3},
+  ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:14000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700,mid:1,cep:700,fs:2}};
 export class Gfx{
   constructor(cv){this.fr=new T.Frustum();this.fm=new T.Matrix4();this.sp=new T.Sphere();
     const R=this.R=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,stencil:false,depth:false,powerPreference:'high-performance'});
@@ -71,17 +71,18 @@ void main(){vec2 u=vUv;
   col*=uExp;
   float vg=1.-r2*(.55+uP.z*1.6);col*=vg;
   col=aces(col*1.55);
-  col=pow(col,vec3(1./2.2));col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.09-uP.z*.8);
+  col=pow(col,vec3(1./2.2));col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.01-uP.z*.8);
   col=mix(col,col*col*(3.-2.*col),.22);
+  if(uP.w>0.){float g=dot(col,vec3(.34,.54,.12));vec3 q=mix(vec3(g)*vec3(1.02,1.,.97),col,.10+.35*smoothstep(.25,.6,col.r-col.b));q=mix(q,q*q*(3.-2.*q),.5)*(.92-1.05*r2);col=mix(col,q,uP.w);}
   col=mix(col,vec3(.75,.04,.02),uP.y*smoothstep(.08,.5,r2)*.85);
   col=mix(col,vec3(.03,.035,.05),smoothstep(.06,.34,r2)*uP.z*.9);
   col+=(ign(gl_FragCoord.xy+fract(uTime)*61.)-.5)*.018;O=vec4(col*(1.-uP.x),1.);}`,{u:{tC:S(),tB:S(),tS:S(),tR:S(),tD:S(),tM:S(),tL:S(),tLm:S(),uRe:S(new T.Matrix4()),uSP:S(new T.Vector2()),uP:S(new T.Vector4()),uP2:S(new T.Vector4()),uRay:S(new T.Vector3()),uExp:S(1),uMB:S(0),uRain:S(0),uAsp:S(1),uHot:S(0)},def:{MB:8}});
-    this.lc=[new T.OrthographicCamera(-1,1,1,-1,0,1),new T.OrthographicCamera(-1,1,1,-1,0,1)];this.pv=new T.Matrix4();
+    this.lc=[new T.OrthographicCamera(-1,1,1,-1,0,1),new T.OrthographicCamera(-1,1,1,-1,0,1),new T.OrthographicCamera(-1,1,1,-1,0,1)];this.pv=new T.Matrix4();
     this.level('orta')}
   level(k){const q=this.q=LEVELS[k];this.key=k;requality({SHTAP:q.tap,SSR:q.ssr,DET:q.det});
     const d=(p,o)=>{Object.assign(p.m.userData.def,o);p.m.defines={...p.m.defines,...o};p.m.needsUpdate=true};d(this.pCopy,{AO:q.ao});if(q.ao)d(this.pAO,{AO:q.ao});d(this.pEnd,{MB:q.mb});if(this.sky)d(this.sky.pC,{CSTEP:q.cs,CLIT:q.cl,VFOG:q.vf});
-    for(const s of this.sm||[])s.dispose();this.sm=[0,1].map(()=>{const t=new T.WebGLRenderTarget(q.sh,q.sh,{depthBuffer:true,stencilBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter});t.depthTexture=new T.DepthTexture(q.sh,q.sh,T.UnsignedIntType);t.depthTexture.compareFunction=T.LessEqualCompare;t.depthTexture.minFilter=t.depthTexture.magFilter=T.LinearFilter;this.R.setRenderTarget(t);this.R.clear(true,true,false);return t});this.R.setRenderTarget(null);
-    U.uSh0.value=this.sm[0].depthTexture;U.uSh1.value=this.sm[1].depthTexture;this.shF=0;this.w=0;this.resize()}
+    for(const s of this.sm||[])s.dispose();this.sm=(q.mid?[0,1,2]:[0,1]).map(()=>{const t=new T.WebGLRenderTarget(q.sh,q.sh,{depthBuffer:true,stencilBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter});t.depthTexture=new T.DepthTexture(q.sh,q.sh,T.UnsignedIntType);t.depthTexture.compareFunction=T.LessEqualCompare;t.depthTexture.minFilter=t.depthTexture.magFilter=T.LinearFilter;this.R.setRenderTarget(t);this.R.clear(true,true,false);return t});this.R.setRenderTarget(null);
+    U.uSh0.value=this.sm[0].depthTexture;U.uSh1.value=this.sm[1].depthTexture;U.uSh2.value=(this.sm[2]||this.sm[1]).depthTexture;U.uMid.value=0;this.shF=0;this.w=0;this.resize()}
   setSky(s){this.sky=s;this.solid.add(s.dome);const q=this.q;Object.assign(s.pC.m.userData.def,{CSTEP:q.cs,CLIT:q.cl,VFOG:q.vf});s.pC.m.defines={...s.pC.m.defines,...s.pC.m.userData.def};s.pC.m.needsUpdate=true;this.w=0;this.resize()}
   resize(){const W=this.cv.clientWidth||innerWidth,H=this.cv.clientHeight||innerHeight,q=this.q,dpr=Math.min(devicePixelRatio||1,this.maxDpr||1.6);let k=dpr*q.k*this.scale;k=Math.min(k,Math.sqrt((q.k>=1?3.2e6:1.9e6)/(W*H)));const w=Math.max(160,Math.round(W*k)),h=Math.max(90,Math.round(H*k));if(w===this.w&&h===this.h)return;this.w=w;this.h=h;
     this.R.setSize(w,h,false);this.cam.aspect=W/H;for(const t of [this.A,this.B,this.G,this.Ao,...(this.b||[]),...(this.st||[])])t?.dispose();
@@ -92,13 +93,13 @@ void main(){vec2 u=vUv;
   sees(x,y,z,r){this.sp.center.set(x,y,z);this.sp.radius=r;return this.fr.intersectsSphere(this.sp)}
   /* gölge: 0 yakın (uçak ve çevresi), 1 uzak (şehir) */
   shadows(focus){const on=U.uSunC.value.y>.002;U.uShOn.value=on?1:0;if(!on)return;const R=this.R,S=U.uSun.value;
-    for(let i=0;i<2;i++){if(i&&this.shF%this.q.fs)continue;const r=i?3600:this.near||190,c=this.lc[i],n=this.q.sh,f=focus.clone();if(i)f.y=60;
+    for(let i=0;i<this.sm.length;i++){if(i===1&&this.shF%this.q.fs)continue;if(i===2&&this.shF>3&&(this.shF+1)%2)continue;const r=i===2?820:i?3600:this.near||190,c=this.lc[i],n=this.q.sh,f=focus.clone();if(i===1)f.y=60;else if(i===2){const w=this.fw=this.fw||new T.Vector3();w.set(0,0,-1).transformDirection(this.cam.matrixWorld);f.copy(this.cam.position).addScaledVector(w.setY(0).normalize(),560);f.y=60}
       c.up.set(0,1,0);if(Math.abs(S.y)>.98)c.up.set(1,0,0);c.position.copy(f).addScaledVector(S,i?9000:2500);c.lookAt(f);c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();
       /* harita ızgarasına oturt: gölge kenarı uçarken titremesin */
       const e=c.matrixWorld.elements,t=2*r/n,X=f.x*e[0]+f.y*e[1]+f.z*e[2],Y=f.x*e[4]+f.y*e[5]+f.z*e[6],ox=X-Math.round(X/t)*t,oy=Y-Math.round(Y/t)*t;
       c.left=-r-ox;c.right=r-ox;c.bottom=-r-oy;c.top=r-oy;c.near=i?500:200;c.far=i?18000:5000;c.updateProjectionMatrix();
-      const m=(i?U.uShM1:U.uShM0).value;m.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
-      this.onShadow?.(i,f,r);c.layers.set(i?2:1);R.setRenderTarget(this.sm[i]);R.clear(true,true,false);R.render(this.shA,c)}
+      const m=(i===2?U.uShM2:i?U.uShM1:U.uShM0).value;m.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+      this.onShadow?.(i,f,r);c.layers.set(i?2:1);if(i===2){c.layers.enable(3);U.uMid.value=1}R.setRenderTarget(this.sm[i]);R.clear(true,true,false);R.render(this.shA,c)}
     this.shF++}
   render(dt,focus){const R=this.R,c=this.cam,q=this.q,sky=this.sky;c.updateProjectionMatrix();c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();U.uCam.value.setFromMatrixPosition(c.matrixWorld);U.uNF.value.set(c.near,c.far);R.info.reset();
     sky.tick(dt,c);this.fr.setFromProjectionMatrix(this.fm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));this.shadows(focus);
@@ -116,6 +117,6 @@ void main(){vec2 u=vUv;
     const sp=U.uSun.value.clone().multiplyScalar(5e4).add(U.uCam.value).project(c),front=U.uSun.value.dot(new T.Vector3(0,0,-1).transformDirection(c.matrixWorld))>0,vis=front?clamp(1.6-Math.max(Math.abs(sp.x),Math.abs(sp.y))):0;const e=this.pEnd.u;e.uSP.value.set(sp.x*.5+.5,sp.y*.5+.5);
     const p=this.pRay;p.u.tD.value=D;p.u.tL.value=L;p.u.uSP.value.copy(e.uSP.value);p.u.uK.value=vis;p.u.uAsp.value=c.aspect;run(R,p,this.G);
     e.uRay.value.copy(U.uSunC.value).multiplyScalar(.16);e.tC.value=this.B.texture;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.tLm.value=this.Lm.texture;e.uExp.value=ex;e.uAsp.value=c.aspect;
-    e.uHot.value=vis*(this.sunVis??1);e.uP.value.set(this.fade,this.hurt,this.gee,0);e.uRain.value=this.lensRain||0;
+    e.uHot.value=vis*(this.sunVis??1);e.uP.value.set(this.fade,this.hurt,this.gee,this.gri||0);e.uRain.value=this.lensRain||0;
     e.uRe.value.multiplyMatrices(this.pv,sky.inv);e.uMB.value=dt>0&&!this.cut?clamp(.012/dt,.2,1):0;this.cut=0;run(R,this.pEnd,null);this.pv.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
 }

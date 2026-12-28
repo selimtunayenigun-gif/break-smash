@@ -119,23 +119,35 @@ const DEF={
     for(const s of[-1,1]){for(const x of[9,17,25])b.s('#1c1d20',.5,.5,PT.fix).lathe([[1.5,-1.5],[1.5,0],[0,.4]],14,s*x,-2.0,2+x*.4);fix(b,'#ff3b1d',.4).box(2.4,.35,.2,s*4.6,2.2,-14)}return{parts:[],gear:[],jets:[[-6,1.2,21,1.4],[6,1.2,21,1.4],[-3,1,22,1.4],[3,1,22,1.4]],guns:[],eye:[0,6,-20],tips:[[47,.3,24],[-47,.3,24]],text:[]}}
 };
 const VS=`in vec4 col,mt;out vec3 vP,vN,vO,vM;out vec4 vC;flat out vec4 vT;uniform mat4 uObj;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vO=(uObj*vec4(position,1.)).xyz;vM=mat3(uObj)*normal;vC=vec4(col.rgb*col.rgb,col.a);vT=mt;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const FS=`in vec3 vP,vN,vO,vM;in vec4 vC;flat in vec4 vT;uniform vec3 uP1,uP2,uP3;uniform vec4 uFx,uEye;uniform float uSelf,uHeat,uHp,uLit;
-float vn(vec3 p){vec3 a=abs(vM);return texture(uNoise,(a.y>.6?p.xz:p.zy)/uFx.w).r;}
+const FS=`in vec3 vP,vN,vO,vM;in vec4 vC;flat in vec4 vT;uniform vec3 uP1,uP2,uP3;uniform vec4 uFx,uEye;uniform float uSelf,uHeat,uHp,uLit;uniform vec4 uDm[8];uniform float uTint;uniform vec3 uB0,uB1;
+#define modelMatrixN mat3(uMN)
+uniform mat4 uMN;
 vec3 coat(vec3 o){int k=int(uFx.x+.5);vec3 a=uP1;float s=uFx.w;
   if(k==1){float n=texture(uNoise,o.xz/(s*1.9)+o.y*.02).r+(texture(uNoise,o.zx/(s*.7)).a-.5)*.22;a=mix(uP1,uP2,smoothstep(.485,.50,n));}
   else if(k==2){vec3 q=floor(o/(s*.022))*(s*.022);float n=texture(uNoise,q.xz/(s*1.4)+q.y*.05).r,m=texture(uNoise,q.zx/(s*.8)+.37).a;a=n>.53?uP2:uP1;if(m>.60)a=uP3;}
   else if(k==3){float w=o.z*.55+abs(o.x)*1.15+(texture(uNoise,o.xz/(s*.9)).r-.5)*s*.30;float t=sin(w*22./s*1.9)+(texture(uNoise,o.xz/(s*.35)).r-.5)*1.2;a=mix(uP1,uP2,smoothstep(.45,.6,t));}
   else if(k==4){float t=(o.z/s)+abs(o.x)/s*.55;a=t<-.20?uP1:t<-.165?uP3:t<.18?uP2:t<.215?uP3:uP1;}
   else if(k==5){float t=smoothstep(-.35,.45,o.z/s+(texture(uNoise,o.xz/s).r-.5)*.25);a=mix(uP1,uP2,t);}
+  else if(k==7){ /* fabrika: üstü koyu, altı açık, burun konisi ayrı ton */
+    float n=texture(uNoise,o.xz/(s*.8)).r-.5;a=mix(uP2,uP1,smoothstep(-.30,.12,vM.y+n*.12));float r=o.z/s+.41;a=mix(a,uP3,smoothstep(.002,-.002,r)*.55);a*=.93+.16*texture(uNoise,o.xz/(s*.31)+.4).a;}
   else if(k==6){a=vM.y<-.15?uP2:uP1;float e=abs(o.x)/s;a=mix(a,uP3,step(abs(e-.24),.012)+step(abs(e-.30),.006));}
   return a;}
-void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;if(!gl_FrontFacing)N=-N;float px=ds/uRes.y*1.2;int k=int(vT.z+.5);vec3 a=vC.rgb,em=vec3(0),o=vO;if(uEye.w>0.&&distance(o,uEye.xyz)<uEye.w)discard;float R=vT.x/255.,m=vT.y/255.,ao=1.;vec3 an=abs(vM);
-  if(k==0||k==6){a=k==0?coat(o):uP3;R=uFx.y;m=uFx.z;vec2 q=an.y>.55?o.xz:vec2(o.z,o.y).yx;float f=smoothstep(.02,.004,px);
-    /* panel hatları, perçinler, sızıntı izleri */
+void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;if(!gl_FrontFacing)N=-N;float px=ds/uRes.y*1.2;int k=int(vT.z+.5);vec3 a=vC.rgb,em=vec3(0),o=vO;if(uEye.w>0.&&distance(o,uEye.xyz)<uEye.w)discard;float jg=(texture(uNoise,o.zy*.31+o.x*.13).r-.5)*1.5;if(any(lessThan(o+jg,uB0))||any(greaterThan(o+jg,uB1)))discard;float R=vT.x/255.,m=vT.y/255.,ao=1.;vec3 an=abs(vM);
+  if(k==0||k==6){a=k==0?coat(o):uP3;R=uFx.y;m=uFx.z;vec2 q=an.y>.55?o.xz:vec2(o.z,o.y).yx;float f=smoothstep(.10,.022,px);
+    /* panel hatları, perçinler, bakım kapakları; uzakta incelip solar ama kaybolmaz */
     vec2 c=vec2(.92,1.31);float r=floor(q.y/c.y);float ox=hash2(ivec2(int(r)+90,3),1)*c.x;vec2 g=vec2(q.x+ox,q.y);float cl=floor(g.x/c.x);float hh=hash2(ivec2(int(cl)+90,int(r)+90),2);vec2 l=vec2(fract(g.x/c.x)*c.x,fract(g.y/c.y)*c.y);float w=min(min(l.x,c.x-l.x),min(l.y,c.y-l.y));if(hh>.55)w=min(w,abs(l.y-c.y*.5));if(hh<.3)w=min(w,abs(l.x-c.x*.5));
-    float ln=smoothstep(.009+px,.009-px*.3,w)*f;a*=1.-ln*.45;R=mix(R,.8,ln);vec2 rv=vec2(fract((an.y>.55?o.z:o.y)/.07)-.5,(w-.032)/.07);a*=1.-smoothstep(.16,.10,length(rv))*.22*smoothstep(.006,.002,px);
-    float st=texture(uNoise,vec2(o.x*1.7+o.y,o.z*.11)).a,fb=texture(uNoise,o.xz*.31+o.y*.2).r;a*=.90+.22*fb-.10*smoothstep(.55,.75,st);R=clamp(R+(fb-.5)*.18+(st-.5)*.12,.08,1.);a*=1.+(hh-.5)*.06*f;
-    if(uHp<.65){float b=texture(uNoise,o.xz*.17+o.y*.3).a;a=mix(a,vec3(.012),smoothstep(uHp*.7+.18,uHp*.7+.08,b)*.9);}}
+    float hw=max(.011,px*.75),ln=smoothstep(hw,hw*.25,w)*min(1.,.017/px)*f;a*=1.+smoothstep(.075,.03,w)*.09*f*(1.-ln);a*=1.-ln*.62;R=mix(R,.85,ln);
+    vec2 rv=vec2(fract((an.y>.55?o.z:o.y)/.07)-.5,(w-.032)/.07);a*=1.-smoothstep(.17,.09,length(rv))*.30*smoothstep(.009,.003,px);
+    if(hh>.80){vec2 h=abs(l-c*.5)-vec2(.16,.24);float e=abs(max(h.x,h.y));a*=1.-smoothstep(hw,hw*.25,e)*min(1.,.014/px)*.5*f;}
+    a*=1.+(hh-.5)*.15*f+(hash2(ivec2(int(floor(q.x/2.7))+40,int(floor(q.y/3.9))+40),6)-.5)*.10;
+    /* akıntı, egzoz isi, karın kiri, sac dalgası */
+    float st=texture(uNoise,vec2(o.x*1.7+o.y*1.1,o.z*.09)).a,s2=texture(uNoise,vec2(o.x*.63+o.y,o.z*.05+.3)).r,fb=texture(uNoise,o.xz*.31+o.y*.2).r,ln2=o.z/uFx.w;a*=.92+.18*fb;a*=1.-.24*smoothstep(.52,.78,st)*smoothstep(-.3,.1,ln2)-.10*smoothstep(.55,.8,s2);a=mix(a,vec3(.045,.042,.04),.42*smoothstep(.20,.46,ln2)*smoothstep(.35,.75,st*.6+fb*.55));a*=1.-.16*smoothstep(-.2,-.9,vM.y)*fb;
+    R=clamp(R+(fb-.5)*.24+(st-.5)*.16,.07,1.);{vec2 u=q*.21;float e=.03,n0=texture(uNoise,u).r;N=normalize(N+(modelMatrixN*vec3(texture(uNoise,u+vec2(e,0)).r-n0,0.,texture(uNoise,u+vec2(0,e)).r-n0))*.13);}
+    if(uHp<.65){float b=texture(uNoise,o.xz*.17+o.y*.3).a;a=mix(a,vec3(.012),smoothstep(uHp*.7+.18,uHp*.7+.08,b)*.9);}
+    /* isabet yerleri: delik, açılan metal, geriye yayılan is */
+    for(int i=0;i<8;i++){vec4 d=uDm[i];if(d.w<=0.)continue;vec3 e=o-d.xyz;if(dot(e,e)>d.w*d.w*40.)continue;float n=texture(uNoise,o.zy*.55+o.x*.4).r-.5,n3=texture(uNoise,o.zx*1.9+o.y).a-.5,q1=length(e*vec3(1.,1.,e.z>0.?.26:1.1))/d.w+n*1.3,q2=length(e)/d.w+n*.9+n3*.5;
+      a=mix(a,vec3(.010),smoothstep(1.7,.35,q1)*.9);R=mix(R,.95,smoothstep(1.7,.35,q1));float mt=smoothstep(.62,.55,q2);a=mix(a,vec3(.42,.41,.40),mt*step(.0,n3+.12));m=mix(m,.8,mt);if(q2<.40){a=vec3(.004);m=0.;R=1.;em+=vec3(1.6,.28,.04)*smoothstep(.10,.38,q2)*smoothstep(.45,.65,texture(uNoise,o.zy*2.+uTime*.3).r)*uDim*(1.-uHp);}}
+  }
   else if(k==2){R=.03;}
   else if(k==3){float t=texture(uNoise,o.xz*.8+o.y).r;a=mix(vec3(.20,.17,.15),mix(vec3(.13,.15,.22),vec3(.30,.20,.11),t),.6);R=.34+.2*t;em=vec3(3.2,.75,.12)*uHeat*uHeat*smoothstep(.2,.0,vC.r*3.)*uDim;}
   else if(k==5){em=vC.rgb*(.25+4.*step(.5,fract(uTime*.9)))*uLit;}
@@ -145,7 +157,7 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;if(!gl_F
   float fr=pow(1.-max(dot(N,V),0.),4.);c+=fr*skyL(reflect(-V,N),2.5)*.18;
   if(k==2){float nv=max(dot(N,V),0.);vec3 f=vec3(.04)+.96*pow(1.-nv,5.);c=skyL(reflect(-V,N),.6)*f*1.4+uSunC*PI*sh*min(ggx(max(dot(N,normalize(V+uSun)),0.),.0025),90.)*.02+a*.02*ambient(N);O=vec4(air(c,P),uSelf);
 #ifdef GLASS
-    {vec3 q=c;float al=clamp(.16+f.g*1.25,0.,1.);O=vec4(mix(vC.rgb*ambient(N)*.6,q/max(al,.2),.75),al);}
+    {vec3 q=c;float al=clamp(uTint+f.g*1.3,0.,1.);O=vec4(mix(vC.rgb*(ambient(N)*.5+uSunC*max(dot(N,uSun),0.)*.12*sh),q/max(al,.2),.72),al);}
 #endif
     return;}
 #ifdef GLASS
@@ -153,10 +165,13 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;if(!gl_F
 #endif
   O=vec4(air(c+em,P),uSelf);}`;
 /* boya kataloğu: [ad, renk1, renk2, renk3, desen, pürüz, metal, fiyat] */
-export const PAINTS=[['Fabrika grisi','#8e989f','#79838b','#6c757c',0,.44,.15,0],['Ay yıldız','#c1121f','#f3f1ec','#f3f1ec',4,.28,.1,1500],['Gece mavisi','#131c2e','#1f2d49','#c9a24a',6,.3,.35,2000],['Boğaz sisi','#a9b6bd','#6f818d','#59666f',1,.5,.05,1200],['Dijital çöl','#b79d74','#8a7350','#d2bf9a',2,.6,.0,2200],['Orman','#4c5a3a','#2f3a28','#73664a',1,.65,0,1800],['Bozkurt','#c9cdd0','#3a4047','#1c1f23',3,.34,.25,3500],['Kara kartal','#0f1012','#1b1c20','#7d1a1a',6,.22,.4,4000],['Gün batımı','#f07a2b','#6a1f4e','#ffd08a',5,.3,.2,4500],['Krom','#e4e7ea','#c7ccd1','#a9afb5',0,.08,1,9000],['Altın Elma','#d8a13a','#8e1b1b','#f2d38b',5,.18,.85,12000],['Turkuaz','#0f8f94','#eef3f2','#0b5d6b',4,.3,.15,2600]];
+export const PAINTS=[['Fabrika grisi','#59636b','#8b969c','#3a4147',7,.46,.12,0],['Ay yıldız','#c1121f','#f3f1ec','#f3f1ec',4,.28,.1,1500],['Gece mavisi','#131c2e','#1f2d49','#c9a24a',6,.3,.35,2000],['Boğaz sisi','#a9b6bd','#6f818d','#59666f',1,.5,.05,1200],['Dijital çöl','#b79d74','#8a7350','#d2bf9a',2,.6,.0,2200],['Orman','#4c5a3a','#2f3a28','#73664a',1,.65,0,1800],['Bozkurt','#c9cdd0','#3a4047','#1c1f23',3,.34,.25,3500],['Kara kartal','#0f1012','#1b1c20','#7d1a1a',6,.22,.4,4000],['Gün batımı','#f07a2b','#6a1f4e','#ffd08a',5,.3,.2,4500],['Krom','#e4e7ea','#c7ccd1','#a9afb5',0,.08,1,9000],['Altın Elma','#d8a13a','#8e1b1b','#f2d38b',5,.18,.85,12000],['Turkuaz','#0f8f94','#eef3f2','#0b5d6b',4,.3,.15,2600]];
+/* fabrika boyası her uçakta kendi gerçek tonunda */
+const FAB={hurkus:['#66727a','#98a3a8','#3b4348'],hurjet:['#55616a','#8f9aa0','#2f363c'],f16:['#4d575f','#7d8890','#666f75'],kaan:['#444c53','#5f686f','#333a40'],kizilelma:['#4b5359','#666f75','#383f45'],anka3:['#50575c','#5f676c','#454c51'],akinci:['#838d92','#a3acb0','#767f84'],a400m:['#626c72','#7b858a','#555e64']};
+export const fabrika=id=>[PAINTS[0][0],...(FAB[id]||PAINTS[0].slice(1,4)),7,.46,.12,0];
 export const ENEMYP=['Kuzgun','#2b2d31','#5a1616','#8e1f1f',1,.5,.2,0];
 const lin=h=>new T.Color(h);
-export function paintMat(p,s,self=0,def={}){const u={uP1:{value:lin(p[1])},uP2:{value:lin(p[2])},uP3:{value:lin(p[3])},uFx:{value:new T.Vector4(p[4],p[5],p[6],s)},uSelf:{value:self?0:1},uHeat:{value:0},uHp:{value:1},uLit:{value:1},uEye:{value:new T.Vector4()},uObj:{value:new T.Matrix4()}};const m=mat(VS,FS,{u,side:T.DoubleSide,def});return m}
+export function paintMat(p,s,self=0,def={}){const u={uP1:{value:lin(p[1])},uP2:{value:lin(p[2])},uP3:{value:lin(p[3])},uFx:{value:new T.Vector4(p[4],p[5],p[6],s)},uSelf:{value:self?0:1},uHeat:{value:0},uHp:{value:1},uLit:{value:1},uEye:{value:new T.Vector4()},uObj:{value:new T.Matrix4()},uMN:{value:new T.Matrix4()},uTint:{value:.40},uDm:{value:Array.from({length:8},()=>new T.Vector4())},uB0:{value:new T.Vector3(-1e3,-1e3,-1e3)},uB1:{value:new T.Vector3(1e3,1e3,1e3)}};const m=mat(VS,FS,{u,side:T.DoubleSide,def});return m}
 export function repaint(m,p){const u=m.uniforms;u.uP1.value.set(p[1]);u.uP2.value.set(p[2]);u.uP3.value.set(p[3]);u.uFx.value.x=p[4];u.uFx.value.y=p[5];u.uFx.value.z=p[6]}
 const cache={};
 /* cam yüzleri ayrı örgüye al: saydam geçişte çizilir */
@@ -171,7 +186,7 @@ export class Plane{
     this.parts=m.parts.map(q=>{const e=add(q.geo);e.position.copy(q.p);e.userData=q;return e});this.props=m.props.map(q=>{const e=add(q.geo);e.position.set(...q.p);e.userData=q;return e});this.disks=o.fx?m.props.map((q,i)=>{const e=disk(q.geo,m.nb||5),h=new T.Object3D();h.position.set(...q.p);this.g.add(h);e.matrixAutoUpdate=e.matrixWorldAutoUpdate=false;e.matrixWorld=h.matrixWorld;e.frustumCulled=false;e.renderOrder=6;e.visible=false;o.fx.add(e);return e}):[];this.fx=o.fx;
     this.gear=m.gear.map(q=>{const h=new T.Group();h.position.set(q.x,q.y,q.z);const e=add(q.geo,h);this.g.add(h);h.userData={...q,e};return h});
     /* hareketli parçalarda desen gövdeyle aynı hizada kalsın */
-    for(const e of[...this.parts,...this.props])e.onBeforeRender=()=>{const v=this.mat.uniforms.uObj.value;v.makeTranslation(e.position.x,e.position.y,e.position.z);this.mat.uniformsNeedUpdate=true};this.body.onBeforeRender=()=>{this.mat.uniforms.uObj.value.identity();this.mat.uniformsNeedUpdate=true};
+    for(const e of[...this.parts,...this.props])e.onBeforeRender=()=>{const v=this.mat.uniforms.uObj.value;v.makeTranslation(e.position.x,e.position.y,e.position.z);this.mat.uniformsNeedUpdate=true};this.body.onBeforeRender=()=>{this.mat.uniforms.uObj.value.identity();this.mat.uniforms.uMN.value.copy(this.body.matrixWorld);this.mat.uniformsNeedUpdate=true};
     if(typeof document!=='undefined')for(const[t,x,y,z,h]of m.text){const L=txM[t]||(txM[t]=label(t));for(const s of[1,-1]){const e=new T.Mesh(new T.PlaneGeometry(h*L.a,h),mat('out vec2 vU;out vec3 vP,vN;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z-=.0004*gl_Position.w;}','in vec2 vU;in vec3 vP,vN;uniform sampler2D uT;uniform float uW,uSelf;void main(){float a=texture(uT,vec2((vU.x-.5)*uW+.5,vU.y)).a;if(a<.5)discard;O=vec4(lit(vP,normalize(vN),normalize(uCam-vP),vec3(.10,.11,.12),.5,0.,1.,shadow(vP,normalize(vN))),uSelf);}',{u:{uT:{value:L.q},uW:{value:L.w},uSelf:{value:o.self?0:1}}}));e.position.set(s*(x+.03),y,z);e.rotation.y=s*Math.PI/2;e.frustumCulled=false;this.g.add(e)}}
     this.surf={ail:0,elev:0,rud:0,flap:0,can:0};this.gearK=0;this.spin=0;this.comp=[0,0,0]}
   /* gölge sahnesi için kopyalar */
@@ -182,7 +197,21 @@ export class Plane{
       e.quaternion.setFromAxisAngle(q.ax,a)}
     const rh=18+thr*46,dk=this.disks.length?smooth(17,33,rh):0;this.spin+=dt*rh;for(const e of this.props){e.rotation.z=this.spin*e.userData.d;e.visible=dk<.6}for(const e of this.disks){e.visible=dk>.02&&this.g.visible;e.material.uniforms.uKd.value=dk;e.material.uniforms.uAn.value=this.spin*.21}
     this.gearK+=(gear-this.gearK)*Math.min(1,dt*1.6);const g=this.gearK;this.gear.forEach((h,j)=>{const q=h.userData;h.visible=g>.03;h.rotation.x=(1-g)*1.55*(j===0?-1:1);h.scale.setScalar(Math.max(.05,Math.min(1,g*1.3)));q.e.position.y=this.comp[j]||0})}
+  /* yerel noktaya en yakın gövde yüzeyine isabet izi bırak */
+  dent(x,y,z,r=.35){const P=this.md.geo.attributes.position,n=P.count;let b=1e9,k=0;for(let i=0;i<90;i++){const j=(Math.random()*n)|0,d=(P.getX(j)-x)**2+(P.getY(j)-y)**2+(P.getZ(j)-z)**2;if(d<b){b=d;k=j}}const L=this.mat.uniforms.uDm.value,i=this.di=((this.di??-1)+1)%8;L[i].set(P.getX(k),P.getY(k),P.getZ(k),r);return L[i]}
+  /* kanat ucu kopar; s: 1 sağ, -1 sol */
+  shear(s,x){const u=this.mat.uniforms;if(s>0)u.uB1.value.x=x;else u.uB0.value.x=-x}
   show(v){this.g.visible=v;if(this.gl)this.gl.visible=v;for(const e of this.disks)e.visible=v&&e.material.uniforms.uKd.value>.02;if(this.shg)for(const q of this.sh)q.visible=v}
   dispose(sc,sh){for(const e of this.disks){this.fx.remove(e);mats.delete(e.material);e.material.dispose()}if(this.gl){this.fx.remove(this.gl);mats.delete(this.gm);this.gm.dispose()}sc.remove(this.g);if(this.shg)sh.remove(this.shg);mats.delete(this.mat);this.mat.dispose()}
+}
+/* düşen uçağın parçaları: aynı gövdenin kesilmiş dilimleri, savrulur, düştüğü yerde kalır; sekmez */
+export class Enkaz{
+  constructor(sc,id,p,o){this.sc=sc;const m=model(id),s=m.size,L=s.z,W=s.x,big=1e3;this.o=o;
+    const B=o.part?[[o.part>0?[o.x,-big,-big]:[-big,-big,-big],o.part>0?[big,big,big]:[-o.x,big,big]]]:[[[-W*.16,-big,-big],[W*.16,big,-L*.17]],[[-W*.16,-big,-L*.17],[W*.16,big,L*.17]],[[-W*.2,-big,L*.17],[W*.2,big,big]],[[W*.16,-big,-big],[big,big,big]],[[-big,-big,-big],[-W*.16,big,big]]];
+    this.L=B.map(([a,b],i)=>{const mt=paintMat(p,s.z,0);mt.uniforms.uB0.value.set(...a);mt.uniforms.uB1.value.set(...b);mt.uniforms.uHp.value=o.part?1:.22;mt.uniforms.uLit.value=0;const e=new T.Mesh(m.geo,mt),h=new T.Group();e.frustumCulled=false;const f=(v,w)=>v<=-big?-w/2:v>=big?w/2:v,c=V((f(a[0],W)+f(b[0],W))/2,0,(f(a[2],L)+f(b[2],L))/2);e.position.copy(c).negate();h.add(e);h.position.copy(c).applyQuaternion(o.q).add(o.p);h.quaternion.copy(o.q);e.onBeforeRender=()=>{mt.uniforms.uMN.value.copy(e.matrixWorld)};sc.add(h);const R=()=>Math.random()*2-1,k=o.part?.35:1,d=c.clone().applyQuaternion(o.q).normalize();return{h,mt,v:o.v.clone().addScaledVector(d,14*k).add(V(R()*13*k,(6+Math.random()*16)*k,R()*13*k)),w:V(R()*4,R()*3,R()*5),f:0,t:0}})}
+  tick(dt,ground,hit,fx,wet){for(const q of this.L){if(q.f)continue;const p=q.h.position;q.t+=dt;q.v.y-=9.8*dt;q.v.multiplyScalar(1-dt*.16);p.addScaledVector(q.v,dt);const l=q.w.length();q.h.rotateOnAxis(q.w.clone().divideScalar(l||1),l*dt);
+      if(!this.o.part&&Math.random()<dt*26)fx.p(p.x,p.y,p.z,q.v.x*.3,q.v.y*.3+2,q.v.z*.3,1.6+Math.random(),.9,4.5,Math.random()<.45?1:0,.05,.045,.04,2);
+      if(hit(p)){q.v.x*=.0;q.v.z*=.0;q.w.multiplyScalar(.3)}const g=ground(p.x,p.z);if(p.y<g+.6){p.y=g+.35;q.f=1;q.v.set(0,0,0);if(g<.4&&wet(p.x,p.z)){fx.splash(p.x,p.z,3);q.h.visible=false}else{fx.p(p.x,g+1,p.z,0,3,0,2.2,1.5,8,6,.30,.27,.22);q.b=14}}}}
+  dispose(){for(const q of this.L){this.sc.remove(q.h);mats.delete(q.mt);q.mt.dispose()}this.L=[]}
 }
 export const wheelY=md=>Math.min(...md.gear.map(g=>g.y-g.L-g.r),md.low);

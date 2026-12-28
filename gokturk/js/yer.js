@@ -54,8 +54,8 @@ const VSL=`uniform vec4 uL;`;
 /* boş zemin: uydu rengi + bina aralarında avlu, bahçe, beton */
 const BASE=`in vec2 vUv;uniform vec4 uL;
 void main(){vec2 p=uL.xy+(vUv*2.-1.)*uL.z;vec3 S=satc(p),Q=satl(p,3.5);vec4 G=grd(p),n1=texture(uNoise,p/37.),n2=texture(uNoise,p/190.),n3=texture(uNoise,p/9.);float ur=sat(G.b*2.6-.06)*smoothstep(-2.,-9.,shr(p)),vg=G.g;
-  float q=dot(Q,vec3(.3,.6,.1));vec3 con=mix(vec3(.150,.143,.130),vec3(.235,.225,.205),n1.r*.6+n3.a*.4)*(.8+.4*n3.g),grn=mix(vec3(.040,.062,.020),vec3(.095,.105,.040),n1.a*.7+n3.r*.3),soil=mix(vec3(.15,.115,.078),vec3(.21,.17,.12),n1.r);
-  float g=smoothstep(.40,.60,n1.a*.45+n2.a*.35+vg*.75-.08),e=smoothstep(.62,.75,n2.r*.6+n1.b*.4)*(1.-g);vec3 y=mix(mix(con,soil,e*.7),grn,g);y=mix(y,Q*(.8+.4*n1.r),.38);
+  float q=dot(Q,vec3(.3,.6,.1));vec3 con=mix(vec3(.108,.105,.100),vec3(.190,.183,.170),n1.r*.6+n3.a*.4)*(.8+.4*n3.g),grn=mix(vec3(.040,.062,.020),vec3(.095,.105,.040),n1.a*.7+n3.r*.3),soil=mix(vec3(.15,.115,.078),vec3(.21,.17,.12),n1.r);
+  float g=smoothstep(.36,.54,n1.a*.45+n2.a*.35+vg*1.05-.06),e=smoothstep(.62,.75,n2.r*.6+n1.b*.4)*(1.-g);vec3 y=mix(mix(con,soil,e*.7),grn,g);y=mix(y,Q*(.8+.4*n1.r)*vec3(.92,.98,.96),.27);
   vec3 c=S*(.80+.26*n1.r+.18*n3.g);float k=ur*(uL.z<1000.?1.:uL.z<3000.?.85:.12);O=vec4(sqrt(mix(c,y,k)),0.);}`;
 const AVS=VSL+`in vec2 aP;in vec4 aQ;in float aT;out vec4 vQ;flat out float vT;void main(){vec2 P=modelMatrix[3].xz+aP;vQ=aQ;vT=aT;gl_Position=vec4((P-uL.xy)/uL.z,0.,1.);}`;
 /* alanlar: park, saha, mezarlık, otopark, meydan, okul, havuz, pist, apron, kumsal */

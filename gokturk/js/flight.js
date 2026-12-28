@@ -17,7 +17,7 @@ export const ORDER=['hurkus','hurjet','a400m','akinci','f16','anka3','kizilelma'
 export const runwayPose=(ap,i=0,back=0)=>{const a=AIRPORTS.find(q=>q.id===ap),r=a.runs[Math.min(i,a.runs.length-1)],s=back?-1:1,dx=Math.cos(r.a)*s,dz=Math.sin(r.a)*s;return{x:r.x-dx*(r.l-90),z:r.z-dz*(r.l-90),yaw:Math.atan2(-dx,-dz),dx,dz,r,a}};
 export function onRunway(x,z){for(const a of AIRPORTS)for(const r of a.runs){const dx=x-r.x,dz=z-r.z,c=Math.cos(r.a),s=Math.sin(r.a);if(Math.abs(dx*c+dz*s)<r.l+60&&Math.abs(-dx*s+dz*c)<r.w+34)return a}return null}
 export class Craft{
-  constructor(plane,id,up={}){this.pl=plane;const s=SPEC[id],m=1+.05*(up.motor||0);this.id=id;this.s={...s,dry:s.dry*Math.sqrt(m),max:s.max*Math.sqrt(m),t:s.t*m*1.0,hp:s.hp*(1+.16*(up.zirh||0))};this.hp=this.s.hp;this.p=new T.Vector3();this.v=new T.Vector3();this.q=new T.Quaternion();this.w=new T.Vector3();this.thr=.7;this.eng=.7;this.ab=0;this.gear=0;this.flap=0;this.brake=0;this.ground=0;this.alpha=0;this.G=1;this.V=0;this.assist=1;this.in={p:0,r:0,y:0};this.f=new T.Vector3(0,0,-1);this.u=new T.Vector3(0,1,0);this.r=new T.Vector3(1,0,0);this.low=wheelY(plane.md);this.crash=null;this.comp=[0,0,0]}
+  constructor(plane,id,up={}){this.pl=plane;const s=SPEC[id],m=1+.05*(up.motor||0);this.id=id;this.s={...s,dry:s.dry*Math.sqrt(m),max:s.max*Math.sqrt(m),t:s.t*m*1.0,hp:s.hp*(1+.16*(up.zirh||0))};this.hp=this.s.hp;this.p=new T.Vector3();this.v=new T.Vector3();this.q=new T.Quaternion();this.w=new T.Vector3();this.thr=.7;this.eng=.7;this.ab=0;this.gear=0;this.flap=0;this.brake=0;this.ground=0;this.alpha=0;this.G=1;this.V=0;this.assist=1;this.in={p:0,r:0,y:0};this.f=new T.Vector3(0,0,-1);this.u=new T.Vector3(0,1,0);this.r=new T.Vector3(1,0,0);this.low=wheelY(plane.md);this.as=0;this.pw=1;this.ex=0;this.crash=null;this.comp=[0,0,0]}
   place(x,y,z,yaw,V,pitch=0){this.p.set(x,y,z);this.q.setFromEuler(new T.Euler(pitch,yaw,0,'YXZ'));this.axes();this.v.copy(this.f).multiplyScalar(V);this.w.set(0,0,0);this.V=V;this.crash=null;this.ground=0}
   onRun(ap,i,back){const r=runwayPose(ap,i,back);this.gear=1;this.pl.gearK=1;this.flap=.5;this.place(r.x,ground(r.x,r.z)-this.low-.12,r.z,r.yaw,0);this.thr=0;this.eng=0;this.ground=1;return r}
   axes(){this.f.set(0,0,-1).applyQuaternion(this.q);this.u.set(0,1,0).applyQuaternion(this.q);this.r.set(1,0,0).applyQuaternion(this.q)}
@@ -38,13 +38,14 @@ export class Craft{
     if(this.ground){wy=-(I.y||I.r*.9)*.75*clamp(V/9)*clamp(1.5-V/90,.16,1);wz=0;if(V<vs*.8)wx=0}
     /* rüzgâr gülü etkisi ve tutunma kaybı */
     const stall=this.stall=clamp((Math.abs(al)-.24)/.14)*(V>8?1:0)+(V<vs*.92&&!this.ground?clamp((vs-V)/vs*3):0);if(V>6&&!this.ground){const k=(.5+stall*1.6)*clamp(qb+.3);wx-=al*k*.9;wy-=be*k*2.2;if(stall>.5)wz+=Math.sin(this.p.x*.05+this.p.z*.05)*.5*stall}
+    if(this.as&&!this.ground)wz-=this.as*clamp(qb*.3,0,1);
     const k=Math.min(1,dt*s.k*Math.max(au,.05));w.x+=(wx*Math.max(au,this.ground?.0:.25)-w.x)*k;w.y+=(wy-w.y)*Math.min(1,dt*(this.ground?6:s.k*.7));w.z+=(wz*Math.max(au,.2)-w.z)*Math.min(1,dt*s.k*1.15*Math.max(au,.25));
     /* kuvvetler (birim kütle) */
     const cl=al/.21,ca=Math.abs(cl)<1?cl:Math.sign(cl)*Math.max(.45,1-(Math.abs(cl)-1)*.6);let aL=clamp(ca*qb*G,-s.g*.5*G,s.g*G);const trim=Math.min(1,qb),cd=s.t/(s.dry*s.dry);
     X.copy(u).multiplyScalar(aL);if(this.assist)X.y+=G*trim-aL*Math.max(0,u.y)*.74*clamp(Math.abs(this.bank)/.5)*(1-.85*Math.abs(I.p))*(1-this.ground);else X.addScaledVector(u,G*trim);X.addScaledVector(r,-be*G*Math.min(qb,9)*3.2);
     this.G+=((aL/G+trim*(this.assist?1/Math.max(.25,Math.cos(this.bank)):1))-this.G)*Math.min(1,dt*7);
-    const Tm=s.t*(this.eng+(s.max*s.max/(s.dry*s.dry)-1)*this.abk*this.eng)*(this.ground?1.15:1);X.addScaledVector(f,Tm*(this.dead?0:1));
-    const dr=cd*V*V*(1+this.gear*.45+this.flap*.55+this.brake*2.2)+aL*aL*.0023*(150/Math.max(V,50))**2*.6+stall*4;if(V>.1)X.addScaledVector(v,-dr/V);X.y-=G;
+    const Tm=s.t*(this.eng+(s.max*s.max/(s.dry*s.dry)-1)*this.abk*this.eng)*(this.ground?1.15:1);X.addScaledVector(f,Tm*(this.dead?0:this.pw));
+    const dr=cd*V*V*(1+this.gear*.45+this.flap*.55+this.brake*2.2+this.ex)+aL*aL*.0023*(150/Math.max(V,50))**2*.6+stall*4;if(V>.1)X.addScaledVector(v,-dr/V);X.y-=G;
     /* iniş takımı: üç bacak, yay ve sönümleyici */
     let gnd=0;const md=this.pl.md,sz=md.size;if(this.gear>.5&&this.p.y+this.low-1.2<ground(this.p.x,this.p.z)+1.5){const kx=196/(sz.z*sz.z)*6,kz=196/(sz.x*sz.x)*8;Zv.set(0,0,0);md.gear.forEach((g,j)=>{const lx=g.x,ly=g.y-g.L-g.r,lz=g.z;Y.set(lx,ly,lz).applyQuaternion(this.q);const px=Y.x,py=Y.y,pz=Y.z,h=H(this.p.x+px,this.p.z+pz),c=Math.max(h,0)-(this.p.y+py);this.comp[j]=clamp(c,0,.34);if(c<=0)return;gnd=1;
         if(h<.3&&shore(this.p.x+px,this.p.z+pz)>0){this.die('su');return}

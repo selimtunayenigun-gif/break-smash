@@ -33,7 +33,7 @@ void main(){vec3 P=vP;vec2 p=P.xz;vec3 V=uCam-P;float ds=length(V);V/=ds;vec4 G=
   vec4 cm=vec4(0);float w=0.,rd=0.;{vec2 q=(p-uCL[2].xy)/uCL[2].z;float k=smoothstep(.98,.80,max(abs(q.x),abs(q.y)))*uCL[2].w;vec4 t=texture(uC2,q*.5+.5);cm=t;w=k;
     q=(p-uCL[1].xy)/uCL[1].z;k=smoothstep(.98,.78,max(abs(q.x),abs(q.y)))*uCL[1].w;t=texture(uC1,q*.5+.5);cm=mix(cm,t,k);w=max(w,k);
     q=(p-uCL[0].xy)/uCL[0].z;k=smoothstep(.98,.72,max(abs(q.x),abs(q.y)))*uCL[0].w*smoothstep(1500.,900.,ds);t=texture(uC0,q*.5+.5);cm=mix(cm,t,k);w=max(w,k);}
-  {float u=max(ur,sat(cm.a*1.5));float k=w*mix(.55,1.,u)*(1.-cn*(1.-u)*.75);a=mix(a,cm.rgb*cm.rgb*mix(1.,.86+.28*n3.g,cn),k*(1.-rk*.7));rd=cm.a*w;R=mix(R,.84,rd);ao=mix(ao,1.,rd);N=normalize(mix(N,vec3(0,1,0),.35*u*w));}
+  {float u=max(ur,sat(cm.a*1.5));float k=w*mix(.55,1.,u)*(1.-cn*(1.-u)*.75);a=mix(a,cm.rgb*cm.rgb*mix(1.,.86+.28*n3.g,cn),k*(1.-rk*.7));rd=cm.a*w;R=mix(R,.84,rd);ao=mix(ao,1.,rd)*mix(1.,.66,ur*sat(1.-rd*.4));N=normalize(mix(N,vec3(0,1,0),.35*u*w));}
   /* gece: sokak lambaları, uzakta ana yolların sarı izi ve mahalle ışıkları */
   float glow=0.;if(uLamp>.05){vec2 c=p/29.,i=floor(c);vec2 o=(vec2(hash2(ivec2(i)+4000,1),hash2(ivec2(i)+4000,2))*.6+.2-fract(c))*29.;float l=dot(o,o),nb=smoothstep(9.,2.5,px);float far=smoothstep(26.,8.,G.a*127.5)*.55;glow=mix(max(rd*.55,far),rd*(.16+2.2*exp(-l*.016)),nb)+ur*(1.-rd)*mix(.13,.05,nb);glow+=ur*(1.-nb)*step(.90,hash2(ivec2(floor(p/17.))+4000,3))*smoothstep(18.,5.,px)*1.1;}
   /* pistler */
