@@ -1,4 +1,4 @@
-// Göktürk'ü paylaşılan tek sayfa için paketler: node tools/gokturk_yayin.mjs <çıktı klasörü> [admin]
+// Gökdeniz'i paylaşılan tek sayfa için paketler: node tools/gokturk_yayin.mjs <çıktı klasörü> [admin]
 // .bin verileri metne çevrilir, 4 km'lik şehir parçaları üçe üç kümelenir; kod aynen kopyalanır.
 import {cpSync,readFileSync,writeFileSync,readdirSync,mkdirSync,rmSync,existsSync} from 'node:fs';
 const [,,out,admin]=process.argv,src=new URL('../gokturk/',import.meta.url).pathname;
@@ -10,5 +10,5 @@ for(const f of readdirSync(src+'d')){if(f==='p')continue;if(f.endsWith('.bin'))w
 const K={};for(const f of readdirSync(src+'d/p')){const k=parseInt(f),q=((k/14|0)/3|0)*5+((k%14)/3|0);(K[q]||={})[k]=readFileSync(src+'d/p/'+f).toString('base64')}
 for(const q in K)writeFileSync(`${out}/d/p${q}.js`,'//'+JSON.stringify(K[q]));
 let h=readFileSync(src+'index.html','utf8').replace('<html lang="tr">',`<html lang="tr" data-paket${admin?' data-admin':''}>`).replace(/<link rel="manifest".*\n/,'');
-if(admin)h=h.replace('<title>Göktürk</title>','<title>Göktürk (admin)</title>');
+if(admin)h=h.replace('<title>Gökdeniz</title>','<title>Gökdeniz (admin)</title>');
 writeFileSync(out+'/index.html',h);

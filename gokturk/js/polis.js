@@ -53,7 +53,7 @@ export class Polis{
     /* beş yıldızda karadan füze */
     if(this.y>=5&&this.gor&&(this.sam-=dt)<0){this.sam=15;const q=Math.random()*6.28,x=me.p.x+Math.sin(q)*1900+me.f.x*900,z=me.p.z+Math.cos(q)*1900+me.f.z*900,g=ground(x,z);B.set(x,g+4,z);A.copy(me.p).sub(B).normalize();A.y+=.5;A.normalize();G.fireM({p:B},B,A,me,{v:380,turn:.72,dmg:30,foe:1});for(let i=0;i<10;i++)G.fx.p(x,g+2,z,R()*9,2+Math.random()*4,R()*9,2.6,2,12,0,.8,.8,.8);G.snd.missile(1200);G.ui.radio('Hava savunma','Füze ateşlendi.')}
     /* yakalanma: yerde dur, helikopter tepende */
-    if(me.ground&&me.V<4){const n=L.some(f=>f.k==='heli'&&f.p.distanceTo(me.p)<420);this.yak=n?this.yak+dt:0;if(n&&this.yak>.1&&!this.yk){this.yk=1;G.ui.radio('Polis','Motoru kapat, ellerini göster!')}if(this.yak>5){const c=Math.min(G.save.d.money,400*this.y);G.save.d.money-=c;G.money=0;G.save.d.aranan=null;this.y=0;this.puan=0;G.state='bitti';G.ok=0;G.why=`Yakalandın. Ceza ${c.toLocaleString('tr-TR')} ₺`;G.endT=1.6;G.snd.dead()}}else{this.yak=0;this.yk=0}}
+    if(me.ground&&me.V<4){const n=L.some(f=>f.k==='heli'&&f.p.distanceTo(me.p)<420);this.yak=n?this.yak+dt:0;if(n&&this.yak>.1&&!this.yk){this.yk=1;G.ui.radio('Polis','Motoru kapat, ellerini göster!')}if(this.yak>5){const c=Math.min(G.save.d.money,400*this.y);G.save.d.money-=c;G.money=0;G.save.d.aranan=null;this.y=0;this.puan=0;G.state='bitti';G.ok=0;G.why=`Yakalandın. Ceza ${c.toLocaleString('tr-TR')} akçe`;G.endT=1.6;G.snd.dead()}}else{this.yak=0;this.yk=0}}
   /* boya ya da uçak değişince kayıt düşer */
   static temiz(S){const a=S.d.aranan;if(a&&(a.u!==S.d.plane||a.b!==(S.d.paint[S.d.plane]??0)))return 1;return 0}
   sil(f){this.G.kill0(f);this.bk(f)}
