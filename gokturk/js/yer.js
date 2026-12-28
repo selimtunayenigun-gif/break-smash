@@ -2,7 +2,7 @@
 // Sokaklar, parklar, sahalar ve otoparklar ekran kartında, kameranın çevresinde gezen üç katmanlı bir zemin haritasına boyanır.
 import * as T from './lib/three.module.min.js';
 import {U,mat,rt,tri} from './glsl.js';
-import {HALF,clamp,hash} from './map.js';
+import {HALF,clamp,hash,shore} from './map.js';
 export const TS=4096,TN=14;
 const url=n=>new URL(`../d/${n}`,import.meta.url);
 /* sınıflar: 0 otoyol 1 ekspres 2 ana 3 ikincil 4 üçüncül 5 sokak 6 servis 7 yaya 8 patika 9 toprak 10 ray 11 otopark içi 12 taksi yolu 13 enerji hattı; 16 tek yön, 32 köprü, 64 bağlantı */
@@ -17,7 +17,13 @@ function parse(raw,k){const h=new Uint32Array(raw.buffer,raw.byteOffset,16),D=ne
   for(let i=0;i<h[7];i++){const o=p+i*7;t.pts.push([raw[o],D.getUint16(o+1,1)*.5,D.getUint16(o+3,1)*.5,raw[o+5]/4,raw[o+6]])}return t}
 export class Yer{
   constructor(){this.t=new Map();this.q=new Map();this.bad=new Map();this.rev=0;this.ad={p:[],i:[],m:[],y:[]};this.onDrop=[];this.bytes=0}
-  async init(onp){const r=await fetch(url('adlar.json'));if(!r.ok)throw Error('adlar '+r.status);const b=await r.text();onp?.(b.length);this.ad=JSON.parse(b);return this}
+  async init(onp){const r=await fetch(url('adlar.json'));if(!r.ok)throw Error('adlar '+r.status);const b=await r.text();onp?.(b.length);this.ad=JSON.parse(b);
+    /* mahalleler: aynı adın yinelenen kayıtları tek noktaya iner; ilçe adı mahallelerinin ortasına yazılır */
+    const Q=new Map(),I=this.ad.i.map(n=>({n,X:[],Z:[]}));for(const[n,x,z,i]of this.ad.m){if(/Meydan|Kavşa|Köprü/.test(n))continue;const k=i+n,o=Q.get(k);I[i].X.push(x);I[i].Z.push(z);if(o){o.X+=x;o.Z+=z;o.c++}else Q.set(k,{n,i:this.ad.i[i],X:x,Z:z,c:1})}
+    const med=a=>a.sort((p,q)=>p-q)[a.length>>1];this.mah=[...Q.values()].map(q=>({n:q.n,i:q.i,x:q.X/q.c,z:q.Z/q.c}));this.ilce=I.filter(q=>q.X.length>1).map(q=>({n:q.n,x:med(q.X),z:med(q.Z)}));return this}
+  /* bir noktanın adı: "Kuzguncuk, Üsküdar" ya da suyun adı */
+  name(x,z){if(shore(x,z)>25){if(x<-15e3&&z>-1500&&z<8300&&x>-26e3)return'Küçükçekmece Gölü';if(x<-24500&&z>-13e3&&z<-3e3)return'Sazlıdere Barajı';if(x<-7600&&x>-11500&&z<-5200&&z>-1e4)return'Alibeyköy Barajı';if(x>6e3&&x<8600&&z>-3600&&z<400)return'Elmalı Barajı';if(x>2e4&&z<8e3&&z>-8e3)return'Ömerli Barajı';if(z<-17800)return'Karadeniz';if(x<-3150&&z<4300&&z>-1500&&x>-9e3)return'Haliç';if(z>4400)return'Marmara Denizi';return'İstanbul Boğazı'}
+    let b=null,d=1e18;for(const q of this.mah||[]){const e=(q.x-x)**2+(q.z-z)**2;if(e<d){d=e;b=q}}return b?(d>2.6e3**2?b.i:b.n===b.i?b.n:b.n+', '+b.i):'İstanbul'}
   at(x,z){const i=Math.floor((x+HALF)/TS),j=Math.floor((z+HALF)/TS);return i<0||j<0||i>=TN||j>=TN?-1:j*TN+i}
   /* parça hazır mı; hiç yoksa (deniz) da hazır sayılır */
   ok(k){return k<0||!this.ad.p[k]||this.t.has(k)}

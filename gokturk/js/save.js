@@ -2,7 +2,7 @@
 import {PAINTS} from './planes.js';
 import {RANKS} from './data.js';
 const K='gokturk.v1';
-const DEF=()=>({money:1200,xp:0,kills:0,time:0,plane:'hurkus',planes:['hurkus'],paint:{},paints:[0],custom:['#1d6f74','#f3efe4','#c8102e',3],ozel:0,gun:'tek',guns:['tek'],msl:'yok',msls:['yok'],up:{motor:0,zirh:0,silah:0},done:{},best:{},med:{},found:{},wave:0,hour:18.9,day:125,w:'parcali',set:{kolay:1,inv:0,mouse:0,q:'oto',ses:.8,muz:.5,golge:1,sars:1,uc:0}});
+const DEF=()=>({money:1200,xp:0,kills:0,time:0,plane:'hurkus',planes:['hurkus'],paint:{},paints:[0],custom:['#1d6f74','#f3efe4','#c8102e',3],ozel:0,gun:'tek',guns:['tek'],msl:'yok',msls:['yok'],up:{motor:0,zirh:0,silah:0},done:{},best:{},med:{},found:{},wave:0,hour:18.9,day:125,w:'parcali',set:{kolay:1,inv:0,mouse:0,q:'oto',ses:.8,muz:.5,golge:1,sars:1,ad:1,uc:0}});
 export class Save{
   constructor(){let d=null;try{d=JSON.parse(localStorage.getItem(K))}catch{}const b=DEF();this.d=d?{...b,...d,set:{...b.set,...d.set},up:{...b.up,...d.up}}:b;this.first=!d}
   put(){try{localStorage.setItem(K,JSON.stringify(this.d))}catch{}}
