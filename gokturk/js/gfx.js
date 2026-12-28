@@ -72,7 +72,7 @@ void main(){vec2 u=vUv;
   col*=uExp;
   float vg=1.-r2*(.55+uP.z*1.6);col*=vg;
   col=aces(col*1.55);
-  col=pow(col,vec3(1./2.2));{/* renk: gün batımında ışıklar amber, gölgeler mora çalar; gündüz hafif sıcak ve canlı */float l=dot(col,vec3(.3,.59,.11)),g=uP2.x;col=mix(vec3(l),col,1.14+.16*g-uP.z*.9);vec3 hi=mix(vec3(1.025,1.,.965),vec3(1.16,1.00,.80),g),lo=mix(vec3(1.),vec3(1.05,.94,1.08),g);col=max(col,0.)*mix(lo,hi,smoothstep(.10,.75,l));}
+  col=pow(col,vec3(1./2.2));{/* renk: gün batımında ışıklar amber, gölgeler mora çalar; gündüz hafif sıcak ve canlı */float l=dot(col,vec3(.3,.59,.11)),g=uP2.x;col=mix(vec3(l),col,1.12+.02*g-uP.z*.9);vec3 hi=mix(vec3(1.025,1.,.965),vec3(1.10,1.00,.86),g),lo=mix(vec3(1.),vec3(1.03,.97,1.06),g);col=max(col,0.)*mix(lo,hi,smoothstep(.10,.75,l));}
   col=mix(col,col*col*(3.-2.*col),.22);
   if(uP.w>0.){float g=dot(col,vec3(.34,.54,.12));vec3 q=mix(vec3(g)*vec3(1.02,1.,.97),col,.10+.35*smoothstep(.25,.6,col.r-col.b));q=mix(q,q*q*(3.-2.*q),.5)*(.92-1.05*r2);col=mix(col,q,uP.w);}
   col=mix(col,vec3(.75,.04,.02),uP.y*smoothstep(.08,.5,r2)*.85);

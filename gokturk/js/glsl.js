@@ -5,13 +5,13 @@ export const U={
   uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Vector3(3,3,3)},uCam:{value:new T.Vector3()},uTime:{value:0},uNight:{value:0},uLamp:{value:0},uWet:{value:0},
   uSky:{value:null},uAir:{value:new T.Vector4(2e-5,1300,0,120)},uSh0:{value:null},uSh1:{value:null},uSh2:{value:null},uShM2:{value:new T.Matrix4()},uMid:{value:0},uShM0:{value:new T.Matrix4()},uShM1:{value:new T.Matrix4()},uShOn:{value:1},
   uWeather:{value:null},uCloud:{value:new T.Vector4(.45,1400,3000,0)},uWind:{value:new T.Vector2()},uGround:{value:null},uHeight:{value:null},uSat:{value:null},uShore:{value:null},uNoise:{value:null},uN3:{value:null},
-  uRes:{value:new T.Vector2(1,1)},uNF:{value:new T.Vector2(1.5,90000)},uFlash:{value:new T.Vector4(0,0,0,0)},uDim:{value:1},uSc:{value:Array.from({length:10},()=>new T.Vector4())},uScN:{value:0}};
+  uRes:{value:new T.Vector2(1,1)},uNF:{value:new T.Vector2(1.5,90000)},uFlash:{value:new T.Vector4(0,0,0,0)},uDim:{value:1},uSc:{value:Array.from({length:10},()=>new T.Vector4())},uScN:{value:0},uRz:{value:new T.Vector4(0,0,0,0)}};
 export const HEAD=`
 precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2DShadow;
 #define PI 3.14159265
 uniform vec3 uSun,uSunC,uCam;uniform float uTime,uNight,uLamp,uWet,uShOn,uDim;uniform sampler2D uSky,uWeather,uNoise;uniform vec4 uAir,uCloud,uFlash;uniform vec2 uWind,uRes,uNF;
 uniform sampler2DShadow uSh0,uSh1,uSh2;uniform mat4 uShM0,uShM1,uShM2;uniform float uMid;
-uniform vec4 uSc[10];uniform int uScN;
+uniform vec4 uSc[10];uniform int uScN;uniform vec4 uRz;
 float sat(float x){return clamp(x,0.,1.);}vec3 sat(vec3 x){return clamp(x,0.,1.);}
 float hash1(uvec3 p){uint a=p.x*374761393u+p.y*668265263u+p.z*1274126177u;a=(a^(a>>13))*1274126177u;a^=a>>16;return float(a>>8)/16777216.;}
 float hash2(ivec2 p,int k){return hash1(uvec3(uint(p.x),uint(p.y),uint(k)));}

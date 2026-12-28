@@ -54,7 +54,16 @@ function sky(b,[,,h,w,d,,k,c]){b.hit=1;const g=(r=.1,p=4)=>b.s(c,r,.6,p);
   else{g();b.box(w,h*.95,d);b.hit=0;b.s('#d4d8d9',.4,.4).box(1.2,h*.97,d+.8,-w*.5,0,0).box(1.2,h*.97,d+.8,w*.5,0,0).box(w*.5,h*.05,d*.5,0,h*.95,0)}
   b.hit=1;b.s('#b9b6ae',.6,0,4).box(w*1.7,14,d*1.8,0,0,0);b.hit=0;b.s('#ff2a18',.5,0,0,1).box(1,1,1,0,h+.5,0)}
 function stadium(b,rx,rz,h,c1,c2,roof){b.hit=0;const R=(a,k)=>{const c=Math.cos(a),s=Math.sin(a),p=3.2,q=1/Math.pow(Math.abs(c)**p+Math.abs(s)**p,1/p);return[c*rx*k*q,s*rz*k*q]},ring=(k0,y0,k1,y1,col,r=.8,pt=0,m=0,gl=0)=>{b.s(col,r,m,pt,gl);b.sheet(72,1,(u,v)=>{const a=-u*Math.PI*2,p=R(a,k0+(k1-k0)*v);return[p[0],y0+(y1-y0)*v,p[1]]},{wrap:1})};
-  ring(1,0,1.03,h*.8,c1,.5,5);ring(1.03,h*.8,1.0,h,c2,.4,0,.4);ring(.99,h*.92,.58,h*(roof==='open'?.98:1.02),roof==='open'?'#e8eaea':c2,.45,0,.3);ring(.58,h*1.0,.99,h*.86,'#4a5055',.8);ring(.60,1.2,.96,h*.82,c1==='#e8e6e0'?'#24324a':c1,.8,13);ring(.578,h*.96,.584,h*1.0,'#fff2d0',.5,0,0,1);b.s('#2d6b1e',.95,0,15);b.quad([-39,.4,57],[39,.4,57],[39,.4,-57],[-39,.4,-57]);b.addHit({t:0,x:0,y:0,z:0,a:rx*.98,b:rz*.98,h:h*.4});for(let i=0;i<26;i++){const p=R(i/26*Math.PI*2,.8);b.addHit({t:1,x:p[0],y:0,z:p[1],a:rx*.19,h:h})}}
+  ring(1,0,1.03,h*.8,c1,.5,5);ring(1.03,h*.8,1.0,h,c2,.4,0,.4);
+  /* tribün: alt ve üst kat, arada loca şeridi */
+  const tr=c1==='#e8e6e0'?'#24324a':c1;ring(.565,1.1,.70,h*.24,tr,.8,13);ring(.70,h*.24,.705,h*.33,'#e9ecec',.3,0,0,.35);ring(.69,h*.33,.70,h*.36,'#15191c',.4);ring(.70,h*.36,.955,h*.86,tr,.8,13);ring(.555,.3,.565,1.1,'#d8dbdb',.5,0,0,.25);
+  /* çatı: ortası açık, altından kirişler geçer */
+  ring(.995,h*.95,.735,h*(roof==='open'?1.0:1.04),roof==='open'?'#e8eaea':c2,.45,0,.3);ring(.735,h*1.02,.995,h*.90,'#4a5055',.8);ring(.733,h*.99,.737,h*1.05,'#fff2d0',.5,0,0,1);for(let i=0;i<36;i++){const a=i/36*Math.PI*2,p=R(a,.985),q=R(a,.74);b.s('#cdd2d3',.4,.5).tube([[p[0],h*.93,p[1]],[(p[0]+q[0])/2,h*1.10,(p[1]+q[1])/2],[q[0],h*1.05,q[1]]],.28,4)}
+  b.s('#23303a',.95);{const W=R(0,.57)[0],Z=R(Math.PI/2,.57)[1];b.quad([-W,.32,Z],[W,.32,Z],[W,.32,-Z],[-W,.32,-Z])}b.s('#2d6b1e',.95,0,15);b.quad([-39,.4,57],[39,.4,57],[39,.4,-57],[-39,.4,-57]);
+  /* kaleler ve kulübeler */
+  for(const s of[-1,1]){b.s('#f4f4f0',.4,0,0,.2).tube([[-3.66,.4,s*52.5],[-3.66,2.84,s*52.5],[3.66,2.84,s*52.5],[3.66,.4,s*52.5]],.07,6);b.s('#dfe3e3',.8).tube([[-3.66,2.8,s*52.6],[-3.66,.5,s*54.4],[3.66,.5,s*54.4],[3.66,2.8,s*52.6]],.03,4);b.s('#2a3a48',.3,.3).box(9,2.1,1.6,37.4,.4,s*12)}
+  b.addHit({t:0,x:0,y:0,z:0,a:rx*.98,b:rz*.98,h:h*.4});for(let i=0;i<26;i++){const p=R(i/26*Math.PI*2,.8);b.addHit({t:1,x:p[0],y:0,z:p[1],a:rx*.19,h:h})}}
+export const STADLAR=[];
 export class Landmarks{
   constructor(g,city,anit){this.g=g;this.city=city;this.anit=anit;this.solids=[];this.items=[];this.places=[];this.bridges=[];this.mos=null;this.build()}
   add(x,z,ry,fn,o={}){const b=new Build();fn(b);const y=o.y??Math.max(ground(x,z)-(o.sink||0),0),geo=b.geo(),m=new T.Mesh(geo,solidMat);m.position.set(x,y,z);m.rotation.y=ry;m.updateMatrix();m.matrixWorld.copy(m.matrix);m.matrixAutoUpdate=false;this.g.solid.add(m);
@@ -119,7 +128,7 @@ export class Landmarks{
     /* Bozdoğan Kemeri */
     A(-5390,4330,Math.atan2(820,290),q=>{const y0=ground(-5390,4330),L=860,ry=Math.atan2(820,290);for(let i=0;i<L/10;i++){const z=-L/2+i*10,g=ground(-5390+Math.sin(ry)*z,4330+Math.cos(ry)*z)-y0,top=26;const h=top-g;if(h<5)continue;q.s('#a8977b',.95,0,1);q.hit=1;q.box(5.5,h*.52,3.6,0,g-2,z);q.box(4.8,h*.34,3.0,0,g-2+h*.55,z);q.hit=0;q.box(5.6,3,10.1,0,g+h*.47-2,z).box(5,3.4,10.1,0,top-3.4,z);q.box(5.2,1.6,7,0,g+h*.43-2,z+5,1).box(4.6,1.4,7.4,0,top-4.6,z+5)}q.addHit({t:0,x:0,y:14,z:0,a:2.8,b:L/2,h:12})},{name:'Bozdoğan Kemeri',top:30});for(let i=-430;i<=430;i+=30)this.city.holes.push([-5390+Math.sin(1.23)*i,4330+Math.cos(1.23)*i,20]);
     /* stadyumlar */
-    for(const[x,z,ry,rx,rz,h,a,b,n,rf]of[[-2437,-5369,-.64,100,114,38,'#8c1d2b','#d7d9da','RAMS Park','c'],[1423,7482,.44,84,101,36,'#16264f','#e6dc2e','Şükrü Saracoğlu Stadyumu','c'],[-2148,1728,.67,84,107,34,'#22262a','#e9ebec','Tüpraş Stadyumu','c'],[-21350,-2162,-.25,125,140,40,'#e8e6e0','#cfd3d5','Atatürk Olimpiyat Stadyumu','open'],[-3997,2466,-1,58,95,20,'#1d3a6b','#d9dcdd','Recep Tayyip Erdoğan Stadyumu','c'],[-17735,-7530,.03,80,100,26,'#d9641e','#e2e4e4','Başakşehir Fatih Terim Stadyumu','c']])A(x,z,ry,q=>stadium(q,rx,rz,h,a,b,rf),{hole:rz+30,name:n,top:h});
+    for(const[x,z,ry,rx,rz,h,a,b,n,rf]of[[-2437,-5369,-.64,100,114,38,'#8c1d2b','#d7d9da','RAMS Park','c'],[1423,7482,.44,84,101,36,'#16264f','#e6dc2e','Şükrü Saracoğlu Stadyumu','c'],[-2148,1728,.67,84,107,34,'#22262a','#e9ebec','Tüpraş Stadyumu','c'],[-21350,-2162,-.25,125,140,40,'#e8e6e0','#cfd3d5','Atatürk Olimpiyat Stadyumu','open'],[-3997,2466,-1,58,95,20,'#1d3a6b','#d9dcdd','Recep Tayyip Erdoğan Stadyumu','c'],[-17735,-7530,.03,80,100,26,'#d9641e','#e2e4e4','Başakşehir Fatih Terim Stadyumu','c']]){const it=A(x,z,ry,q=>stadium(q,rx,rz,h,a,b,rf),{hole:rz+30,name:n,top:h});STADLAR.push({x,z,y:it.m.position.y,ry,rx,rz,h,c1:a,name:n})}
     /* gökdelenler */
     for(const s of SKY)A(s[0],s[1],s[5],q=>sky(q.seed(s[2]),s),{hole:Math.max(s[3],s[4])+14,far:60000});
     this.places.push({name:'Levent',x:-900,z:-2900,y:120,h:180},{name:'Maslak',x:100,z:-6200,y:110,h:180},{name:'Ataşehir Finans Merkezi',x:7700,z:6000,y:100,h:300});

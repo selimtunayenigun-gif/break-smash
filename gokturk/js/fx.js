@@ -24,6 +24,7 @@ void main(){float r=dot(vU,vU);if(r>1.)discard;int k=int(vA.y+.5);float q=vA.x,s
   if(k==4){c=vC.rgb*exp(-r*5.)*(1.-q)*(1.-q)*60./uDim;O=vec4(c*sf*(1.-r),0.);return;}
   if(k==5){if(abs(vU.x)>.5+n.r*.4||abs(vU.y)>.35+n.g*.4)discard;c=vC.rgb*(am+uSunC*.4);O=vec4(air(c,vP),1.);return;}
   float e=smoothstep(.0,.9,d*1.35+(n.r-.5)*1.5+(n2.g-.5)*.7-q*.55);a=e*(k==3?.6:.85)*pow(1.-q,k==3?1.2:.8)*sf*smoothstep(0.,.05,q);
+  if(k==3){/* serpinti: ince damla demetleri */vec4 n3=texture(uNoise,vU*1.1+sd*5.+q*.1);a*=1.35*smoothstep(.44,.66,n3.r*.65+n2.a*.35)*smoothstep(1.,.35,r);}
   vec3 N=normalize(vec3(vU,sqrt(d)));float l=.45+.55*sat(dot(normalize((inverse(viewMatrix)*vec4(N,0.)).xyz),uSun)*.5+.5+(n.g-.5)*.4);c=vC.rgb*(am*1.1+uSunC*l*.75*cloudSh(vP));
   if(k==1){float h=sat((1.-q*1.7)*(.45+n.r*1.1)*(.5+d));vec3 em=mix(vec3(.9,.06,.01),vec3(1.,.55,.14),h)*h*h*34./uDim;c=mix(c,em,smoothstep(.02,.35,h));a=max(a,h*e);}
   c=air(c,vP);O=vec4(c*a,a);}`,{u:{tD},...PRE});

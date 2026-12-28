@@ -109,7 +109,7 @@ const FFS=RHD+`void main(){int c=int(vC.x+.5);float hw=vC.z,px=uL.w,x=vQ.x,ax=ab
   float sw=ow?2.*hw-1.2:hw-.6,sm=max(1.,floor(sw/3.4+.45)),su=(ow?x+hw-.6:ax)/sw*sm,sl=(su-clamp(floor(su),0.,sm-1.)-.5)*sw/sm;
   vec3 a=asfalt(p,sl,z,hw-ax,px,floor(su)+hw*8.+(x>0.?40.:0.)).rgb;if(c>=5)a=mix(a,vec3(.135,.128,.118)*(.7+.6*n.g),.35+.3*n2.a);
   if(c<=4){float lw=3.4,l=0.;float w=ow?2.*hw-1.2:hw-.6;float m=max(1.,floor(w/lw+.45)),u=ow?(x+hw-.6)/(2.*hw-1.2)*m:ax/(hw-.6)*m,k=floor(u+.5);if(k>.5&&k<m-.5)l=ln((u-k)*w/m,.08)*step(.5,fract(z/9.));if(!ow)l=max(l,m>1.5?max(ln(ax-.16,.07),0.):ln(x,.07)*step(.4,fract(z/8.)));if(c<3)l=max(l,ln(hw-.55-ax,.09));a=mix(a,vec3(.58),l*.85);}
-  if((c==4||c==5)&&px<1.4&&hw>2.5){float q=hw-1.02-ax,i=floor(z/5.5),h=hash2(ivec2(int(i)+3000,int(hw*8.)+(x>0.?1:0)+int(n2.b*0.)),int(vC.y*3.)+c),b=abs(fract(z/5.5)-.5)*5.5,k=step(h,c==5?.66:.40)*smoothstep(.92+px*.3,.92-px*.3,abs(q))*smoothstep(2.15+px*.3,2.15-px*.3,b);float u=fract(h*41.);vec3 cc=u<.36?vec3(.50):u<.56?vec3(.19,.195,.20):u<.75?vec3(.032):u<.84?vec3(.26,.03,.025):u<.93?vec3(.05,.10,.24):vec3(.38,.34,.27);cc*=mix(1.,.3,step(abs(b-.4),.9)*step(abs(q),.75));a*=1.-.35*step(h,.66)*smoothstep(1.5,.9,abs(q))*step(b,2.4);a=mix(a,cc,k*smoothstep(1.4,.7,px));}
+  if((c==4||c==5)&&hw>2.5)a*=1.-.22*smoothstep(1.3,.6,abs(hw-1.02-ax))*n2.g;/* park şeridinde yağ lekesi; arabalar props.js'te üç boyutlu */
   if(c==12){a=mix(vec3(.13),vec3(.175),n2.r)*(.85+.3*n.g);a=mix(a,vec3(.60,.42,.06),max(ln(x,.16),ln(hw-1.4-ax,.14)));}
   O=vec4(sqrt(a),al);}`;
 const LH=[512,2048,8192];
