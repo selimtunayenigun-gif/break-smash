@@ -1,7 +1,7 @@
 // Gökdeniz'i paylaşılan tek sayfa için paketler: node tools/gokturk_yayin.mjs <çıktı klasörü> [admin]
 // .bin verileri metne çevrilir, 4 km'lik şehir parçaları üçe üç kümelenir; kod aynen kopyalanır.
 import {cpSync,readFileSync,writeFileSync,readdirSync,mkdirSync,rmSync,existsSync} from 'node:fs';
-const [,,out,admin]=process.argv,src=new URL('../gokturk/',import.meta.url).pathname;
+const [,,out,admin]=process.argv,src=new URL('../gokdeniz/',import.meta.url).pathname;
 if(!out){console.error('çıktı klasörü gerekli');process.exit(1)}
 if(existsSync(out)&&!existsSync(out+'/.yayin')){console.error('klasör zaten var ve bu araca ait değil: '+out);process.exit(1)}
 rmSync(out,{recursive:true,force:true});mkdirSync(out+'/d',{recursive:true});writeFileSync(out+'/.yayin','');

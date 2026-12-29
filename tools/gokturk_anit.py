@@ -1,6 +1,6 @@
 """Göktürk: önemli yapıların gerçek ayak izinden duvar + çatı örgüsü (saraylar, kışlalar, garlar, hanlar, hamamlar, çarşılar).
 Kaynak: Overture Maps (© OpenStreetMap katkıcıları; ODbL). Çatılar orta eksenden (medial axis) türetilen kırma çatıdır.
-python gokturk_anit.py <overture> <ara> <gokturk/d>"""
+python gokturk_anit.py <overture> <ara> <gokdeniz/d>"""
 import sys,re,json,gzip,time,numpy as np,shapely,pyarrow.parquet as pq
 from scipy.spatial import Delaunay,Voronoi,cKDTree
 G,MID,OUT=sys.argv[1:4];LON,LAT,KX,KY=29.02,41.055,83950.,111070.;t0=time.time()

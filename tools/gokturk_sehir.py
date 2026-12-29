@@ -1,7 +1,7 @@
 """Göktürk 2/2: gerçek İstanbul'u 4 km'lik parçalara paketler.
 Binalar (gokturk_bina.py çıktısı), sokaklar, alanlar, rıhtımlar, direkler, uydu dokusu ve yer adları.
 Kaynak: Overture Maps (© OpenStreetMap katkıcıları, Microsoft, Google Open Buildings; ODbL) ve Copernicus Sentinel-2.
-python gokturk_sehir.py <overture> <yol verisi> <uydu> <ara> <gokturk/d>   (önce gokturk_bina.py ve gokturk_anit.py çalışmalı)"""
+python gokturk_sehir.py <overture> <yol verisi> <uydu> <ara> <gokdeniz/d>   (önce gokturk_bina.py ve gokturk_anit.py çalışmalı)"""
 import sys,os,time,json,gzip,struct,numpy as np,shapely,pyarrow.parquet as pq
 from shapely import strtree
 from multiprocessing import Pool

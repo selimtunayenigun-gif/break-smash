@@ -1,7 +1,7 @@
 // Göktürk: yolun içine taşan binaları düzeltir. Gerçek taban çokgenleri dikdörtgene oturtulurken köşeler yola giriyordu:
 // az taşan bina geri çekilir, yolun tam üstünde kalan kaldırılır. node tools/gokturk_yolac.mjs   (gokturk_sehir.py'den sonra, bir kez)
 import fs from 'node:fs';import zlib from 'node:zlib';
-const D=new URL('../gokturk/d/p/',import.meta.url),TS=4096,TN=14,W2=[9.6,8.4,6.8,5.8,4.6,3.2],W1=[7.4,6.4,5.2,4.4,3.5,2.8],PAY=[2.2,2,1.6,1.2,.5,-.7],G=64,NG=TS*TN/G;
+const D=new URL('../gokdeniz/d/p/',import.meta.url),TS=4096,TN=14,W2=[9.6,8.4,6.8,5.8,4.6,3.2],W1=[7.4,6.4,5.2,4.4,3.5,2.8],PAY=[2.2,2,1.6,1.2,.5,-.7],G=64,NG=TS*TN/G;
 const files=fs.readdirSync(D).filter(f=>f.endsWith('.bin')),T=[],cell=new Map();
 for(const f of files){let r=fs.readFileSync(new URL(f,D));const gz=r[0]===31;if(gz)r=zlib.gunzipSync(r);r=new Uint8Array(r);const k=parseInt(f),X=k%TN*TS,Z=(k/TN|0)*TS,h=new Uint32Array(r.buffer.slice(0,64));let p=64+h[8]+h[9],q=p+h[2];T.push({f,gz,r,h,X,Z});
   for(let i=0;i<h[2];i++){const vi=()=>{let v=0,s=0,b;do{b=r[q++];v|=(b&127)<<s;s+=7}while(b&128);return v&1?-(v+1>>1):v>>1};const m=vi(),c=r[p+i],k=c&15;let x=0,z=0,px,pz;for(let j=0;j<m;j++){x+=vi();z+=vi();const ax=X+x*.5,az=Z+z*.5;if(j&&k<6&&!(c&32&&k>3)){const hw=(c&64&&k<4?3.7:(c&16?W1:W2)[k])+PAY[k],s=[px,pz,ax,az,hw,k],e=24;for(let v=Math.max(0,(Math.min(pz,az)-e)/G|0);v<=Math.min(NG-1,(Math.max(pz,az)+e)/G|0);v++)for(let u=Math.max(0,(Math.min(px,ax)-e)/G|0);u<=Math.min(NG-1,(Math.max(px,ax)+e)/G|0);u++){const K=v*NG+u;let L=cell.get(K);if(!L)cell.set(K,L=[]);L.push(s)}}px=ax;pz=az}}}

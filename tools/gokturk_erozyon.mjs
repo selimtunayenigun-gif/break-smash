@@ -1,5 +1,5 @@
 // Göktürk: döşenebilir dağ dokusu. Sırtlı (ridged) çoklu fraktal üretir, üstünden yağmur damlaları geçirip hidrolik erozyonla oyar.
-// node tools/gokturk_erozyon.mjs gokturk/d/erozyon.bin
+// node tools/gokturk_erozyon.mjs gokdeniz/d/erozyon.bin
 import{writeFileSync}from'fs';import{gzipSync}from'zlib'
 const N=512,H=new Float32Array(N*N);let s=7
 const R=()=>{s=Math.imul(s^s>>>15,0x2c1b3c6d);s=Math.imul(s^s>>>12,0x297a2d39);s^=s>>>15;return(s>>>0)/4294967296}
