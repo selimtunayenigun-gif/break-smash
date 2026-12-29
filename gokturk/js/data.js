@@ -68,3 +68,8 @@ export const CHAL=[
 {id:'c9',name:'Surların üstünde',brief:'Haliç’ten Marmara’ya, Theodosius surları boyunca.',air:[-5900,170,900,2.4,120],m:[48,60,85],steps:[{t:'rings',r:30,pts:[[-6750,110,2380],[-7300,115,2870],[-7750,115,3480],[-8080,105,4350],[-8260,95,5464],[-8230,70,6500]]}]},
 {id:'c10',name:'Boğaz maratonu',brief:'Marmara’dan Karadeniz’e, tek nefeste.',air:[-2100,200,6500,-.12,170],m:[135,180,300],steps:[{t:'rings',r:46,pts:[[-1250,120,2700],[0,70,1750],[1207,36,1057],[2088,70,-500],[2800,100,-2300],[3456,36,-4031],[3560,80,-5400],[5100,120,-7500],[3700,120,-9700],[3925,120,-12400],[7703,40,-16450],[10000,150,-21000]]}]}];
 export const RANKS=['Aday','Teğmen','Üsteğmen','Yüzbaşı','Binbaşı','Yarbay','Albay','Tuğgeneral','Gökdeniz'];
+
+/* savaş akınları: hedef dalgaya ulaşınca tamam sayılır, savaş yine sürer */
+export const AKIN=[{id:'w1',n:3,name:'İlk akın',rew:1500},{id:'w2',n:5,name:'Kara Kanat baskını',rew:3000},{id:'w3',n:8,name:'Büyük akın',rew:6000},{id:'w4',n:12,name:'Son savunma',rew:12000}].map(q=>({...q,brief:`${q.n}. dalgaya kadar dayan. Dalga aralarında uçağın onarılır.`}));
+/* görev, süre yarışı ve savaş tek sırada, karışık */
+export const SIRA=[['e1','e2','c7','e3','e4','w1','e5','c1'],['s1','s2','c3','s3','c5','s4','w2','s5','c4','s6','s7'],['b1','b2','c8','b3','c2','w3','b4','c6','b5','b6'],['g1','c9','g2','w4','g3','c10','g4','g5']].flatMap((L,ch)=>L.map(id=>{const t=id[0]==='c'?1:id[0]==='w'?2:0;return{ch,t,q:(t===1?CHAL:t===2?AKIN:MISSIONS).find(m=>m.id===id)}}));

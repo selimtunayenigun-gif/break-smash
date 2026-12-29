@@ -1,6 +1,6 @@
 // Girişler: klavye, fare, dokunmatik, oyun kolu.
 import {clamp} from './map.js';
-export const KEYS=[['W S  /  ↑ ↓','Burun aşağı / yukarı'],['A D  /  ← →','Sola / sağa yat'],['Q E','Dümen'],['Shift / Ctrl','Gaz aç / kıs'],['Tab','Art yakıcı'],['Boşluk','Top ateşi'],['F','Füze ya da bomba'],['R','Hedef değiştir'],['X','Fişek at'],['G','İniş takımı'],['B','Hava freni, yerde fren'],['C','Kargo bırak'],['V','Kamera'],['M','Harita'],['Sağ tuş + fare','Etrafa bak'],['P / Esc','Duraklat']];
+export const KEYS=[['W S  /  ↑ ↓','Burun aşağı / yukarı'],['A D  /  ← →','Sola / sağa yat'],['Q E','Dümen'],['Shift / Ctrl','Gaz aç / kıs'],['Tab','Art yakıcı'],['Boşluk','Top ateşi'],['F','Füze ya da bomba'],['R','Hedef değiştir'],['X','Fişek at'],['G','İniş takımı'],['B','Hava freni, yerde fren'],['C','Kargo bırak'],['V','Kamera'],['T','Park edince uçaktan in'],['M','Harita'],['Sağ tuş + fare','Etrafa bak'],['P / Esc','Duraklat']];
 export class Input{
   constructor(el){this.k={};this.p=0;this.r=0;this.y=0;this.thrD=0;this.fire=0;this.look=[0,0];this.lk=0;this.once=new Set();this.touch=0;this.t={x:0,y:0,on:0,fire:0,ab:0,brake:0,yaw:0};this.mouse=[0,0];this.useMouse=0;this.inv=1;this.thrSet=null;this.md=0;this.el=el;this.onKey=null;this.pad=null;
     const pd=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'];

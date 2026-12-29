@@ -60,7 +60,7 @@ vec3 lit(vec3 P,vec3 N,vec3 V,vec3 alb,float r,float m,float ao,float sh){
   return c;}
 vec2 airOD(vec3 a,vec3 r,float d){float b=1./uAir.y,t=r.y*d*b,I=uAir.x*exp(-max(a.y,0.)*b)*d*(abs(t)<1e-3?1.:(1.-exp(-t))/t);
   b=1./uAir.w;t=r.y*d*b;t=clamp(t,-30.,30.);float F=uAir.z*exp(-max(a.y,0.)*b)*d*(abs(t)<1e-3?1.:(1.-exp(-t))/t);return vec2(I,F);}
-vec3 air(vec3 col,vec3 P){if(any(isnan(col))||any(isinf(col)))col=vec3(.1);if(uOda>.5)return col;vec3 v=P-uCam;float d=length(v);vec3 r=v/max(d,.01);vec2 o=airOD(uCam,r,d);vec3 t=exp(-o.x*mix(vec3(.62,1.,1.55),vec3(.94,1.,1.07),sat(uAir.x*6000.-.1))-o.y);
+vec3 air(vec3 col,vec3 P){if(any(isnan(col))||any(isinf(col)))col=vec3(.1);if(uOda>.5)return col;vec3 v=P-uCam;float d=length(v);vec3 r=v/max(d,.01);vec2 o=airOD(uCam,r,d);vec3 t=exp(-o.x*mix(vec3(.62,1.,1.55),vec3(.94,1.,1.07),sat(uAir.x*6000.-.1))-o.y);{/* ufukta kara ile gök yumuşakça birleşir */float u=max(d-13000.,0.)/17000.;t*=exp(-u*u*1.5);}
   vec3 s=skyL(normalize(vec3(r.x,max(r.y,0.)+.02,r.z)),1.5);return col*t+s*(1.-t)*vec3(.94,.98,1.);}
 `;
 export const MAPG=`

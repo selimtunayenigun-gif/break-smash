@@ -54,6 +54,10 @@ in vec4 iA,iB;
 #endif
 out vec3 vP,vN,vO,vM;out vec4 vC;flat out vec4 vT;flat out float vS;
 void main(){vec3 p=position,n=normal;vO=p;vM=n;vS=0.;mat4 M=modelMatrix;
+#ifndef INST
+  /* köprü halatı, askısı ve kulesi uzakta bir pikselin altına inmez: kesik kesik noktalara dönüşmez, kilometrelerce öteden seçilir */
+  if(mt.z>20.5&&mt.z<23.5){float d=distance((M*vec4(p,1.)).xyz,uCam),h=mt.z<21.5?.62:mt.z<22.5?.13:2.6,e=mt.z<21.5?9.:mt.z<22.5?.45:7.;p+=n*clamp(d/uRes.y*(mt.z>22.5?.95:.72)-h,0.,e);}
+#endif
 #ifdef INST
   float c=cos(iA.w),s=sin(iA.w);p*=iB.x;p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+iA.xyz;n=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);vO=position*iB.x;vS=iB.y;
 #endif
@@ -61,7 +65,7 @@ void main(){vec3 p=position,n=normal;vO=p;vM=n;vS=0.;mat4 M=modelMatrix;
 #ifdef INST
   gl_Position=projectionMatrix*viewMatrix*w;
 #else
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 #endif
 }`;
 const FS=`in vec3 vP,vN,vO,vM;in vec4 vC;flat in vec4 vT;flat in float vS;uniform float uGlow,uSelf;

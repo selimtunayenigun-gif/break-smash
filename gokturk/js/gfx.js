@@ -4,10 +4,10 @@ import {U,pass,run,rt,requality,quality} from './glsl.js';
 import {clamp} from './map.js';
 /* k: görüntü ölçeği, c: bulut ölçeği, r: şehir yarıçapı */
 export const LEVELS={
-  dusuk:{name:'Düşük',k:.88,c:.3,cs:20,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:5200,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,mid:0,cep:170,fs:6},
-  orta:{name:'Orta',k:.9,c:.36,cs:28,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:7500,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,mid:1,cep:320,fs:4},
-  yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:10000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420,mid:1,cep:480,fs:3},
-  ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:14000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700,mid:1,cep:700,fs:2}};
+  dusuk:{name:'Düşük',k:.88,c:.3,cs:20,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:9500,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,mid:0,cep:170,fs:6},
+  orta:{name:'Orta',k:.9,c:.36,cs:28,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:12000,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,mid:1,cep:320,fs:4},
+  yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:4,sh:2048,tap:9,r:15000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420,mid:1,cep:480,fs:3},
+  ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:4,sh:2048,tap:14,r:19000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700,mid:1,cep:700,fs:2}};
 export class Gfx{
   constructor(cv){this.fr=new T.Frustum();this.fm=new T.Matrix4();this.sp=new T.Sphere();
     const R=this.R=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,stencil:false,depth:false,powerPreference:'high-performance'});
@@ -44,7 +44,7 @@ void main(){vec3 c=g(vec2(0))*.25+(g(vec2(-1,-1))+g(vec2(1,-1))+g(vec2(-1,1))+g(
     this.pLm=pass(`uniform sampler2D tC;uniform float uK;void main(){float s=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++)s+=log2(dot(min(texture(tC,vUv+(vec2(x,y)-1.5)*vec2(1./256.,1./128.)).rgb,vec3(120.)),vec3(.3,.59,.11))+1e-4);O=vec4(s/16.,0,0,uK);}`,{u:{tC:S(),uK:S(1)},transparent:true,blending:T.NormalBlending});this.Lm=rt(64,32,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
     this.pStr=pass(`uniform sampler2D tC;uniform float uPx;void main(){vec3 c=vec3(0);float w=0.;for(int i=-4;i<5;i++){float k=exp(-float(i*i)*.09);c+=texture(tC,vUv+vec2(float(i)*uPx,0)).rgb*k;w+=k;}O=vec4(c/w,1);}`,{u:{tC:S(),uPx:S(0)}});
     this.pRay=pass(`uniform sampler2D tD,tL;uniform vec2 uSP;uniform float uK,uAsp;void main(){vec2 d=(uSP-vUv)/30.;float s=0.,k=1.;vec2 u=vUv+d*ign(gl_FragCoord.xy);for(int i=0;i<30;i++){vec2 e=(u-uSP)*vec2(uAsp,1.);float v=step(1.,texture(tD,u).r)*(1.-texture(tL,u).a);s+=v*k*exp(-dot(e,e)*7.);k*=.958;u+=d;}O=vec4(s/16.*uK);}`,{u:{tD:S(),tL:S(),uSP:S(new T.Vector2()),uK:S(0),uAsp:S(1)}});
-    this.pEnd=pass(`uniform sampler2D tC,tB,tS,tR,tD,tM,tL,tLm;uniform mat4 uRe;uniform vec2 uSP;uniform vec4 uP,uP2;uniform vec3 uRay;uniform float uExp,uMB,uRain,uAsp,uHot;
+    this.pEnd=pass(`uniform sampler2D tC,tB,tS,tR,tD,tM,tL,tLm;uniform mat4 uRe;uniform vec2 uSP;uniform vec4 uP,uP2;uniform vec3 uRay;uniform float uGr,uExp,uMB,uRain,uAsp,uHot;
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.432951)+.238081;return sat(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b));}
 vec3 ghost(vec2 u,float s,float r,vec3 c){vec2 g=(vUv-.5)*vec2(uAsp,1.)+(u-.5)*vec2(uAsp,1.)*s;float d=length(g*vec2(.62,1.));return c*smoothstep(r,r*.82,d)*(.35+.65*smoothstep(r*.55,r,d));}
 void main(){vec2 u=vUv;
@@ -77,7 +77,11 @@ void main(){vec2 u=vUv;
   if(uP.w>0.){float g=dot(col,vec3(.34,.54,.12));vec3 q=mix(vec3(g)*vec3(1.02,1.,.97),col,.10+.35*smoothstep(.25,.6,col.r-col.b));q=mix(q,q*q*(3.-2.*q),.5)*(.92-1.05*r2);col=mix(col,q,uP.w);}
   col=mix(col,vec3(.75,.04,.02),uP.y*smoothstep(.08,.5,r2)*.85);
   col=mix(col,vec3(.03,.035,.05),smoothstep(.06,.34,r2)*uP.z*.9);
-  col+=(ign(gl_FragCoord.xy+fract(uTime)*61.)-.5)*.018;O=vec4(col*(1.-uP.x),1.);}`,{u:{tC:S(),tB:S(),tS:S(),tR:S(),tD:S(),tM:S(),tL:S(),tLm:S(),uRe:S(new T.Matrix4()),uSP:S(new T.Vector2()),uP:S(new T.Vector4()),uP2:S(new T.Vector4()),uRay:S(new T.Vector3()),uExp:S(1),uMB:S(0),uRain:S(0),uAsp:S(1),uHot:S(0)},def:{MB:8}});
+  col+=(ign(gl_FragCoord.xy+fract(uTime)*61.)-.5)*uGr;O=vec4(col*(1.-uP.x),1.);}`,{u:{tC:S(),tB:S(),tS:S(),tR:S(),tD:S(),tM:S(),tL:S(),tLm:S(),uRe:S(new T.Matrix4()),uSP:S(new T.Vector2()),uP:S(new T.Vector4()),uP2:S(new T.Vector4()),uRay:S(new T.Vector3()),uExp:S(1),uMB:S(0),uGr:S(.018),uRain:S(0),uAsp:S(1),uHot:S(0)},def:{MB:8}});
+    /* ekrana büyütme: Catmull-Rom süzgeci ve uyarlanır keskinlik; düşük çözünürlükte bile kenarlar net kalır */
+    this.pUst=pass(`uniform sampler2D tC;uniform vec2 uS;void main(){vec2 p=vUv*uS,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,e=1./uS,t0=(c-1.)*e,t3=(c+2.)*e,t12=(c+w2/w12)*e;
+  vec3 A=texture(tC,vec2(t12.x,t0.y)).rgb,B=texture(tC,vec2(t0.x,t12.y)).rgb,C=texture(tC,t12).rgb,D=texture(tC,vec2(t3.x,t12.y)).rgb,E=texture(tC,vec2(t12.x,t3.y)).rgb;float a=w12.x*w0.y,b=w0.x*w12.y,m=w12.x*w12.y,d=w3.x*w12.y,g=w12.x*w3.y;vec3 r=(A*a+B*b+C*m+D*d+E*g)/(a+b+m+d+g);
+  vec3 av=(A+B+D+E)*.25,mn=min(C,min(min(A,B),min(D,E))),mx=max(C,max(max(A,B),max(D,E)));vec3 k=min(mn,1.-mx)/max(mx,.02);float s=sqrt(clamp(min(k.r,min(k.g,k.b)),0.,1.));r+=(r-av)*(.18+.45*s);r=clamp(r,mn-.02,mx+.02);r+=(ign(gl_FragCoord.xy+fract(uTime)*61.)-.5)*.016;O=vec4(r,1.);}`,{u:{tC:S(),uS:S(new T.Vector2())}});
     this.lc=[new T.OrthographicCamera(-1,1,1,-1,0,1),new T.OrthographicCamera(-1,1,1,-1,0,1),new T.OrthographicCamera(-1,1,1,-1,0,1)];this.pv=new T.Matrix4();
     this.level('orta')}
   level(k){const q=this.q=LEVELS[k];this.key=k;requality({SHTAP:q.tap,SSR:q.ssr,DET:q.det});
@@ -86,7 +90,7 @@ void main(){vec2 u=vUv;
     U.uSh0.value=this.sm[0].depthTexture;U.uSh1.value=this.sm[1].depthTexture;U.uSh2.value=(this.sm[2]||this.sm[1]).depthTexture;U.uMid.value=0;this.shF=0;this.w=0;this.resize()}
   setSky(s){this.sky=s;this.solid.add(s.dome);const q=this.q;Object.assign(s.pC.m.userData.def,{CSTEP:q.cs,CLIT:q.cl,VFOG:q.vf});s.pC.m.defines={...s.pC.m.defines,...s.pC.m.userData.def};s.pC.m.needsUpdate=true;this.w=0;this.resize()}
   resize(){const W=this.cv.clientWidth||innerWidth,H=this.cv.clientHeight||innerHeight,q=this.q,dpr=Math.min(devicePixelRatio||1,this.maxDpr||1.6);let k=dpr*q.k*this.scale;k=Math.min(k,Math.sqrt((q.k>=1?3.2e6:1.9e6)/(W*H)));const w=Math.max(160,Math.round(W*k)),h=Math.max(90,Math.round(H*k));if(w===this.w&&h===this.h)return;this.w=w;this.h=h;
-    this.R.setSize(w,h,false);this.cam.aspect=W/H;for(const t of [this.A,this.B,this.G,this.Ao,...(this.b||[]),...(this.st||[])])t?.dispose();
+    {/* tuval ekranın gerçek çözünürlüğünde kalır, sahne daha küçük çizilip büyütülür */const kc=Math.min(devicePixelRatio||1,2),kb=Math.min(kc,Math.sqrt(2.1e6/(W*H)));let cw=Math.max(w,Math.round(W*kb)),ch=Math.max(h,Math.round(H*kb));if(cw<w*1.04){cw=w;ch=h}this.R.setSize(cw,ch,false);this.E?.dispose();this.E=cw>w?rt(w,h,{type:T.UnsignedByteType}):null}this.cam.aspect=W/H;for(const t of [this.A,this.B,this.G,this.Ao,...(this.b||[]),...(this.st||[])])t?.dispose();
     this.A=rt(w,h,{depthBuffer:true,samples:q.ms});this.A.depthTexture=new T.DepthTexture(w,h,T.FloatType);this.B=rt(w,h,{depthBuffer:true});
     this.b=[];for(let i=1,a=w>>1,c=h>>1;i<7&&a>6&&c>6;i++,a>>=1,c>>=1)this.b.push(rt(a,c));const s=this.b[2]||this.b[this.b.length-1];this.st=[rt(s.width,s.height),rt(s.width,s.height)];this.G=rt(w>>2,h>>2);this.Ao=new T.WebGLRenderTarget(w>>1,h>>1,{depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false});
     this.sky?.size(Math.round(w*q.c),Math.round(h*q.c));U.uRes.value.set(w,h)}
@@ -119,5 +123,5 @@ void main(){vec2 u=vUv;
     const p=this.pRay;p.u.tD.value=D;p.u.tL.value=L;p.u.uSP.value.copy(e.uSP.value);p.u.uK.value=vis;p.u.uAsp.value=c.aspect;if(this.ek!==false&&!od)run(R,p,this.G);
     e.uRay.value.copy(U.uSunC.value).multiplyScalar(od?0:.16);e.tC.value=this.B.texture;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.tLm.value=this.Lm.texture;e.uExp.value=ex;e.uAsp.value=c.aspect;
     {const y=U.uSun.value.y;e.uP2.value.x=clamp((.34-y)/.26)*clamp((y+.10)/.10)}e.uHot.value=vis*(this.sunVis??1);e.uP.value.set(this.fade,this.hurt,this.gee,this.gri||0);e.uRain.value=this.lensRain||0;
-    e.uRe.value.multiplyMatrices(this.pv,sky.inv);e.uMB.value=dt>0&&!this.cut?clamp(.012/dt,.2,1):0;this.cut=0;run(R,this.pEnd,null);this.pv.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
+    e.uRe.value.multiplyMatrices(this.pv,sky.inv);e.uMB.value=dt>0&&!this.cut?clamp(.012/dt,.2,1):0;this.cut=0;e.uGr.value=this.E?0:.018;run(R,this.pEnd,this.E||null);if(this.E){this.pUst.u.tC.value=this.E.texture;this.pUst.u.uS.value.set(this.w,this.h);run(R,this.pUst,null)}this.pv.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
 }
