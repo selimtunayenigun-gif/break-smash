@@ -54,7 +54,7 @@ float shadow(vec3 P,vec3 N){if(uShOn<.5)return 1.;vec3 q=(uShM0*vec4(P+N*.35,1.)
 /* sokakta yansıyan çevre: ufkun altında asfalt, üstünde bina sırası, onun üstünde gök */
 vec3 sokak(vec3 P,vec3 R,float r){vec3 g=skyL(R,r*5.5);if(uOda>.5)return g;float az=atan(R.z,R.x)*.95+(P.x+P.z)*.011,h=.10+.42*textureLod(uNoise,vec2(az*.31,.37),2.).r,e=.02+r*.45;
   vec3 am=ambient(vec3(R.x*.6,.35,R.z*.6)),d=vec3(R.x,0.,R.z);float gn=sat(dot(normalize(-d+1e-4),uSun)*1.2);vec2 w=vec2(az*9.,R.y*22.);float pn=smoothstep(.30,.24,abs(fract(w.x)-.5))*smoothstep(.34,.26,abs(fract(w.y)-.5));
-  vec3 b=(am*.26+uSunC*gn*.17)*mix(vec3(1.05,.97,.86),vec3(.85,.86,.88),fract(h*37.))*mix(1.,.62,pn*smoothstep(.35,.0,r));b+=uLamp*vec3(1.,.66,.34)*.05*(1.+4.*pn);
+  vec3 b=(am*.26+uSunC*gn*.17)*mix(vec3(1.05,.97,.86),vec3(.85,.86,.88),fract(h*37.))*mix(1.,.80,pn*smoothstep(.35,.0,r));b+=uLamp*vec3(1.,.66,.34)*(.022+.13*pn*smoothstep(.40,.0,r)*step(.62,hash2(ivec2(floor(w))+600,3)));
   vec3 y=(ambient(vec3(0,1,0))*.10+uSunC*max(uSun.y,0.)*.075)*cloudSh(P)+uLamp*vec3(1.,.62,.3)*.03;vec3 c=mix(b,g,smoothstep(h-e,h+e,R.y));return mix(y,c,smoothstep(-.03-e,.02+e*.3,R.y));}
 vec3 fres(float r,float nv,vec3 f0){vec4 c=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(c.x*c.x,exp2(-9.28*nv))*c.x+c.y;vec2 k=vec2(-1.04,1.04)*a+c.zw;return f0*k.x+k.y;}
 float ggx(float nh,float a){a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}

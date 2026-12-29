@@ -47,6 +47,8 @@ function nozzle(b,x,y,z,r,L,re){b.at(x,y,z,0,q=>{q.s('#4a4643',.38,.9,PT.noz);co
 export function flag(b,x,y,z,ry,h,rx=0,rz=0,flip=1,pt=PT.bay){const w=h*1.5;b.at(x,y,z,ry,q=>{q.s('#c8102e',.5,.05,pt);const Q=(P,s)=>q.quad(...(s>0?P:P.slice().reverse()));for(const s of[1]){Q([[-w/2,-h/2,0],[w/2,-h/2,0],[w/2,h/2,0],[-w/2,h/2,0]],s);q.s('#f7f6f2',.5,.05,pt);const cx=-w*.5+h*.5,r=h*.25,e=.004;
       const c2=cx+h*.0625,r2=h*.2,n=22,ang=Math.acos(clamp((r*r+.0625*.0625*h*h-r2*r2)/(2*r*.0625*h),-1,1)),a2=Math.PI-Math.acos(clamp((r2*r2+.0625*.0625*h*h-r*r)/(2*r2*.0625*h),-1,1));for(let i=0;i<n;i++){const A=k=>{const a=ang+(2*Math.PI-2*ang)*k/n;return[(cx+Math.cos(a)*r)*1,Math.sin(a)*r,e]},B=k=>{const a=a2+(2*Math.PI-2*a2)*k/n;return[c2+Math.cos(a)*r2,Math.sin(a)*r2,e]};Q([A(i),A(i+1),B(i+1),B(i)],1)}
       const sx=cx+h*.0625-r2+h*.333+h*.125*.3,sr=h*.125;for(let i=0;i<5;i++){const a=Math.PI+i*Math.PI*.4,p=(t,k)=>[sx+Math.cos(t)*sr*k,Math.sin(t)*sr*k,e*1.4];Q([[sx,0,e*1.4],p(a-.628,.382),p(a,1),p(a+.628,.382)],1)}}},flip,1,1,rx,rz)}
+/* yatık dikey kuyrukta bayrak: yüzeye tam oturur, iki yüzünde de ay yıldız görünür */
+const kuyBayrak=(b,s,x,y,z,nx,ny,d,h)=>{const e=Math.asin(-ny);flag(b,s*(x+nx*d),y+ny*d,z,s*Math.PI/2,h,e,0,s>0?-1:1);flag(b,s*(x-nx*d),y-ny*d,z,-s*Math.PI/2,h,-e,0,s>0?1:-1)};
 const roundel=(b,x,y,z,r,rx,rz=0)=>b.at(x,y,z,0,q=>{for(const[k,c,e]of[[1,'#c8102e',0],[.72,'#f7f6f2',.003],[.44,'#c8102e',.006]]){q.s(c,.5,.05,pt);q.nm();const o=q.v([0,0,e],[0,0,1]);let p=0;for(let i=0;i<=28;i++){const a=i/28*Math.PI*2,j=q.v([Math.cos(a)*r*k,Math.sin(a)*r*k,e],[0,0,1]);if(i)q.t(o,p,j);p=j}}},1,1,1,rx,rz);
 /* iniş takımı: ana direk, parlak piston, makas, yan destek, hidrolik hortum, jant ve fren, kapak. Amortisör strok yaptıkça kısalır; ayrı parça */
 function gear(o){const r=[];for(const g of o){const b=new Build(.9),R=g.r,w=g.w||R*.42,L=g.L,on=g.z<0,d=on?1:-1,sd=g.side||0,n=g.n||1;const bey=()=>b.s('#dfe2e3',.42,.15,PT.fix),cel=()=>b.s('#e9ecee',.12,1,PT.fix),koy=()=>b.s('#2a2e31',.6,.3,PT.fix);
@@ -81,7 +83,7 @@ const DEF={
     parts.push(...slab([[1.95,.02,6.35,3.7,.045],[4.85,-.02,9.15,1.35,.035]],'elev',b));const vn=[.89,-.45,0];parts.push(...wing(b,[[1.62,.72,4.0,4.1,.05,vn],[2.98,3.42,7.0,1.65,.035,vn]],[[.12,.86,.28,'rud']]));
     for(const s of[-1,1])nozzle(b,s*.84,.0,8.2,.70,1.75,.52);paint(b).box(.5,.18,2.4,0,-.12,7.6,.7,1);
     canopy(b,-7.35,-3.5,.50,.62,.78,{fr:[.36],c:'#3b2c12'});pilot(b,0,1.02,-5.55,.92);fix(b,'#14171a',.8).box(.7,.12,.5,0,.92,-6.42);fix(b,'#9fd8c0',.05).box(.2,.2,.01,0,1.02,-6.36);
-    fix(b,'#1a1d20',.12,.5).lathe([[0,-.12],[.13,-.06],[.13,.02]],10,0,.66,-8.0);for(const s of[-1,1]){flag(b,s*2.52,2.05,6.55,s*Math.PI/2,.62,0,0,s>0?-1:1);}
+    fix(b,'#1a1d20',.12,.5).lathe([[0,-.12],[.13,-.06],[.13,.02]],10,0,.66,-8.0);for(const s of[-1,1]){kuyBayrak(b,s,2.368,2.205,6.72,.89,-.45,.075,.62);}
     for(const s of[-1,1]){lamp(b,s*7.02,.05,3.6,s>0?'#19ff5a':'#ff2a20');missile(b,s*4.2,-.42,2.6,3.3,.09);pylon(b,s*4.2,.0,2.6,.34,1.6);missile(b,s*5.7,-.32,3.4,3.0,.08);pylon(b,s*5.7,.0,3.4,.24,1.2)}
     roundel(b,-4.4,.27,2.6,.55,-Math.PI/2);roundel(b,4.4,.27,2.6,.55,-Math.PI/2);
     donat(b,{anten:[[0,1.10,-1.2,.20],[0,-1.0,-2,.18,Math.PI]],isik:[[0,1.12,.4]],pitot:[[.62,.30,-8.6,.34],[-.62,.30,-8.6,.34]],puskul:[[2.8,.1,6.45,6.6,.05,5.0,4]],ikaz:[[1.36,.45,-4.4]]});
@@ -90,7 +92,7 @@ const DEF={
     duct(b,[{z:-2.7,p:[[.82,.52],[.86,-.42],[1.42,-.30],[1.34,.40]],dz:[.4,.1,-.25,0]},{z:-1.2,p:[[.8,.62],[.84,-.52],[1.48,-.42],[1.42,.46]]},{z:1.6,p:[[.7,.62],[.7,-.6],[1.42,-.5],[1.36,.4]]},{z:4,p:[[.6,.5],[.6,-.55],[1.1,-.45],[1.08,.3]]}]);
     const parts=[...wing(b,[[1.05,.02,-2.1,7.2,.045],[5.0,-.02,3.95,1.15,.035]],[[.05,.52,.17,'flap'],[.55,.95,.26,'ail']])];parts.push(...slab([[.98,.22,-4.35,2.05,.045],[2.65,.24,-2.75,.75,.035]],'can',b));const vn=[.93,-.37,0];parts.push(...wing(b,[[.98,.58,2.7,3.1,.05,vn],[1.86,2.72,4.75,1.35,.035,vn]],[[.1,.85,.3,'rud']]));
     nozzle(b,0,.05,5.9,.64,1.4,.47);fix(b,'#101316',.06,.6).lathe([[0,-.20],[.17,-.13],[.19,0],[.16,.08]],14,0,-.34,-5.5);fix(b,'#c9cdd0',.3,.8).at(0,.01,-7.3,0,q=>q.lathe([[.022,0],[.012,.9],[0,.92]],6),1,1,1,-Math.PI/2);
-    for(const s of[-1,1]){flag(b,s*1.60,1.75,4.62,s*Math.PI/2,.58,0,0,s>0?-1:1);lamp(b,s*5.02,-.02,4.3,s>0?'#19ff5a':'#ff2a20');missile(b,s*2.7,-.40,1.7,2.9,.08);pylon(b,s*2.7,0,1.7,.3,1.4);missile(b,s*3.8,-.34,2.6,2.6,.075);pylon(b,s*3.8,0,2.6,.24,1.1);roundel(b,s*3.0,.2,2.2,.42,-Math.PI/2)}
+    for(const s of[-1,1]){kuyBayrak(b,s,1.464,1.757,4.66,.93,-.37,.06,.50);lamp(b,s*5.02,-.02,4.3,s>0?'#19ff5a':'#ff2a20');missile(b,s*2.7,-.40,1.7,2.9,.08);pylon(b,s*2.7,0,1.7,.3,1.4);missile(b,s*3.8,-.34,2.6,2.6,.075);pylon(b,s*3.8,0,2.6,.24,1.1);roundel(b,s*3.0,.2,2.2,.42,-Math.PI/2)}
     donat(b,{anten:[[0,1.08,.2,.2],[0,-.62,-1.6,.18,Math.PI]],isik:[[0,1.02,1.6]],puskul:[[1.6,.02,5.12,4.8,-.02,5.1,4]]});
     return{parts,gear:gear([{x:0,y:-.45,z:-4.0,L:1.05,r:.24,twin:1,w:.14},{x:1.05,y:-.5,z:1.2,L:1.05,r:.36,side:1},{x:-1.05,y:-.5,z:1.2,L:1.05,r:.36,side:-1}]),jets:[[0,.05,7.25,.46]],guns:[[.6,.1,-4.6]],eye:[0,1.0,-4.4],tips:[[5,0,4.6],[-5,0,4.6]],text:[['KIZILELMA',1.02,.0,-3.6,.26]]}},
   hurjet(b){paint(b);const S=[[-6.8,.02,.02,-.03,-.02,2,2],[-6.2,.24,.18,-.24,-.03,2,2],[-4.9,.47,.42,-.46,-.05,2,2],[-3.4,.62,.62,-.62,-.05,2,2.2],[-1.6,.78,.78,-.70,0,2.1,2.8],[.6,.92,.88,-.74,.05,2.4,3],[3,.88,.82,-.70,.05,2.4,3],[5.0,.66,.66,-.58,.03,2.2,2.3],[5.6,.56,.58,-.52,.03,2.1,2.1]];hull(b,S,{nose:1,nv:64});
@@ -163,8 +165,8 @@ vec3 coat(vec3 o){int k=int(uFx.x+.5);vec3 a=uP1;float s=uFx.w;
 void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;if(!gl_FrontFacing)N=-N;float px=ds/uRes.y*1.2;int k=int(vT.z+.5);vec3 a=vC.rgb,em=vec3(0),o=vO;if(uEye.w>0.&&distance(o,uEye.xyz)<uEye.w)discard;float jg=(texture(uNoise,o.zy*.31+o.x*.13).r-.5)*1.5;if(any(lessThan(o+jg,uB0))||any(greaterThan(o+jg,uB1)))discard;float R=vT.x/255.,m=vT.y/255.,ao=1.;vec3 an=abs(vM);
   if(k==0||k==6){a=k==0?coat(o):uP3;R=uFx.y;m=uFx.z;vec2 q=an.y>.55?o.xz:vec2(o.z,o.y).yx;float f=smoothstep(.10,.022,px);
     /* panel hatları, perçinler, bakım kapakları; uzakta incelip solar ama kaybolmaz */
-    vec2 c=vec2(.92,1.31);float r=floor(q.y/c.y);float ox=hash2(ivec2(int(r)+90,3),1)*c.x;vec2 g=vec2(q.x+ox,q.y);float cl=floor(g.x/c.x);float hh=hash2(ivec2(int(cl)+90,int(r)+90),2);vec2 l=vec2(fract(g.x/c.x)*c.x,fract(g.y/c.y)*c.y);float w=min(min(l.x,c.x-l.x),min(l.y,c.y-l.y));if(hh>.55)w=min(w,abs(l.y-c.y*.5));if(hh<.3)w=min(w,abs(l.x-c.x*.5));
-    float hw=max(.011,px*.75),ln=smoothstep(hw,hw*.25,w)*min(1.,.017/px)*f;a*=1.+smoothstep(.075,.03,w)*.09*f*(1.-ln);a*=1.-ln*.44;R=mix(R,.80,ln);
+    vec2 c=vec2(1.34,1.93);float r=floor(q.y/c.y);float ox=step(.62,hash2(ivec2(int(r)+90,3),1))*c.x*.5;vec2 g=vec2(q.x+ox,q.y);float cl=floor(g.x/c.x);float hh=hash2(ivec2(int(cl)+90,int(r)+90),2);vec2 l=vec2(fract(g.x/c.x)*c.x,fract(g.y/c.y)*c.y);float w=min(min(l.x,c.x-l.x),min(l.y,c.y-l.y));if(hh>.55)w=min(w,abs(l.y-c.y*.5));if(hh<.3)w=min(w,abs(l.x-c.x*.5));
+    float hw=max(.007,px*.62),ln=smoothstep(hw,hw*.25,w)*min(1.,.011/px)*f;a*=1.+smoothstep(.06,.02,w)*.035*f*(1.-ln);a*=1.-ln*.46;R=mix(R,.80,ln);
     vec2 rv=vec2(fract((an.y>.55?o.z:o.y)/.07)-.5,(w-.032)/.07);a*=1.-smoothstep(.17,.09,length(rv))*.30*smoothstep(.009,.003,px);
     if(hh>.80){vec2 h=abs(l-c*.5)-vec2(.16,.24);float e=abs(max(h.x,h.y));a*=1.-smoothstep(hw,hw*.25,e)*min(1.,.014/px)*.5*f;}
     a*=1.+(hh-.5)*.15*f+(hash2(ivec2(int(floor(q.x/2.7))+40,int(floor(q.y/3.9))+40),6)-.5)*.10;

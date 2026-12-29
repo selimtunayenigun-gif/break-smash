@@ -86,8 +86,8 @@ void main(){vec4 q=uInv*vec4(vUv*2.-1.,1.,1.);vec3 r=normalize(q.xyz/q.w-uCam);f
   if(mw>.001){float dm=md/mw;vec3 P=uCam+r*dm;L=air(L/(1.-Tr+1e-4),P)*(1.-Tr);float f=smoothstep(42000.,20000.,dm);L*=f;Tr=mix(1.,Tr,f);}
 #if VFOG>0
   if(uAir.z>0.){float lim=min(mx,5200.),S=lim/float(VFOG),Tf=1.;vec3 F=vec3(0),am=skyL(vec3(.01,1,0),5.),sc=uSunC*PI*(hg(mu,.55)*.7+.03);
-    for(int i=0;i<VFOG;i++){float f=(float(i)+j)/float(VFOG),t=lim*f*f,dt=2.*f*S;vec3 p=uCam+r*t;if(p.y>420.&&r.y>0.)break;float n=textureLod(uN3,(p+vec3(uWind.x*2.,0,uWind.y*2.))/vec3(900.,420.,900.),0.).b;
-      float d=uAir.z*exp(-max(p.y,0.)/uAir.w)*smoothstep(.28,.72,n)*2.4;float a2=1.-exp(-d*dt);F+=Tf*a2*(am+sc*shadow(p,vec3(0)));Tf*=1.-a2;}
+    for(int i=0;i<VFOG;i++){float f=(float(i)+j)/float(VFOG),t=lim*f*f,dt=2.*f*S;vec3 p=uCam+r*t;/* sis tavanı yumuşak biter: ufukta çizgi oluşmasın */if(p.y>640.&&r.y>0.)break;float n=textureLod(uN3,(p+vec3(uWind.x*2.,0,uWind.y*2.))/vec3(900.,420.,900.),0.).b;
+      float d=uAir.z*exp(-max(p.y,0.)/uAir.w)*smoothstep(.28,.72,n)*2.4*smoothstep(640.,300.,p.y);float a2=1.-exp(-d*dt);F+=Tf*a2*(am+sc*shadow(p,vec3(0)));Tf*=1.-a2;}
     L=F+L*Tf;Tr*=Tf;}
 #endif
   vec4 c=vec4(L,1.-Tr);if(uKeep>0.){float tm=clamp(((uCloud.y+uCloud.z)*.5-uCam.y)/(abs(r.y)<1e-3?1e-3:r.y),0.,20000.);if(tm<=0.)tm=3000.;vec4 h=uPrev*vec4(uCam+r*tm,1.);vec2 v=h.xy/h.w*.5+.5;

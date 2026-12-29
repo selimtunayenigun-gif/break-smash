@@ -22,9 +22,11 @@ void main(){vec3 P=vP;vec2 p=P.xz;vec3 V=uCam-P;float ds=length(V);V/=ds;vec4 G=
   vec4 n1=texture(uNoise,p/37.),n2=texture(uNoise,p/410.),n3=texture(uNoise,p/7.3);float px=ds/uRes.y*1.4/max(abs(V.y),.12);
   float vg=G.g,ur=sat(G.b*2.4),nr=smoothstep(3200.,500.,ds),cn=smoothstep(700.,120.,ds);
   /* uydu rengi + yakın plan dokusu: ot, çalı, orman altı, kaya, kum */
-  vec3 S=satc(p),a=S*mix(1.,.70+.34*n1.r+.26*n1.g,nr);float f=smoothstep(.45,.72,vg+(n1.a-.5)*.3),R=.93;
+  vec3 S=satc(p);{/* uydu görüntüsü yakından keskinleşir */float ys=smoothstep(9000.,2500.,ds);if(ys>0.){vec3 bl=satl(p,2.2);S=max(S+(S-bl)*.85*ys,S*.45);}}vec3 a=S*mix(1.,.70+.34*n1.r+.26*n1.g,nr);float f=smoothstep(.45,.72,vg+(n1.a-.5)*.3),R=.93;
   vec4 n4=texture(uNoise,p/97.),n5=texture(uNoise,p/1.9);vec3 gr=mix(vec3(.050,.078,.020),vec3(.150,.140,.052),sat(n1.a*.8+n3.r*.6-.35)),so=mix(vec3(.185,.118,.068),vec3(.27,.205,.13),n3.a);gr=mix(gr,vec3(.215,.180,.082),smoothstep(.48,.74,n4.g)*.75);/* kuru ot */so=mix(so,vec3(.155,.075,.042),smoothstep(.55,.8,n4.r)*.6);/* kızıl toprak */so*=mix(1.,.62+.76*n5.g,cn);gr*=mix(1.,.55+.9*n5.r,cn);vec3 cl=mix(so,gr,smoothstep(.10,.34,vg+n1.r*.2-.06+(n4.a-.5)*.42+(n3.b-.5)*.22));/* patika ve çıplak toprak lekeleri */cl=mix(cl,so*1.12,smoothstep(.030,.008,abs(n4.b-.5))*.7);
   a=mix(a,mix(S,cl,.55)*(.70+.6*n3.g),cn*(1.-ur)*.8);
+  /* orta mesafe: tarla lekesi, çalı kümesi, patika; havadan bulanık durmasın */
+  {float om=smoothstep(5200.,1400.,ds)*(1.-cn)*(1.-ur)*(1.-smoothstep(.55,.8,vg));if(om>0.){vec4 k3=texture(uNoise,p/173.+.31);float ca=smoothstep(.60,.70,n1.a*.55+k3.g*.45)*smoothstep(.02,.16,vg+.06);vec3 ot=S*(.72+.36*n1.g+.22*n4.a);ot=mix(ot,mix(S,cl,.42)*(.80+.4*n1.r),.6);ot=mix(ot,vec3(.040,.055,.020),ca*.72);ot=mix(ot,so*1.05,smoothstep(.018,.006,abs(k3.b-.5))*.55);a=mix(a,ot,om*.85);}}
   float rk=smoothstep(.84,.68,sl+(n1.r-.5)*.16)*(1.-ur);a=mix(a,mix(vec3(.21,.185,.15),vec3(.33,.30,.255),n1.r),rk*.8);
   vec2 bn=(vec2(texture(uNoise,p/61.+vec2(.004,0)).r,texture(uNoise,p/61.+vec2(0,.004)).r)-texture(uNoise,p/61.).r)*mix(3.,9.,f);N=normalize(N-vec3(bn.x,0,bn.y)*smoothstep(4000.,300.,ds)*(1.-ur*.8));
   float ao=1.-f*.30*smoothstep(.6,.3,n1.b)*nr;float fo=smoothstep(.50,.78,vg)*smoothstep(420.,1300.,ds)*(1.-ur*.7);{vec4 k1=texture(uNoise,p/83.),k2=texture(uNoise,p/83.+vec2(.09,.05));a*=1.-fo*(.62-.75*smoothstep(.35,.7,k1.a));N=normalize(N+vec3(k1.a-k2.a,0.,k1.r-k2.r)*fo*1.1);}
@@ -47,6 +49,8 @@ void main(){vec3 P=vP;vec2 p=P.xz;vec3 V=uCam-P;float ds=length(V);V/=ds;vec4 G=
   R=mix(R,.25,uWet*(.35+.65*smoothstep(.45,.6,n2.r))*smoothstep(.9,.99,N.y)*max(rd,.25));a*=1.-uWet*.35;
   if(sd>-4.){a*=mix(1.,.55,smoothstep(-4.,1.,sd));R=mix(R,.4,smoothstep(-4.,0.,sd));}
   float sh=shadow(P,N)*cloudSh(P);vec3 c=lit(P,N,V,a,R,0.,ao,sh);c+=uLamp*glow*vec3(1.,.62,.28)*.16;
+  /* ıslak yolda vitrin ve lamba ışıklarının uzayan yansıması */
+  if(uWet>.05&&uLamp>.05&&ds<320.&&rd>.05){vec3 Q=reflect(-V,normalize(N+vec3(n2.r-.5,0.,n2.g-.5)*.05));float f=.03+.97*pow(1.-max(dot(N,V),0.),5.),z=atan(Q.z,Q.x),s1=smoothstep(.50,.72,texture(uNoise,vec2(z*1.35+(P.x+P.z)*.0006,.21)).r),s2=smoothstep(.52,.74,texture(uNoise,vec2(z*2.1-(P.x-P.z)*.0005,.67)).g);c+=uLamp*uWet*rd*f*exp(-max(Q.y,0.)*6.)*(vec3(1.,.66,.34)*(.10+1.1*s1)+vec3(.80,.88,1.)*.75*s2)*smoothstep(320.,200.,ds)*(.45+.55*smoothstep(.42,.6,n2.r));}
   O=vec4(air(c,P),1.);}`,{map:1,u:this.u,def:{CELL2:(CELL*.75).toFixed(1)}});
     this.build(128)}
   build(n){for(const r of this.rings||[])this.g.solid.remove(r);this.rings=[];const mk=h=>{const p=[],id=[],w=n+1;for(let y=0;y<=n;y++)for(let x=0;x<=n;x++)p.push(x-n/2,0,y-n/2);for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(h&&x>=n/4+1&&x<n*.75-1&&y>=n/4+1&&y<n*.75-1)continue;const a=y*w+x;(x+y)&1?id.push(a,a+w,a+1,a+1,a+w,a+w+1):id.push(a,a+w,a+w+1,a,a+w+1,a+1)}
