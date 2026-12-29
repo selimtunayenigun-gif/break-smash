@@ -39,7 +39,7 @@ export class Ui{
   /* gök şeridi: o günün gerçek güneş yüksekliğinden boyanır */
   ribbon(full){const h=+this.rg.value,d=this.d.day;if(full||this.rd!==d){this.rd=d;const c=this.rcv,x=c.getContext('2d'),S=[[-.35,[9,14,34]],[-.16,[20,27,66]],[-.06,[86,62,104]],[.0,[214,104,72]],[.06,[244,168,92]],[.18,[156,196,222]],[.6,[74,146,206]],[1,[52,124,196]]];const v={x:0,y:0,z:0,set(a,b,c){this.x=a;this.y=b;this.z=c;return this}};for(let i=0;i<c.width;i++){const q=sunAt(i/c.width*24,d),y=q.y;let k=0;while(k<S.length-2&&y>S[k+1][0])k++;const t=clamp((y-S[k][0])/(S[k+1][0]-S[k][0])),a=S[k][1],b=S[k+1][1];x.fillStyle=`rgb(${a.map((e,j)=>Math.round(lerp(e,b[j],t)))})`;x.fillRect(i,0,1,c.height)}}
     this.rout.textContent=hs(h);this.rout.style.left=h/24*100+'%'}
-  show(k){this.home.hidden=k!=='home';this.fly.hidden=k!=='fly';document.documentElement.dataset.v=k;if(k==='home'){this.close();this.home0()}}
+  show(k){this.home.hidden=k!=='home';this.fly.hidden=k!=='fly';document.documentElement.dataset.v=k;/* açık menü oyunun üstünde kalmaz */this.close();if(k==='home')this.home0()}
   panel(t,cls=''){const p=this.pan;p.hidden=false;p.className='pan '+cls;p.innerHTML='';const hd=el('header','',`<h2>${t}</h2>`);const x=this.btn('back','Geri',()=>{this.close();this.home0()});hd.prepend(x);p.append(hd);const b=el('div','body');p.append(b);this.home.classList.add('has');p.scrollTop=0;return b}
   close(){this.pan.hidden=true;this.home.classList.remove('has');this.gar.kapa()}
   open(i){const d=this.d,q=MISSIONS[i];if(ADMIN||i===0||d.done[MISSIONS[i-1].id]||d.done[q.id])return 1;if(MISSIONS[i-1].ch!==q.ch)return MISSIONS.filter(m=>m.ch===q.ch-1&&d.done[m.id]).length>=3;return 0}
