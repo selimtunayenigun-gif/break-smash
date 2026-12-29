@@ -5,17 +5,19 @@ export const U={
   uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Vector3(3,3,3)},uCam:{value:new T.Vector3()},uTime:{value:0},uNight:{value:0},uLamp:{value:0},uWet:{value:0},
   uSky:{value:null},uAir:{value:new T.Vector4(2e-5,1300,0,120)},uSh0:{value:null},uSh1:{value:null},uSh2:{value:null},uShM2:{value:new T.Matrix4()},uMid:{value:0},uShM0:{value:new T.Matrix4()},uShM1:{value:new T.Matrix4()},uShOn:{value:1},
   uWeather:{value:null},uCloud:{value:new T.Vector4(.45,1400,3000,0)},uWind:{value:new T.Vector2()},uGround:{value:null},uHeight:{value:null},uSat:{value:null},uShore:{value:null},uNoise:{value:null},uN3:{value:null},
-  uRes:{value:new T.Vector2(1,1)},uNF:{value:new T.Vector2(1.5,90000)},uFlash:{value:new T.Vector4(0,0,0,0)},uDim:{value:1},uSc:{value:Array.from({length:10},()=>new T.Vector4())},uScN:{value:0},uRz:{value:new T.Vector4(0,0,0,0)},uOda:{value:0}};
+  uRes:{value:new T.Vector2(1,1)},uNF:{value:new T.Vector2(1.5,90000)},uFlash:{value:new T.Vector4(0,0,0,0)},uDim:{value:1},uSc:{value:Array.from({length:10},()=>new T.Vector4())},uScN:{value:0},uRz:{value:new T.Vector4(0,0,0,0)},uOda:{value:0},uFr:{value:0}};
 export const HEAD=`
 precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2DShadow;
 #define PI 3.14159265
 uniform vec3 uSun,uSunC,uCam;uniform float uTime,uNight,uLamp,uWet,uShOn,uDim;uniform sampler2D uSky,uWeather,uNoise;uniform vec4 uAir,uCloud,uFlash;uniform vec2 uWind,uRes,uNF;
 uniform sampler2DShadow uSh0,uSh1,uSh2;uniform mat4 uShM0,uShM1,uShM2;uniform float uMid;
-uniform vec4 uSc[10];uniform int uScN;uniform vec4 uRz;uniform float uOda;
+uniform vec4 uSc[10];uniform int uScN;uniform vec4 uRz;uniform float uOda,uFr;
 float sat(float x){return clamp(x,0.,1.);}vec3 sat(vec3 x){return clamp(x,0.,1.);}
 float hash1(uvec3 p){uint a=p.x*374761393u+p.y*668265263u+p.z*1274126177u;a=(a^(a>>13))*1274126177u;a^=a>>16;return float(a>>8)/16777216.;}
 float hash2(ivec2 p,int k){return hash1(uvec3(uint(p.x),uint(p.y),uint(k)));}
-float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+/* uFr: zamansal birleştirme açıkken her karede başka desen */
+float ign0(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float ign(vec2 p){p+=uFr*5.588238;return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec2 skyUV(vec3 d){float e=asin(clamp(d.y,-1.,1.))/1.5707963;return vec2(atan(d.z,d.x)*.15915494+.5,.5+.5*sign(e)*sqrt(abs(e)));}
 /* atölye: tavanda şerit lambalar, yanlarda kırmızı ve soğuk dolgu */
 vec3 atolye(vec3 d,float l){float e=.015+l*l*.035;vec3 c=mix(vec3(.07,.078,.086),vec3(.21,.225,.24),smoothstep(-.4,.9,d.y));if(d.y>.03){vec2 q=d.xz/d.y;float x=abs(fract(q.x/.9+.5)-.5)*.9,w=.05;c+=vec3(3.6,3.8,4.)*mix(smoothstep(w+e,w-e,x)*min(1.,.10/(.10+e)),.11,smoothstep(2.,4.5,l))*smoothstep(2.6+e,2.6-e,abs(q.x))*smoothstep(1.7+e*2.,1.7-e*2.,abs(q.y))*smoothstep(.03,.2,d.y);}
@@ -30,7 +32,10 @@ vec4 asfalt(vec2 p,float lx,float z,float e,float px,float ky){vec4 a=texture(uN
   /* yama: farklı yaşta dikdörtgen kaplama, kenarında bitüm dikişi */
   float g=floor(z/13.);float h=hash2(ivec2(int(g)+7000,int(ky)+90),3);if(h<.30){float y0=(fract(h*37.)*.5+.1)*13.,L=2.+fract(h*91.)*5.5,q=abs(fract(z/13.)*13.-y0-L*.5)-L*.5,w=1.1+fract(h*53.)*.7,r=max(q,abs(lx)-w),m=smoothstep(px*.6,-px*.6,r);c=mix(c,c*(h<.17?.58:1.42),m*or);c*=1.-.45*or*smoothstep(.07+px*.5,.0,abs(r));}
   /* çatlak: gürültünün eş yükselti çizgisi, ziftle doldurulmuş */
-  float k1=abs(a.r-.5+(d.r-.5)*.10),k2=abs(texture(uNoise,p/47.+.3).a-.5+(d.b-.5)*.05);c*=1.-.62*yk*smoothstep(.55,.72,b.g+.12)*max(smoothstep(.016,.003,k1),smoothstep(.009,.002,k2));
+#ifdef FS
+  {float f1=a.r-.5+(d.r-.5)*.10,f2=texture(uNoise,p/47.+.3).a-.5+(d.b-.5)*.05;vec2 e=vec2(.12,0);float g1=length(vec2(texture(uNoise,(p+e)/19.).r-a.r,texture(uNoise,(p+e.yx)/19.).r-a.r))/.12,g2=length(vec2(texture(uNoise,(p+e)/47.+.3).a-texture(uNoise,p/47.+.3).a,texture(uNoise,(p+e.yx)/47.+.3).a-texture(uNoise,p/47.+.3).a))/.12;
+   float w=.016+px*.45,k1=abs(f1)/max(g1,.012),k2=abs(f2)/max(g2,.006);c*=1.-.62*yk*smoothstep(.55,.72,b.g+.12)*min(1.,.045/w)*max(smoothstep(w,w*.3,k1),smoothstep(w,w*.3,k2)*.8);}
+#endif
   /* kenarda toz ve çakıl */
   c=mix(c,vec3(.185,.160,.125)*(.7+.6*a.a),smoothstep(1.1,.0,e+(a.b-.5)*1.3)*.62);return vec4(c,.90-.16*iz*or-.2*yg*or);}
 float cloudCov(vec2 p){vec2 q=(p+uWind)/26000.;float a=textureLod(uWeather,q,0.).r;return sat((a-(1.-uCloud.x))/max(uCloud.x*.55,.08));}
@@ -46,16 +51,29 @@ float shadow(vec3 P,vec3 N){if(uShOn<.5)return 1.;vec3 q=(uShM0*vec4(P+N*.35,1.)
   q=(uShM1*vec4(P+N*3.,1.)).xyz;e=abs(q-.5);float m=max(e.x,e.y);if(m>.495||e.z>.495)return 1.;
   return mix(shTap(uSh1,q-vec3(0,0,.0012),1.4/1024.),1.,smoothstep(.4,.495,m));}
 #endif
+/* sokakta yansıyan çevre: ufkun altında asfalt, üstünde bina sırası, onun üstünde gök */
+vec3 sokak(vec3 P,vec3 R,float r){vec3 g=skyL(R,r*5.5);if(uOda>.5)return g;float az=atan(R.z,R.x)*.95+(P.x+P.z)*.011,h=.10+.42*textureLod(uNoise,vec2(az*.31,.37),2.).r+.10*textureLod(uNoise,vec2(az*1.7,.61),2.).a,e=.02+r*.45;
+  vec3 am=ambient(vec3(R.x*.6,.35,R.z*.6)),d=vec3(R.x,0.,R.z);float gn=sat(dot(normalize(-d+1e-4),uSun)*1.2);vec2 w=vec2(az*9.,R.y*22.);float pn=smoothstep(.30,.24,abs(fract(w.x)-.5))*smoothstep(.34,.26,abs(fract(w.y)-.5));
+  vec3 b=(am*.26+uSunC*gn*.17)*mix(vec3(1.05,.97,.86),vec3(.85,.86,.88),textureLod(uNoise,vec2(az*.9,.13),3.).b)*mix(1.,.35,pn*smoothstep(.35,.0,r));b+=uLamp*vec3(1.,.66,.34)*.05*(1.+4.*pn);
+  vec3 y=(ambient(vec3(0,1,0))*.10+uSunC*max(uSun.y,0.)*.075)*cloudSh(P)+uLamp*vec3(1.,.62,.3)*.03;vec3 c=mix(b,g,smoothstep(h-e,h+e,R.y));return mix(y,c,smoothstep(-.03-e,.02+e*.3,R.y));}
 vec3 fres(float r,float nv,vec3 f0){vec4 c=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(c.x*c.x,exp2(-9.28*nv))*c.x+c.y;vec2 k=vec2(-1.04,1.04)*a+c.zw;return f0*k.x+k.y;}
 float ggx(float nh,float a){a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}
+#ifdef SOKAK
+#define CEV(P,R,r) sokak(P,R,r)
+#else
+#define CEV(P,R,r) skyL(R,r*5.5)
+#endif
 /* P konum, N normal, V göze doğru, alb renk, r pürüz, m metal, ao kapanma, sh gölge */
 vec3 lit(vec3 P,vec3 N,vec3 V,vec3 alb,float r,float m,float ao,float sh){
   r=clamp(r,.045,1.);float nv=max(dot(N,V),1e-3),nl=max(dot(N,uSun),0.);vec3 H=normalize(V+uSun),f0=mix(vec3(.04),alb,m);
   float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),a=r*r,k=(r+1.)*(r+1.)/8.;
   vec3 F=f0+(1.-f0)*pow(1.-vh,5.);float G=1./((nv*(1.-k)+k)*(nl*(1.-k)+k)*4.);
   vec3 dif=alb*(1.-m),c=(dif*(1.-F)/PI+min(ggx(nh,a)*G,40.)*F)*uSunC*PI*nl*sh;
-  vec3 R=reflect(-V,N);R.y=max(R.y,-.2);
-  c+=dif*ambient(N)*ao+skyL(R,r*5.5)*fres(r,nv,f0)*mix(ao,1.,.3);
+  vec3 R=reflect(-V,N);
+#ifndef SOKAK
+  R.y=max(R.y,-.2);
+#endif
+  c+=dif*ambient(N)*ao+CEV(P,R,r)*fres(r,nv,f0)*mix(ao,1.,.3);
   if(uFlash.w>0.){vec3 l=uFlash.xyz-P;float d=dot(l,l);c+=dif*vec3(1.,.55,.2)*uFlash.w*max(dot(N,l/sqrt(d+1.)),0.)/(1.+d*.0009);}
   return c;}
 vec2 airOD(vec3 a,vec3 r,float d){float b=1./uAir.y,t=r.y*d*b,I=uAir.x*exp(-max(a.y,0.)*b)*d*(abs(t)<1e-3?1.:(1.-exp(-t))/t);

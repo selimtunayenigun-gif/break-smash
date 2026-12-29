@@ -119,15 +119,15 @@ const FFS=RHD+`void main(){int c=int(vC.x+.5);float hw=vC.z,px=uL.w,x=vQ.x,ax=ab
   if((c==4||c==5)&&hw>2.5)a*=1.-.22*smoothstep(1.3,.6,abs(hw-1.02-ax))*n2.g;/* park şeridinde yağ lekesi; arabalar props.js'te üç boyutlu */
   if(c==12){a=mix(vec3(.13),vec3(.175),n2.r)*(.85+.3*n.g);a=mix(a,vec3(.60,.42,.06),max(ln(x,.16),ln(hw-1.4-ax,.14)));}
   O=vec4(sqrt(a),al);}`;
-const LH=[512,2048,8192,84];/* sonuncusu: alçaktayken sokak ayrıntısı */
+const LH=[512,2048,8192,84,21];/* sonuncusu: alçaktayken sokak ayrıntısı */
 export class Zemin{
   constructor(g,yer){this.g=g;this.yer=yer;this.uL={value:new T.Vector4()};const u={uL:this.uL},C={depthTest:false,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor},keep={blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor},add={blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor};
     this.s=new T.Scene();this.s.matrixWorldAutoUpdate=false;this.cam=new T.Camera();
     const b=new T.Mesh(tri,mat(`out vec2 vUv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vUv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`,BASE,{map:1,u,depthTest:false,depthWrite:false}));b.frustumCulled=false;b.renderOrder=-1;this.s.add(b);
     this.mA=mat(AVS,AFS,{map:1,u,...C,...keep});this.mC=mat(RVS,CFS,{u,...C,...keep,def:{CAS:1}});this.mF=mat(RVS,FFS,{u,...C,...add});
-    this.lv=LH.map(h=>({h,x:0,z:0,on:0,rev:-1,t:0}));this.u={uC0:{value:null},uC1:{value:null},uC2:{value:null},uC3:{value:null},uCL:{value:LH.map(h=>new T.Vector4(0,0,h,0))}};
+    this.lv=LH.map(h=>({h,x:0,z:0,on:0,rev:-1,t:0}));this.u={uC0:{value:null},uC1:{value:null},uC2:{value:null},uC3:{value:null},uC4:{value:null},uCL:{value:LH.map(h=>new T.Vector4(0,0,h,0))}};
     yer.onDrop.push(t=>{if(t.pm){for(const m of t.pm){this.s.remove(m);m.geometry.dispose()}t.pm=null}})}
-  size(S){S=[...S,S[0]>=2048?1536:896];for(let i=0;i<4;i++){const l=this.lv[i];if(l.rt&&l.rt.width===S[i])continue;l.rt?.dispose();l.yd?.dispose();const o={type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:8};l.rt=rt(S[i],S[i],o);l.yd=rt(S[i],S[i],o);this.is=null;this.u['uC'+i].value=l.rt.texture;l.on=0;this.u.uCL.value[i].w=0}}
+  size(S){S=[...S,S[0]>=2048?1536:896,S[0]>=2048?1024:640];for(let i=0;i<5;i++){const l=this.lv[i];if(l.rt&&l.rt.width===S[i])continue;l.rt?.dispose();l.yd?.dispose();const o={type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:8};l.rt=rt(S[i],S[i],o);l.yd=rt(S[i],S[i],o);this.is=null;this.u['uC'+i].value=l.rt.texture;l.on=0;this.u.uCL.value[i].w=0}}
   /* bir parçanın alan ve yol ağı (bir kez kurulur) */
   mesh(t){if(t.pm)return t.pm;const M=[],mk=(g,m,o)=>{g.boundingSphere=new T.Sphere();const e=new T.Mesh(g,m);e.frustumCulled=false;e.matrixAutoUpdate=false;e.matrixWorld.identity();e.matrixWorld.elements[12]=t.x;e.matrixWorld.elements[14]=t.z;e.renderOrder=o;this.s.add(e);M.push(e);return e};
     {const P=[],Q=[],Y=[],I=[];for(const{c,p}of t.areas){const n=p.length/2,v=[];let b=0,a=0;for(let i=0;i<n;i++){v.push(new T.Vector2(p[i*2],p[i*2+1]));const j=(i+1)%n,dx=p[j*2]-p[i*2],dz=p[j*2+1]-p[i*2+1],l=dx*dx+dz*dz;if(l>b){b=l;a=Math.atan2(dz,dx)}}
@@ -148,7 +148,7 @@ export class Zemin{
     const p=R.getRenderTarget(),y0=n?Math.floor(S*b/n):0,y1=n?Math.floor(S*(b+1)/n):S;hd.scissorTest=!!n;hd.scissor.set(0,y0,S,y1-y0);hd.texture.generateMipmaps=son;R.setRenderTarget(hd);R.setClearColor(0,0);R.clear(true,false,false);R.render(this.s,this.cam);R.setRenderTarget(p);for(const t of this.yer.t.values())if(t.pm)t.pm[2].geometry.setDrawRange(0,Infinity);if(!son)return;l.x=x;l.z=z;l.on=1;l.rev=n?this.is.rev:this.yer.rev;l.t=performance.now();if(n){l.yd=l.rt;l.rt=hd;this.u['uC'+i].value=hd.texture}this.u.uCL.value[i].set(x,z,l.h,1)}
   /* kamera ilerledikçe katmanları yeniden boya; karede en çok bir katman */
   tick(C,vx=0,vz=0,alt=0,all){const v=Math.hypot(vx,vz)||1,now=performance.now();let b=-1,bs=0;if(all)this.is=null;const J=this.is;if(J){this.paint(J.i,J.x,J.z,J.b,J.n);if(++J.b>=J.n)this.is=null;return}
-    for(let i=0;i<4;i++){const l=this.lv[i];if(i===3&&(alt>130||v>75&&alt>25)&&!all)continue;const k=Math.min(1,v/(i===3?22:120))*l.h*(i===3?.42:i?.18:.34)/v,x=C.x+vx*k,z=C.z+vz*k;if(all){this.paint(i,x,z);continue}if(!i&&l.on&&alt>1700)continue;
-      const d=Math.max(Math.abs(x-l.x),Math.abs(z-l.z))/l.h,s=!l.on?99:d>(i===3?.22:.17)?d*4+1:l.rev!==this.yer.rev&&now-l.t>450?1:0;if(s>bs){bs=s;b=i;this._x=x;this._z=z}}
+    for(let i=0;i<5;i++){const l=this.lv[i];if(i===3&&(alt>130||v>75&&alt>25)&&!all||i===4&&(alt>9||v>13&&l.on)&&!all)continue;const k=Math.min(1,v/(i===4?9:i===3?22:120))*l.h*(i===4?.35:i===3?.42:i?.18:.34)/v,x=C.x+vx*k,z=C.z+vz*k;if(all){this.paint(i,x,z);continue}if(!i&&l.on&&alt>1700)continue;
+      const d=Math.max(Math.abs(x-l.x),Math.abs(z-l.z))/l.h,s=!l.on?99:d>(i>2?.22:.17)?d*4+1:l.rev!==this.yer.rev&&now-l.t>450?1:0;if(s>bs){bs=s;b=i;this._x=x;this._z=z}}
     if(b>=0){if(!this.lv[b].on)this.paint(b,this._x,this._z);else this.is={i:b,x:this._x,z:this._z,b:0,n:this.lv[b].rt.width>=1536?8:5,rev:this.yer.rev}}}
 }

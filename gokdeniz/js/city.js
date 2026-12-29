@@ -28,7 +28,7 @@ function shUnit(){const p=[],k=[];for(const y of[0,1])for(const[x,z]of[[-.5,.5],
 function uzUnit(){return{p:new T.Float32BufferAttribute([.5,0,.5,-.5,0,.5,.5,0,-.5, .5,1,.5,-.5,1,.5,.5,1,-.5,-.5,1,-.5, -.5,2,0,.5,2,0],3),k:new T.Float32BufferAttribute([0,0,0,0,0,0,0,4,4],1),id:new T.BufferAttribute(new Uint16Array([1,0,3,1,3,4,0,2,5,0,5,3,4,3,8,4,8,7,5,6,7,5,7,8,3,5,8,6,4,7]),1)}}
 /* sıva renkleri; cephe.js de kullanır */
 export const PAL=`vec3 pal(float k,float s){int i=int(k*11.99);vec3 P[12]=vec3[12](vec3(.56,.50,.40),vec3(.62,.58,.50),vec3(.50,.42,.31),vec3(.60,.46,.36),vec3(.46,.45,.42),vec3(.66,.64,.60),vec3(.55,.47,.28),vec3(.38,.38,.38),vec3(.50,.33,.25),vec3(.40,.43,.43),vec3(.62,.55,.42),vec3(.54,.52,.49));
-  vec3 Q[12]=vec3[12](vec3(.58,.36,.16),vec3(.50,.20,.13),vec3(.62,.52,.36),vec3(.32,.38,.42),vec3(.55,.42,.22),vec3(.60,.50,.44),vec3(.42,.25,.18),vec3(.60,.57,.50),vec3(.36,.40,.30),vec3(.55,.33,.27),vec3(.45,.42,.38),vec3(.64,.46,.30));vec3 c=s>.5?Q[i]:P[i];float l=dot(c,vec3(.3,.6,.1));return mix(vec3(l)*vec3(1.05,1.,.92),c,s>.5?.80:.72);}
+  vec3 Q[12]=vec3[12](vec3(.58,.36,.16),vec3(.50,.20,.13),vec3(.62,.52,.36),vec3(.32,.38,.42),vec3(.55,.42,.22),vec3(.60,.50,.44),vec3(.42,.25,.18),vec3(.60,.57,.50),vec3(.36,.40,.30),vec3(.55,.33,.27),vec3(.45,.42,.38),vec3(.64,.46,.30));vec3 c=s>.5?Q[i]:P[i];float l=dot(c,vec3(.3,.6,.1));return mix(vec3(l)*vec3(1.05,1.,.92),c,s>.5?.62:.58)*.94;}
 vec3 yal(float k){int i=int(k*7.99);vec3 Y[8]=vec3[8](vec3(.66,.64,.60),vec3(.62,.55,.42),vec3(.36,.10,.065),vec3(.60,.43,.38),vec3(.43,.50,.55),vec3(.56,.42,.23),vec3(.43,.47,.38),vec3(.70,.68,.64));return Y[i];}
 `;
 const KIR=`/* çatı örtüsü: kiremidin yaşı ve cinsi binadan binaya değişir, ton uydudan gelir */
@@ -85,10 +85,16 @@ ${PAL}${KIR}void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/
       bool shop=y<gy&&st<5&&(st==1||fract(sd*.291)>.38);if(shop){uv.y=y;c=vec2(bw*.5,1.45);s=st==4?vec2(.8,1.0):vec2(bw*.44,1.3);t=9u;}
       /* pencere derinliği: göze göre kaydırılan niş */
       vec3 vt=vec3(dot(V,T),V.y,max(dot(V,N),.12));vec2 of=vt.xy/vt.z*.18*k;float op=t==0u?0.:bx(uv,c,s,px*.5);vec2 u2=uv-of;float in2=t==0u?0.:bx(u2,c,s,px*.5);
-      float cor=smoothstep(.22+px,.22-px,abs(uv.y-.02))*(st==1?1.:.35);a=mix(a,mix(base*1.15,vec3(.66,.62,.55),.5),cor*.6*k);
-      if((st==1||st==6)&&op<.5){float sur=bx(uv,c+vec2(0,.05),s+vec2(.16,.2),px*.5);a=mix(a,vec3(.68,.63,.54),sur*.85*k);}
+      float cor=smoothstep(.22+px,.22-px,abs(uv.y-.02))*(st==1?1.:.35);a=mix(a,mix(base*1.12,vec3(.52,.49,.44),.4)*(.82+.28*ns.a),cor*.55*k);
+      if((st==1||st==6)&&op<.5){float sur=bx(uv,c+vec2(0,.05),s+vec2(.16,.2),px*.5);a=mix(a,mix(base*1.22,vec3(.52,.49,.43),.45)*(.80+.3*ns.a),sur*.62*k);}
       if(st>=5){a*=mix(1.,.80+.25*step(.12,fract(y*4.5)),k);}
       if(t==5u){a=mix(a,base*vec3(1.2,1.1,1.)*.9,.6);ao*=mix(1.,.8,smoothstep(.25,0.,min(uv.x,bw-uv.x))*k);}
+      /* yakın plan sıva: denizlik altı akıntı izi, çatlak, dökülüp altından tuğla görünen yer, taneli yüzey */
+      {float yk=smoothstep(.16,.02,px)*(1.-op),dk=smoothstep(.45,.08,px)*(1.-op);if(dk>0.){float ey=c.y-s.y-uv.y,ax=texture(uNoise,vec2(vQ.x*2.3+sd*.7,y*.045)).r,yn=t==0u?0.:smoothstep(s.x+.10,s.x-.05,abs(uv.x-c.x))*smoothstep(-.02,.05,ey)*smoothstep(1.7,.05,ey);a*=1.-dk*yn*smoothstep(.36,.72,ax)*.46;
+        vec4 b1=texture(uNoise,vec2(vQ.x,y)/3.7+sd*.13),b2=texture(uNoise,vec2(vQ.x,y)/.83);float es=fract(sd*.713);a*=1.-dk*.20*smoothstep(.52,.70,b1.a);a=mix(a,mix(base*1.12,vec3(.42,.41,.39),.4),dk*smoothstep(.72-.10*es,.735-.10*es,b1.r)*.55);
+        float cz=abs(b1.r-.5+(b2.r-.5)*.08);a*=1.-yk*.55*smoothstep(.0055,.0012,cz)*step(.35,es);
+        float dok=smoothstep(.765-.13*es*es,.780-.13*es*es,b1.g*.35+b1.a*.62+.06*b2.r)*step(1.,y)*step(.25,es);if(dok>0.&&st!=6){vec2 q=vec2(vQ.x/.24+.5*mod(floor(y/.085),2.),y/.085);float dz=max(smoothstep(.42,.48,abs(fract(q.x)-.5)),smoothstep(.36,.46,abs(fract(q.y)-.5)));vec3 tu=mix(vec3(.235,.115,.075),vec3(.30,.165,.11),hash2(ivec2(floor(q))+900,4));a=mix(a,mix(tu,vec3(.27,.25,.22),dz*smoothstep(.05,.015,px)),dok*dk*.9);ao*=1.-.25*dok*dk;}
+        vec2 e=vec2(.006,0);vec2 bq=vec2(vQ.x,y)/.83;vec2 gd=vec2(texture(uNoise,bq+e).g-b2.g,texture(uNoise,bq+e.yx).g-b2.g)*yk*.42;N=normalize(N-T*gd.x-vec3(0,gd.y,0));a*=mix(1.,.84+.32*b2.g,yk);}}
       gl=op*in2;ao*=mix(1.,.45,op*(1.-in2)*k);
       vec2 w=(u2-c)/s;float cur=hash2(ivec2(int(bay)+9,int(fl)+90),int(sd)+3);
       vec3 gc=vec3(.035,.045,.055);
@@ -108,7 +114,7 @@ ${PAL}${KIR}void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/
 #endif
       {gc=mix(gc,vec3(.20,.19,.175),step(cur,.38)*.6);em=warm*on*gl*.42;}
       float fr=gl*(1.-bx(u2,c,s-vec2(.07,.08),px*.5)*(1.-smoothstep(.05+px*.5,.05-px*.5,abs(u2.x-c.x))));vec3 fc=st==1?vec3(.30,.19,.11):vec3(.62);if(st==6)a=mix(a,vec3(.66),.0);
-      if(shop&&st!=4){float sg=bx(uv,vec2(bw*.5,3.05),vec2(bw*.46,.27),px*.5);vec3 sc=.5+.5*cos(6.28*(hash2(ivec2(int(bay),7),int(sd))+vec3(0.,.33,.67)));sc=mix(sc,hash2(ivec2(int(bay),11),int(sd))<.45?vec3(.9,.06,.05):vec3(.93,.92,.88),step(.45,hash2(ivec2(int(bay),12),int(sd))));{float ti=floor(hash2(ivec2(int(bay),13),int(sd))*31.99),wt=min(bw*.44,2.05);vec2 tu=vec2((uv.x-bw*.5)/wt*.5+.5,(3.05-uv.y)/.52+.5);float tx=step(abs(tu.x-.5),.5)*step(abs(tu.y-.5),.49)*texture(uTab,vec2(tu.x,(ti+clamp(tu.y,.04,.96))/32.)).r;vec3 zc=sc*.36;a=mix(a,mix(zc,dot(sc,vec3(.3,.6,.1))>.6?vec3(.045,.05,.10):vec3(.78),tx),sg*k);}float op=step(.42,hash2(ivec2(int(bay),9),int(sd)));em+=mix(vec3(.8,.7,.55),sc,.55)*sg*uLamp*.34*op;em+=gl*uLamp*mix(vec3(1.,.70,.40),vec3(.85,.88,.9),step(.8,fract(sd*.77)))*mix(.03,.30,op)*(ds<uIc?.16:1.);}
+      if(shop&&st!=4){float sg=bx(uv,vec2(bw*.5,3.05),vec2(bw*.46,.27),px*.5);vec3 sc=.5+.5*cos(6.28*(hash2(ivec2(int(bay),7),int(sd))+vec3(0.,.33,.67)));{float q=hash2(ivec2(int(bay),11),int(sd))*7.99;sc=q<1.?vec3(.62,.07,.06):q<2.?vec3(.86,.85,.80):q<3.?vec3(.09,.10,.12):q<4.?vec3(.10,.20,.38):q<5.?vec3(.82,.79,.70):q<6.?vec3(.11,.27,.17):q<7.?vec3(.38,.10,.09):vec3(.72,.55,.20);sc*=.78+.35*ns.a;}{float ti=floor(hash2(ivec2(int(bay),13),int(sd))*31.99),wt=min(bw*.44,2.05);vec2 tu=vec2((uv.x-bw*.5)/wt*.5+.5,(3.05-uv.y)/.52+.5);float tx=step(abs(tu.x-.5),.5)*step(abs(tu.y-.5),.49)*texture(uTab,vec2(tu.x,(ti+clamp(tu.y,.04,.96))/32.)).r;vec3 zc=sc*.36;a=mix(a,mix(zc,dot(sc,vec3(.3,.6,.1))>.6?vec3(.045,.05,.10):vec3(.78),tx),sg*k);}float op=step(.42,hash2(ivec2(int(bay),9),int(sd)));em+=mix(vec3(.8,.7,.55),sc,.55)*sg*uLamp*.34*op;em+=gl*uLamp*mix(vec3(1.,.70,.40),vec3(.85,.88,.9),step(.8,fract(sd*.77)))*mix(.03,.30,op)*(ds<uIc?.16:1.);}
       a=mix(a,gc,gl);a=mix(a,fc,fr*k);R=mix(R,.07,gl*(1.-fr));
       if(t==2u||t==7u){float b=step(uv.y,1.02);float rl=t==7u?1.:max(smoothstep(.03+px*.4,.03-px*.4,abs(fract(uv.x/.13)-.5)*.13),smoothstep(.05+px,.05-px,abs(uv.y-1.)));rl=mix(.4,rl,smoothstep(.12,.03,px));float yk=smoothstep(uDet*.86,uDet,ds);b*=t==2u?yk:1.;a=mix(a,t==7u?base*1.1:vec3(.10),b*rl*k*.9);float sl=smoothstep(.11+px,.11-px,abs(uv.y));a=mix(a,vec3(.55,.53,.5),sl*k);ao*=mix(1.,.62,smoothstep(.9,0.,fh-uv.y)*k);gl*=1.-b*rl;em*=1.-b*rl*.8;}
       if(t==6u){float b=bx(uv,vec2(bw*.5+.2,.42),vec2(.42,.28),px*.5);a=mix(a,vec3(.60),b*k);gl*=1.-b;}
