@@ -1,7 +1,8 @@
 // Sokak donanımı: lamba direği, trafik ışığı, yaya geçidi levhası, bank, çöp kutusu, durak. Yalnız alçaktayken, yakın çevrede çizilir.
 import * as T from './lib/three.module.min.js';
 import {Build,instMat} from './build.js';
-import {clamp,ground,hash,shore} from './map.js';
+import {clamp,hash,shore} from './map.js';
+import {sokakY as ground} from './gemi.js';
 const V=new T.Vector3();
 /* yerel eksen: +x yola bakar, y yukarı */
 const TUR=[

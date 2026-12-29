@@ -82,7 +82,7 @@ ${PAL}${KIR}void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/
     }else{
       ivec2 pt=ivec2(int(sd)&7,(int(sd)>>3)&7)*8;uint t=texelFetch(uFac,pt+ivec2(int(bay)&7,int(max(fl,0.))&7),0).r;if((st==1||st==6)&&t==2u)t=1u;if(W<4.5)t=t==0u?0u:4u;
       vec2 c=vec2(bw*.5,1.62),s=st==6?vec2(.55,.98):vec2(.62,.78);if(t==3u||t==7u)s=vec2(bw*.40,.80);if(t==4u)s=vec2(.32,.42);if(t==2u){s=vec2(.95,1.08);c.y=1.2;}if(t==5u){s=vec2(bw*.36,.95);c.y=1.55;}
-      bool shop=y<gy&&st<5&&(st==1||fract(sd*.291)>.38);if(shop){uv.y=y;c=vec2(bw*.5,1.45);s=st==4?vec2(.8,1.0):vec2(bw*.44,1.3);t=9u;}
+      bool shop=y<gy&&st<5&&(st==1||fract(sd*.291)>.38);/* yokuşta toprağın altında kalan göze dükkân ya da pencere konmaz */if(y<gy&&!cik&&ds<900.){float gz=hgt(P.xz+T.xz*(bw*.5-uv.x)+N.xz*.5)-(P.y-y);if(gz>.9){shop=false;if(gz>1.35)t=0u;}}if(shop){uv.y=y;c=vec2(bw*.5,1.45);s=st==4?vec2(.8,1.0):vec2(bw*.44,1.3);t=9u;}
       /* pencere derinliği: göze göre kaydırılan niş */
       vec3 vt=vec3(dot(V,T),V.y,max(dot(V,N),.12));vec2 of=vt.xy/vt.z*.18*k;float op=t==0u?0.:bx(uv,c,s,px*.5);vec2 u2=uv-of;float in2=t==0u?0.:bx(u2,c,s,px*.5);
       float cor=smoothstep(.22+px,.22-px,abs(uv.y-.02))*(st==1?1.:.35);a=mix(a,mix(base*1.12,vec3(.52,.49,.44),.4)*(.82+.28*ns.a),cor*.55*k);
@@ -190,6 +190,8 @@ void main(){vec3 P=vP,V=uCam-P;float ds=length(V);V/=ds;vec3 N=normalize(cross(d
       for(let k=0,n=c.n*4;k<n;k+=4){const dx=X-a[k],dz=Z-a[k+1];if(dx>1900||dx<-1900||dz>1900||dz<-1900)continue;const w=b[k]/128,d=b[k+1]/128,rr=w+d+60,ex=dx/32,ez=dz/32;if(ex*ex+ez*ez>rr*rr)continue;
         const t=a[k+3]/65535*Math.PI*2,cs=Math.cos(t),sn=Math.sin(t),u=Math.abs(ex*cs+ez*sn)-w,v=Math.abs(-ex*sn+ez*cs)-d,h=y-(a[k+2]/64-120+(b[k+2]+b[k+3]*.5)/64),q=Math.max(u,v,h),dist=q>0?Math.hypot(Math.max(u,0),Math.max(v,0),Math.max(h,0)):q;if(dist<o.d){o.d=dist;o.h=h}}}
     this.anit?.hit(x,y,z,r,o);
+    /* mahalle camisi: gövde, kubbe, minare */
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const c=this.ch.get(j*CN+i);if(c)for(const m of c.mos){const X=x-m[0],Z=z-m[2],k=m[4];if(X*X+Z*Z>1600*k*k)continue;const cs=Math.cos(m[3]),sn=Math.sin(m[3]),u=(X*cs-Z*sn)/k,v=(X*sn+Z*cs)/k,h=(y-m[1])/k,R=Math.hypot(u,v),mn=Math.min(Math.hypot(u-11.6,v+10),m[5]<.34?Math.hypot(u+11.6,v+10):99);for(const[a,b]of[[Math.max(Math.abs(u),Math.abs(v))-10,h-11.8],[R-5.6,h-19],[mn-1.2,h-34]]){const q=a>0||b>0?Math.hypot(Math.max(a,0),Math.max(b,0)):Math.max(a,b);if(q*k<o.d){o.d=q*k;o.h=b*k}}}}
     /* depo, direk, su kulesi */
     const L=this.cyl.get(this.yer.at(x,z));if(L)for(const q of L){const d=Math.max(Math.hypot(x-q[0],z-q[1])-q[2],y-q[3]);if(d<o.d){o.d=d;o.h=y-q[3]}}
     return o.d<r}

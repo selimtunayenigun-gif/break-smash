@@ -20,7 +20,11 @@ export const egim=(x,z)=>{const q=gemide(x,z);return q&&q.f>98&&q.r>0?5.2*1.9/44
 export const YOL={on:0},yolH=(x,z)=>{if(!YOL.on)return-1e9;const dx=x-YOL.x,dz=z-YOL.z,a=dx*YOL.dx+dz*YOL.dz;return Math.abs(a)>70||Math.abs(dx*YOL.dz-dz*YOL.dx)>YOL.w?-1e9:YOL.y+YOL.e*a};
 /* evin bahçesi ve iskelesi: ev.js doldurur */
 export const EVZ={f:null};
-export const zemin=(x,z)=>Math.max(0,H(x,z),guverte(x,z),yolH(x,z),EVZ.f?EVZ.f(x,z):0);
+/* rıhtım ve iskele betonu: f(x,z) yüksekliği ya da -1e9 (props.js doldurur) */
+export const RIHTIM={f:null},rihtim=(x,z)=>RIHTIM.f?RIHTIM.f(x,z):-1e9;
+/* sokak: arazi ya da rıhtım betonu */
+export const sokakY=(x,z)=>Math.max(0,H(x,z),rihtim(x,z));
+export const zemin=(x,z)=>Math.max(0,H(x,z),rihtim(x,z),guverte(x,z),yolH(x,z),EVZ.f?EVZ.f(x,z):0);
 /* altından geçerken güverte zemin sayılmaz */
 export const yer=(x,z,y)=>{const d=guverte(x,z);if(d>-1e8&&y>d-3.5)return d;const h=H(x,z),r=yolH(x,z);return r>h&&y>r-3.5?r:h};
 export function gemiPist(id){const s=GEMILER.find(q=>q.id===id)||HP,W=(r,f)=>[s.x+s.R[0]*r+s.F[0]*f,s.z+s.R[1]*r+s.F[1]*f],[x,z]=W(ORTA,-66);return{x,z,yaw:s.yaw,dx:s.F[0],dz:s.F[1],r:s.pist,a:s.pist}}

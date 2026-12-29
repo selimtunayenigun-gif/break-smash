@@ -2,7 +2,7 @@
 // Yerleri city.js'deki cephe karolarıyla aynı kuraldan çıkar; uzaktaki binada parça üretilmez.
 import * as T from './lib/three.module.min.js';
 import {U,mat} from './glsl.js';
-import {HALF,hash} from './map.js';
+import {HALF,hash,ground} from './map.js';
 const CH=1024,CN=56,DC=128,KN=['kutu','balk','sil'];
 /* kutu: arka yüzü yok (duvara bakar); x duvar boyunca, z dışarı, y yukarı; taban ortası sıfır */
 function kutu(){const p=[],n=[],id=[],q=(a,b,c,d,N)=>{const i=p.length/3;for(const v of[a,b,c,d]){p.push(...v);n.push(...N)}id.push(i,i+1,i+2,i,i+2,i+3)},x=.5;
@@ -38,7 +38,9 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;if(!gl_F
     this.ms=mat(VS,'in vec3 vP,vN,vL,vS;flat in vec4 vC;flat in vec3 vX;void main(){O=vec4(1);}',{u:this.u,colorWrite:false,side:T.DoubleSide})}
   /* parçanın bütün bina parçaları tek seferde 128 m karelere dağıtılır */
   bol(c){if(c.dk)return c.dk;const D=c.dk=Array.from({length:64},()=>[]);for(let k=0;k<c.n;k++){const x=c.a[k*4]/32-64,z=c.a[k*4+1]/32-64;D[Math.min(7,Math.max(0,z/DC|0))*8+Math.min(7,Math.max(0,x/DC|0))].push(k)}return D}
-  uret(c,s){const L=this.bol(c)[s],Q=[[],[],[]],F=this.fac;
+  /* sokağa inen çıkmalara çarpma */
+  hit(x,y,z,r){for(let j=Math.floor((z-3+HALF)/DC);j<=Math.floor((z+3+HALF)/DC);j++)for(let i=Math.floor((x-3+HALF)/DC);i<=Math.floor((x+3+HALF)/DC);i++){const o=this.cells.get(j*1024+i);if(o)for(const a of o.alt){const dx=x-a[0],dz=z-a[1];if(dx>9||dx<-9||dz>9||dz<-9||y<a[5]-1.1||y>a[6]+.3)continue;const c=Math.cos(a[2]),s=Math.sin(a[2]),u=Math.abs(dx*c+dz*s),v=-dx*s+dz*c;if(u<a[3]+r&&v>-1&&v<a[4]+r)return 1}}return 0}
+  uret(c,s){const alt=[],L=this.bol(c)[s],Q=[[],[],[]],F=this.fac;
     for(const k of L){const j=k*4,ax=c.a[j]/32-64,az=c.a[j+1]/32-64,y=c.a[j+2]/64-120,an=c.a[j+3]/65535*Math.PI*2,w=c.b[j]/64,d=c.b[j+1]/64,h=c.b[j+2]/64,rh=c.b[j+3]/64,s0=c.c[j],cik=s0>7,st=s0&7,sd=c.c[j+1],cb=c.c[j+2],op=c.op[k],cs=Math.cos(an),sn=Math.sin(an);
       const fl=(st===1?32:0)|(st===6?64:0),R=q=>hash(k*7+q,c.ci*61+c.cj,s+9);
       /* yerel (x,z) → parça */
@@ -46,7 +48,7 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;if(!gl_F
       if(st!==3&&h>4){const gy=cik||st===2?0:3.5,fh=st===2?3.7:3.05,nf=Math.floor((h-gy-(rh?.2:.4))/fh+.12);
         if(st!==2)for(let f=0;f<4;f++){if(!(op>>f&1))continue;const lw=f===0||f===2,W=lw?w:d,E=(lw?d:w)/2,fi=[0,-Math.PI/2,Math.PI,Math.PI/2][f],nb=Math.max(1,Math.floor(W/3.05+.5)),bw=W/nb;if(W<3.4)continue;
           /* cephe üstündeki nokta: u duvar boyunca, e duvardan dışarı */
-          const at=(u,e)=>{const v=u-W/2,o=E+e;return f===0?[v,o]:f===1?[o,-v]:f===2?[-v,-o]:[-o,v]},P=(g,u,Y,sx,sy,sz,t,rn,til,e=-.02)=>{const q=at(u,e);put(g,q[0],Y,q[1],fi,sx,sy,sz,t,rn,til)};
+          const at=(u,e)=>{const v=u-W/2,o=E+e;return f===0?[v,o]:f===1?[o,-v]:f===2?[-v,-o]:[-o,v]},P=(g,u,Y,sx,sy,sz,t,rn,til,e=-.02)=>{const q=at(u,e);if(Y<9&&(t===1||t===2||t===3||t===5)){/* yokuşta sokağa kadar alçalan tente takılmaz, alçalan balkon ve çıkma katıdır */const v=at(u,e+sz*.7),X=c.x+ax+v[0]*cs-v[1]*sn,Z=c.z+az+v[0]*sn+v[1]*cs,b=y+Y-ground(X,Z);if(t===5){if(b<2.35)return}else if(b<1.95&&b+sy>.3)alt.push([c.x+ax+q[0]*cs-q[1]*sn,c.z+az+q[0]*sn+q[1]*cs,an+fi,sx/2,sz,y+Y,y+Y+sy])}put(g,q[0],Y,q[1],fi,sx,sy,sz,t,rn,til)};
           const ort=op>>4&1&&(op>>5&3)===f; /* bu yüzü çıkma örtüyor */
           if(st===1&&!cik)for(let q=1;q<=Math.min(nf,7);q++)P(0,W/2,gy+q*fh-.12,W+.2,.16,.20,10,.5);
           if(!ort)for(let q=0;q<nf;q++)for(let b=0;b<nb;b++){let t=F[(((sd>>3)&7)*8+(q&7))*64+(sd&7)*8+(b&7)];if((st===1||st===6)&&t===2)t=1;if(W<4.5)t=t?4:0;const u=(b+.5)*bw,Y=gy+q*fh;
@@ -63,7 +65,7 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;if(!gl_F
           if(st===2||st===3){if(t<.6)put(0,x,Y,z-.8,0,1.8+t*3,1.3+t,1.7,12,t);else put(2,x,Y,z,0,.9,.9+t,.9,12,t)}
           else if(t<.34){put(0,x,Y+.35,z,0,2.0,.07,1.75,7,t,-.0+.62,0);const c2=2.1;put(2,x+c2*.5-1.05,Y+1.42,z-.12,0,.5,.55,.5,8,.2,0,0);put(2,x+.6,Y+1.42,z-.12,0,.5,.55,.5,8,.2,0,0);put(0,x,Y+1.42,z-.36,0,1.95,.46,.46,8,.2,0,0)}
           else if(t<.50)put(2,x,Y,z,0,1.25,1.35,1.25,8,R(q+70));else if(t<.68)put(0,x,Y,z,0,.55,1.25,.55,6,.6+t*.3);else if(t<.84)put(2,x,Y+.8,z,0,.9,.10,.9,9,.3,1.0,.5+t);else put(0,x,Y,z,0,.95,.72,.42,4,t)}}}
-    const o={c,x:c.x,z:c.z,cx:c.x+(s&7)*DC+DC/2,cz:c.z+(s>>3)*DC+DC/2,L:[],n:0};
+    const o={c,alt,x:c.x,z:c.z,cx:c.x+(s&7)*DC+DC/2,cz:c.z+(s>>3)*DC+DC/2,L:[],n:0};
     Q.forEach((q,g)=>{const n=q.length/12;if(!n)return;const A=new Float32Array(n*4),B=new Float32Array(n*4),C=new Uint8Array(n*4);for(let i=0;i<n;i++)for(let e=0;e<4;e++){A[i*4+e]=q[i*12+e];B[i*4+e]=q[i*12+4+e];C[i*4+e]=q[i*12+8+e]}
       const G=new T.InstancedBufferGeometry(),b=this.G[g];G.setAttribute('position',b.p);G.setAttribute('nrm',b.n);G.setIndex(b.id);G.setAttribute('pA',new T.InstancedBufferAttribute(A,4));G.setAttribute('pB',new T.InstancedBufferAttribute(B,4));G.setAttribute('pC',new T.InstancedBufferAttribute(C,4));G.instanceCount=n;const m=new T.Mesh(G,this.m),h=new T.Mesh(G,this.ms);for(const e of[m,h]){e.frustumCulled=false;e.matrixAutoUpdate=false;e.matrixWorld.identity().setPosition(c.x,0,c.z);e.visible=false}h.layers.enable(1);this.g.solid.add(m);this.g.shA.add(h);o.L.push([m,h]);o.n+=n});this.n+=o.n;return o}
   sil(k){const o=this.cells.get(k);for(const[m,h]of o.L){this.g.solid.remove(m);this.g.shA.remove(h);m.geometry.dispose()}this.n-=o.n;this.cells.delete(k)}

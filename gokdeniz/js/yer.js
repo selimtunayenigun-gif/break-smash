@@ -4,6 +4,7 @@ import {veri} from './dosya.js';
 import * as T from './lib/three.module.min.js';
 import {U,mat,rt,tri} from './glsl.js';
 import {HALF,clamp,hash,shore} from './map.js';
+import {yolEkle} from './cikis.js';
 export const TS=4096,TN=14;
 const url=n=>new URL(`../d/${n}`,import.meta.url);
 /* sınıflar: 0 otoyol 1 ekspres 2 ana 3 ikincil 4 üçüncül 5 sokak 6 servis 7 yaya 8 patika 9 toprak 10 ray 11 otopark içi 12 taksi yolu 13 enerji hattı; 16 tek yön, 32 köprü, 64 bağlantı */
@@ -29,7 +30,7 @@ export class Yer{
   /* parça hazır mı; hiç yoksa (deniz) da hazır sayılır */
   ok(k){return k<0||!this.ad.p[k]||this.t.has(k)}
   get(k){return this.t.get(k)}
-  async fetch(k){for(let i=0;;i++)try{const a=await veri(`p/${k}`);this.bytes+=a.length;const b=a[0]===31&&a[1]===139?new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):a;return parse(b,k)}catch(e){if(i>2)throw e;await new Promise(r=>setTimeout(r,400*(i+1)))}}
+  async fetch(k){for(let i=0;;i++)try{const a=await veri(`p/${k}`);this.bytes+=a.length;const b=a[0]===31&&a[1]===139?new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):a,t=parse(b,k);yolEkle(t);return t}catch(e){if(i>2)throw e;await new Promise(r=>setTimeout(r,400*(i+1)))}}
   load(k){if(this.ok(k))return Promise.resolve();let p=this.q.get(k);if(!p){p=this.fetch(k).then(t=>{this.t.set(k,t);this.rev++},()=>{this.bad.set(k,performance.now())}).finally(()=>this.q.delete(k));this.q.set(k,p)}return p}
   list(x,z,R){const o=[],i0=Math.max(0,Math.floor((x-R+HALF)/TS)),i1=Math.min(TN-1,Math.floor((x+R+HALF)/TS)),j0=Math.max(0,Math.floor((z-R+HALF)/TS)),j1=Math.min(TN-1,Math.floor((z+R+HALF)/TS));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const X=i*TS-HALF,Z=j*TS-HALF,d=Math.hypot(Math.max(X-x,0,x-X-TS),Math.max(Z-z,0,z-Z-TS));if(d<R)o.push([d,j*TN+i])}return o.sort((a,b)=>a[0]-b[0])}

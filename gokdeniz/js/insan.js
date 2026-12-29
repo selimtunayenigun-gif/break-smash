@@ -4,7 +4,8 @@ import {Build} from './build.js';
 import {limb} from './gemi.js';
 import {bas,el} from './yuz.js';
 import {mat} from './glsl.js';
-import {H,ground,clamp} from './map.js';
+import {H,clamp} from './map.js';
+import {sokakY as ground} from './gemi.js';
 import {GIYSI,sivil,Iskelet,DUR,yuru,kar} from './adam.js';
 const R=()=>Math.random()*2-1,TAU=6.2832;
 /* d=1 yakın: yüz, el, kıyafet ayrıntısı; d=0 uzak. bölüm: 0 gövde, 1-2 bacak, 3-4 kol, 5 uzun saç, 6 ceket eteği. col.a işareti: ten */
@@ -75,7 +76,7 @@ export class Insan{
     const M=this.mac;if(M&&!M.pan&&Math.hypot(M.s.x-x,M.s.z-z)<Math.max(M.s.rx,M.s.rz)+15){M.pan=1;M.t=0;for(const o of M.o)o.hz=5.5+Math.random()*2;for(let i=0;i<150;i++){const a=Math.random()*TAU,k=.62;M.o.push({x:Math.cos(a)*M.s.rx*k,z:Math.sin(a)*M.s.rz*k,yw:a,sd:Math.random()*8,ph:Math.random()*6,hz:4.5+Math.random()*2.4,tk:-1,g:i*.03})}const G=this.w.game;if(G.mode==='serbest'){G.polis.suc(45,x,z,M.s.name+' bombalandı');G.ui.toast('Maç durdu, tribünler boşalıyor')}return 1}return 0}
   /* çevredeki kaldırım parçaları; yer değişince yenilenir */
   aday(C){const L=this.w.cars.near;if(!L)return;if(this.ad&&Math.hypot(C.x-this.ax,C.z-this.az)<110&&this.an===L.length)return;this.ax=C.x;this.az=C.z;this.an=L.length;const r=this.R,A=this.ad=[];for(const o of L)for(const p of o.J){if(p.c<3||p.Y)continue;for(let k=1;k<p.X.length;k++){const x=(p.X[k]+p.X[k-1])/2-C.x,z=(p.Z[k]+p.Z[k-1])/2-C.z;if(x<r&&x>-r&&z<r&&z>-r)A.push(p,k)}}}
-  dogur(C,ilk){const A=this.ad;if(!A||!A.length)return null;for(let a=8;a--;){const j=(Math.random()*A.length/2|0)*2,p=A[j],k=A[j+1],t=Math.random(),dx=p.X[k]-p.X[k-1],dz=p.Z[k]-p.Z[k-1],l=Math.hypot(dx,dz)||1,yn=Math.random()<.5?1:-1,of=p.hw+.9+Math.random()*1.1,x=p.X[k-1]+dx*t-dz/l*of*yn,z=p.Z[k-1]+dz*t+dx/l*of*yn,d=Math.hypot(x-C.x,z-C.z);if(d>this.R||!ilk&&d<this.R*.35)continue;const y=H(x,z);if(y<.6)continue;const h=this.w.game?.tmpHit||{};h.d=1e9;if(this.w.city.hit(x,y+1.2,z,.3,h))continue;const s=Math.random()<.5?1:-1;return{x,z,y,yw:Math.atan2(-dx*s,-dz*s),dx:dx/l*s,dz:dz/l*s,s:0,t:Math.min(20+Math.random()*30,(s>0?1-t:t)*l/1.3+3),hz:1.1+Math.random()*.5,sd:Math.random()*8,ph:Math.random()*6}}return null}
+  dogur(C,ilk){const A=this.ad;if(!A||!A.length)return null;for(let a=8;a--;){const j=(Math.random()*A.length/2|0)*2,p=A[j],k=A[j+1],t=Math.random(),dx=p.X[k]-p.X[k-1],dz=p.Z[k]-p.Z[k-1],l=Math.hypot(dx,dz)||1,yn=Math.random()<.5?1:-1,of=p.hw+.9+Math.random()*1.1,x=p.X[k-1]+dx*t-dz/l*of*yn,z=p.Z[k-1]+dz*t+dx/l*of*yn,d=Math.hypot(x-C.x,z-C.z);if(d>this.R||!ilk&&d<this.R*.35)continue;const y=ground(x,z);if(y<.6)continue;const h=this.w.game?.tmpHit||{};h.d=1e9;if(this.w.city.hit(x,y+1.2,z,.3,h))continue;const s=Math.random()<.5?1:-1;return{x,z,y,yw:Math.atan2(-dx*s,-dz*s),dx:dx/l*s,dz:dz/l*s,s:0,t:Math.min(20+Math.random()*30,(s>0?1-t:t)*l/1.3+3),hz:1.1+Math.random()*.5,sd:Math.random()*8,ph:Math.random()*6}}return null}
   tick(dt,C,me,cars){const al=C.y-ground(C.x,C.z),[K0]=this.kat;K0.k=0;for(const q of this.yk)q.k=0;this.zt=(this.zt||0)+dt;const yaz=(x,y,z,yw,am,ph,sd,po,q,v)=>{if(q&&Math.hypot(x-C.x,y-C.y,z-C.z)<27){const kd=sd<9&&(sd*2.37%1)>=.55?1:0,Y=this.yk[kd];if(Y.k<YK){this.yakin(Y,kd,x,y,z,yw,sd,po,q,v||0,dt);return}}const K=K0;if(K.k>=K.mx)return;const e=K.k++*4,A=K.A,B=K.B;A[e]=x;A[e+1]=y;A[e+2]=z;A[e+3]=yw;B[e]=am;B[e+1]=ph;B[e+2]=sd;B[e+3]=po};
     this.R=300;if(al<330&&dt<.5){const hiz=me&&!me.ground&&me.agl<75&&me.V>55;let yeni=this.L.length?3:this.n;const ilk=!this.L.length||Math.hypot(C.x-this.lx,C.z-this.lz)>260;if(ilk)yeni=this.n;this.aday(C);this.lx=C.x;this.lz=C.z;
       this.L=this.L.filter(p=>Math.hypot(p.x-C.x,p.z-C.z)<this.R*1.15);while(this.L.length<this.n&&yeni-->0){const p=this.dogur(C,ilk);if(p)this.L.push(p);else break}
@@ -90,7 +91,7 @@ export class Insan{
         else if(p.s===5){/* dur ve uçağa bak; bir kısmı el sallar, meraklılar biraz yaklaşır */am=0;const ry=me?Math.atan2(-(me.p.x-p.x),-(me.p.z-p.z)):p.yw;p.yw+=Math.atan2(Math.sin(ry-p.yw),Math.cos(ry-p.yw))*Math.min(1,dt*5);po=(p.sd*3.7%1)<.38?4:0;p.ph+=dt*(po?9:.8);if(me&&me.ground&&me.V<3&&!p.c&&p.yr>0){const d=Math.hypot(p.x-me.p.x,p.z-me.p.z);if(d>me.pl.md.size.x*.5+9){p.yr-=dt;am=.5;po=0;p.x-=Math.sin(p.yw)*1.2*dt;p.z-=Math.cos(p.yw)*1.2*dt;p.ph+=dt*4.3}else p.yr=0}if(p.t<0&&!p.c){p.s=0;p.t=30;p.hz=1.3;p.yw=Math.atan2(-p.dx,-p.dz)}}
         else if(p.s===4){am=0;po=4;p.ph+=dt*9;if(me)p.yw=Math.atan2(-(me.p.x-p.x),-(me.p.z-p.z));if(p.t<0)p.s=0}
         else{am=0;po=p.s;if(p.t<0){p.s=0;p.t=30;p.hz=1.3;p.yw=Math.atan2(-p.dx,-p.dz)}}
-        const y=p.c?p.c.wy-.10:H(p.x,p.z);p.y=y+.16;if(Math.hypot(p.x-C.x,p.y-C.y,p.z-C.z)<this.R)yaz(p.x,p.y,p.z,p.yw,am,p.ph,p.sd,po,p,am>.1?p.s===5?1.2:p.s===0||p.s===1?p.hz:0:0)}}
+        const y=p.c?p.c.wy-.10:ground(p.x,p.z);p.y=y+.16;if(Math.hypot(p.x-C.x,p.y-C.y,p.z-C.z)<this.R)yaz(p.x,p.y,p.z,p.yw,am,p.ph,p.sd,po,p,am>.1?p.s===5?1.2:p.s===0||p.s===1?p.hz:0:0)}}
     this.macTick(dt,C,yaz);{let n=0;for(const K of this.yk){const k=K.k;n+=k;K.ig.instanceCount=k;K.m.visible=K.h.visible=k>0;if(k){const t=K.ig.attributes.iC;t.clearUpdateRanges();t.addUpdateRange(0,k*2);t.needsUpdate=true}}if(n)this.kd.needsUpdate=true}
 for(const K of this.kat){const k=K.k;K.ig.instanceCount=k;K.m.visible=K.h.visible=k>0;if(k)for(const a of['iA','iB']){const t=K.ig.attributes[a];t.clearUpdateRanges();t.addUpdateRange(0,k*4);t.needsUpdate=true}}}
   /* yakın yayanın iskeleti: adım evresi gidilen yola bağlı, duruşlar yumuşak geçer */
