@@ -24,6 +24,8 @@ function unit(){const p=[],k=[],id=[];const q=(a,b,c,d,f)=>{const i=p.length/3;f
   let i=p.length/3;p.push(.5,1,.5,.5,1,-.5,.5,2,0);k.push(5,5,5);id.push(i,i+1,i+2);i+=3;p.push(-.5,1,-.5,-.5,1,.5,-.5,2,0);k.push(7,7,7);id.push(i,i+1,i+2);
   return{p:new T.Float32BufferAttribute(p,3),k:new T.Float32BufferAttribute(k,1),id}}
 function shUnit(){const p=[],k=[];for(const y of[0,1])for(const[x,z]of[[-.5,.5],[.5,.5],[.5,-.5],[-.5,-.5]]){p.push(x,y,z);k.push(0)}p.push(-.5,2,0,.5,2,0);k.push(4,4);const id=[];for(let i=0;i<4;i++){const j=(i+1)%4;id.push(i,j,4+j,i,4+j,4+i)}id.push(4,5,9,4,9,8,6,7,8,6,8,9,5,6,9,7,4,8);return{p:new T.Float32BufferAttribute(p,3),k:new T.Float32BufferAttribute(k,1),id:new T.BufferAttribute(new Uint16Array(id),1)}}
+/* uzak kalıp: yalnız kameraya bakan iki duvar ve çatı; hangi yüzlerin baktığını köşe gölgelendiricisi seçer */
+function uzUnit(){return{p:new T.Float32BufferAttribute([.5,0,.5,-.5,0,.5,.5,0,-.5, .5,1,.5,-.5,1,.5,.5,1,-.5,-.5,1,-.5, -.5,2,0,.5,2,0],3),k:new T.Float32BufferAttribute([0,0,0,0,0,0,0,4,4],1),id:new T.BufferAttribute(new Uint16Array([1,0,3,1,3,4,0,2,5,0,5,3,4,3,8,4,8,7,5,6,7,5,7,8,3,5,8,6,4,7]),1)}}
 /* sıva renkleri; cephe.js de kullanır */
 export const PAL=`vec3 pal(float k,float s){int i=int(k*11.99);vec3 P[12]=vec3[12](vec3(.56,.50,.40),vec3(.62,.58,.50),vec3(.50,.42,.31),vec3(.60,.46,.36),vec3(.46,.45,.42),vec3(.66,.64,.60),vec3(.55,.47,.28),vec3(.38,.38,.38),vec3(.50,.33,.25),vec3(.40,.43,.43),vec3(.62,.55,.42),vec3(.54,.52,.49));
   vec3 Q[12]=vec3[12](vec3(.58,.36,.16),vec3(.50,.20,.13),vec3(.62,.52,.36),vec3(.32,.38,.42),vec3(.55,.42,.22),vec3(.60,.50,.44),vec3(.42,.25,.18),vec3(.60,.57,.50),vec3(.36,.40,.30),vec3(.55,.33,.27),vec3(.45,.42,.38),vec3(.64,.46,.30));vec3 c=s>.5?Q[i]:P[i];float l=dot(c,vec3(.3,.6,.1));return mix(vec3(l)*vec3(1.05,1.,.92),c,s>.5?.80:.72);}
@@ -32,7 +34,7 @@ vec3 yal(float k){int i=int(k*7.99);vec3 Y[8]=vec3[8](vec3(.66,.64,.60),vec3(.62
 const KIR=`/* çatı örtüsü: kiremidin yaşı ve cinsi binadan binaya değişir, ton uydudan gelir */
 vec3 kir(float sd,float cl,vec3 q,out bool sac){float l=dot(q,vec3(.3,.6,.1)),red=sat((q.r/max(q.g,.01)-1.10)*3.2),h=fract(sd*.6180+cl),k=fract(sd*.377+cl*2.3);h=clamp(h+(.5-red)*.22,0.,1.);sac=h>.905;
   vec3 c=h<.16?mix(vec3(.340,.170,.098),vec3(.300,.142,.086),k):h<.50?mix(vec3(.238,.128,.086),vec3(.290,.168,.114),k):h<.74?mix(vec3(.158,.100,.074),vec3(.205,.138,.104),k):h<.86?mix(vec3(.190,.160,.132),vec3(.150,.135,.120),k):h<.905?vec3(.105,.105,.110):h<.955?mix(vec3(.150,.052,.044),vec3(.185,.070,.055),k):mix(vec3(.215,.225,.232),vec3(.120,.150,.175),step(.6,k));
-  return mix(c*vec3(1.50,1.24,1.12)*clamp(l/.135,.78,1.38),q*vec3(1.30,1.08,.94),.26);}
+  return mix(c*vec3(1.30,1.17,1.10)*clamp(l/.135,.78,1.38),q*vec3(1.30,1.08,.94),.26);}
 `;
 const VS=`in float face;in vec4 aA,aB,aC;`;
 const PLACE=`vec4 A=aA/vec4(32.,32.,64.,10430.378),B=aB/64.;float fr=modelMatrix[1][1],rk=aC.w/255.,gr=smoothstep(0.,.09,fr-rk);vec3 org=modelMatrix[3].xyz;
@@ -43,7 +45,7 @@ const PLACE=`vec4 A=aA/vec4(32.,32.,64.,10430.378),B=aB/64.;float fr=modelMatrix
 const TAB=['ECZANE','FIRIN','MARKET','KASAP','MANAV','BERBER','KEBAP SALONU','PASTANE','KIRTASİYE','ÇAY EVİ','BALIKÇI','KUYUMCU','TERZİ','LOKANTA','ÇİÇEKÇİ','HIRDAVAT','KURU TEMİZLEME','OPTİK','KİTAPÇI','BÖREKÇİ','TUHAFİYE','EMLAK','KAHVEHANE','KÖFTECİ','AKTAR','ELEKTRİK','ZÜCCACİYE','DÖNER','AYAKKABI TAMİRİ','SİMİTÇİ','TATLICI','BÜFE'];
 function tabela(){const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#000';x.fillRect(0,0,512,1024);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';TAB.forEach((t,i)=>{x.font=(i%3?'800':'600')+' 25px '+(i%4===1?'Georgia,serif':'Archivo,Arial,sans-serif');const w=x.measureText(t).width,k=Math.min(1.35,470/w*.9);x.save();x.translate(256,i*32+17);x.scale(Math.max(k,.7),1);x.fillText(t,0,0);x.restore()});const q=new T.CanvasTexture(c);q.flipY=false;q.generateMipmaps=true;q.minFilter=T.LinearMipmapLinearFilter;q.anisotropy=8;return q}
 export class City{
-  constructor(g,yer){this.g=g;this.yer=yer;this.ch=new Map();this.cyl=new Map();this.u=unit();this.us=shUnit();this.holes=[];this.mosques=[];this.R=7500;this.shade=1;this.total=0;this.drawn=0;this.uz=2000;this.yk=2000;
+  constructor(g,yer){this.g=g;this.yer=yer;this.ch=new Map();this.cyl=new Map();this.u=unit();this.us=shUnit();this.uf3=uzUnit();this.holes=[];this.mosques=[];this.R=7500;this.shade=1;this.total=0;this.drawn=0;this.uz=2000;this.yk=2000;
     this.uf={uFac:{value:facades()},uDet:{value:480},uTab:{value:tabela()},uIc:{value:260}};
     this.m=mat(VS+`invariant gl_Position;out vec3 vP,vN;out vec4 vQ;flat out vec4 vB;flat out vec4 vC;flat out float vF,vR;flat out vec2 vAx;flat out vec3 vRc;
 void main(){${PLACE}
@@ -121,7 +123,7 @@ ${PAL}${KIR}void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/
   O=vec4(air(c,P),1.);}`,{map:1,u:this.uf});
     /* uzak şehir: kaplama okumadan, ortalama cephe rengiyle; ufka kadar bina bunun sayesinde ucuz */
     this.mu=mat(VS+PAL+KIR+`out vec3 vP;flat out vec3 vW,vT;flat out vec2 vO;out float vY;flat out float vH,vR;
-void main(){${PLACE}
+void main(){${PLACE.replace('vec3 l=position;','vec3 l=position;{vec2 e=uCam.xz-org.xz-vec2(A.x-64.,A.y-64.);l.x*=e.x*cs+e.y*sn<0.?-1.:1.;l.z*=-e.x*sn+e.y*cs<0.?-1.:1.;}')}
   int st=int(aC.x+.5)&7;float sd=aC.y,cl=fract(aC.z/255.*7.31+sd*.137),hist=st==1?1.:0.;vec3 base=(st==6?yal(cl):pal(cl,hist))*(.90+.30*fract(sd*.713)),q2=satl(org.xz+vec2(A.x-64.,A.y-64.),0.);bool sac;
   float dil=fract(sd*.291+.13);vec3 tc=mix(mix(vec3(.090,.150,.190),vec3(.250,.290,.315),fract(sd*.17)),vec3(.230,.210,.175),step(.88,fract(sd*.61))),fc2=dil<.30?mix(vec3(.30),vec3(.50),fract(sd*.53)):dil<.55?vec3(.60,.59,.56):dil<.80?mix(vec3(.56,.52,.45),vec3(.62,.61,.59),fract(sd*.53)):vec3(.10,.105,.11);
   vW=st==2?mix(tc,fc2,dil<.30?.17:dil<.55?.40:dil<.80?.34:.22):st==3?base*.80+.06:mix(base*.96,vec3(.085,.10,.12),st==1?.20:.27);
@@ -133,7 +135,7 @@ void main(){vec3 P=vP,V=uCam-P;float ds=length(V);V/=ds;vec3 N=normalize(cross(d
   a*=1.-uWet*.22;float nl=max(dot(N,uSun),0.),cs=cloudSh(P);vec3 c=a*(uSunC*nl*cs+ambient(N)*ao);
   if(vO.x>.5&&!tp){float f=.04+.96*pow(1.-max(dot(N,V),0.),5.);c+=skyL(reflect(-V,N),2.5)*f*.6;}
   if(uLamp>.02&&!tp)c+=vec3(1.,.68,.38)*uLamp*.13*(.18+1.1*fract(vO.y*.37))*.55;
-  c=mix(vec3(.010,.013,.018)*(1.-.93*uNight+uSunC.g*.6),c,vR);O=vec4(air(c,P),1.);}`,{map:1});
+  c=mix(vec3(.010,.013,.018)*(1.-.93*uNight+uSunC.g*.6),c,vR);O=vec4(air(c,P),1.);}`,{map:1,side:T.DoubleSide});
     this.mz=mat(VS+`invariant gl_Position;void main(){${PLACE}gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);if(gr<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,'void main(){O=vec4(1);}',{colorWrite:false});
     this.ms=mat(VS+`void main(){${PLACE}gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);if(gr<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,'void main(){O=vec4(1);}',{colorWrite:false,side:T.DoubleSide});
     this.sph=new T.Sphere();this.fru=new T.Frustum();this.pm=new T.Matrix4()}
@@ -162,7 +164,7 @@ void main(){vec3 P=vP,V=uCam-P;float ds=length(V);V/=ds;vec3 N=normalize(cross(d
     yield;const o2={ci,cj,x:x0,z:z0,n,a,b,c,op,rv:0,mos,top:ymax,uzak};
     if(n){const mk=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',this.u.p);g.setAttribute('face',this.u.k);g.setIndex(this.idx||(this.idx=new T.BufferAttribute(new Uint16Array(this.u.id),1)));return g},g=mk(),ga=new T.InstancedBufferAttribute(a,4),gb=new T.InstancedBufferAttribute(b,4),gc=new T.InstancedBufferAttribute(c,4);
       g.setAttribute('aA',ga);g.setAttribute('aB',gb);g.setAttribute('aC',gc);g.instanceCount=n;const g2=new T.InstancedBufferGeometry();g2.setAttribute('position',this.us.p);g2.setAttribute('face',this.us.k);g2.setIndex(this.us.id);g2.setAttribute('aA',ga);g2.setAttribute('aB',gb);g2.setAttribute('aC',gc);
-      const g3=new T.InstancedBufferGeometry();g3.setAttribute('position',this.us.p);g3.setAttribute('face',this.us.k);g3.setIndex(this.us.id);g3.setAttribute('aA',ga);g3.setAttribute('aB',gb);g3.setAttribute('aC',gc);const me=o2.me=new T.Mesh(g,this.m),sh=o2.sh=new T.Mesh(g2,this.ms);for(const q of[me,sh]){q.frustumCulled=false;q.matrixAutoUpdate=false;q.matrixWorld.identity();q.matrixWorld.elements[12]=x0;q.matrixWorld.elements[14]=z0;q.visible=false}sh.layers.enable(1);sh.layers.enable(2);const mf=o2.mf=new T.Mesh(g3,this.mu),mz=o2.mz=uzak?null:new T.Mesh(g,this.mz);for(const q of[mf,mz])if(q){q.frustumCulled=false;q.matrixAutoUpdate=false;q.matrixWorld=me.matrixWorld;q.visible=false;this.g.solid.add(q)}if(mz)mz.renderOrder=-5;this.g.solid.add(me);this.g.shA.add(sh)}
+      const g3=new T.InstancedBufferGeometry();g3.setAttribute('position',this.uf3.p);g3.setAttribute('face',this.uf3.k);g3.setIndex(this.uf3.id);g3.setAttribute('aA',ga);g3.setAttribute('aB',gb);g3.setAttribute('aC',gc);const me=o2.me=new T.Mesh(g,this.m),sh=o2.sh=new T.Mesh(g2,this.ms);for(const q of[me,sh]){q.frustumCulled=false;q.matrixAutoUpdate=false;q.matrixWorld.identity();q.matrixWorld.elements[12]=x0;q.matrixWorld.elements[14]=z0;q.visible=false}sh.layers.enable(1);sh.layers.enable(2);const mf=o2.mf=new T.Mesh(g3,this.mu),mz=o2.mz=uzak?null:new T.Mesh(g,this.mz);for(const q of[mf,mz])if(q){q.frustumCulled=false;q.matrixAutoUpdate=false;q.matrixWorld=me.matrixWorld;q.visible=false;this.g.solid.add(q)}if(mz)mz.renderOrder=-5;this.g.solid.add(me);this.g.shA.add(sh)}
     this.total+=n;return o2}
   drop(k){const c=this.ch.get(k);if(c.me){this.g.solid.remove(c.me,c.mf);if(c.mz)this.g.solid.remove(c.mz);this.g.shA.remove(c.sh);c.me.geometry.dispose();c.mf.geometry.dispose();c.sh.geometry.dispose()}this.total-=c.n;this.ch.delete(k);this.dirtyM=1}
   /* yakından uzağa üret; bütçe: bu karede en çok kaç parça */
@@ -172,7 +174,7 @@ void main(){vec3 P=vP,V=uCam-P;float ds=length(V);V/=ds;vec3 N=normalize(cross(d
   /* bakılan taraf ayrıntılı çizilir, arkada kalan yalnızca gölgesini bırakır */
   tick(dt,cam){this.pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fru.setFromProjectionMatrix(this.pm);const C=U.uCam.value;let dr=0;this.vis=0;
     for(const c of this.ch.values()){if(!c.me)continue;const X=c.x+CH/2,Z=c.z+CH/2,d=Math.max(0,Math.hypot(X-C.x,Z-C.z)-CH*.6);this.sph.center.set(X,c.top*.5,Z);this.sph.radius=760+c.top*.5;const see=d<this.R&&this.fru.intersectsSphere(this.sph);
-      c.rv=this.shade?clamp(c.rv+(see?dt*3.2:-dt*1.4)):1;const f=clamp(1.55-d/this.R*1.25),fr=f>=1?1.2:f;{const on=see&&f>0,uz=c.uzak||d>this.uz;c.me.visible=on&&!uz;c.mf.visible=on&&uz;if(c.mz)c.mz.visible=on&&d<420}if(see){const e=c.me.matrixWorld.elements;e[0]=c.rv;e[5]=fr;{const n=Math.max(1,Math.ceil(c.n*Math.min(1,fr)));if(c.mf.visible)c.mf.geometry.instanceCount=n;else c.me.geometry.instanceCount=n;dr+=n}this.vis++}}
+      c.rv=this.shade?clamp(c.rv+(see?dt*3.2:-dt*1.4)):1;const f=clamp(1.55-d/this.R*1.25)*Math.min(1,(this.uz*1.7/Math.max(d,1))**.8+.02),fr=f>=1?1.2:f;{const on=see&&f>0,uz=c.uzak||d>this.uz;c.me.visible=on&&!uz;c.mf.visible=on&&uz;if(c.mz)c.mz.visible=on&&d<420}if(see){const e=c.me.matrixWorld.elements;e[0]=c.rv;e[5]=fr;{const n=Math.max(1,Math.ceil(c.n*Math.min(1,fr)));if(c.mf.visible)c.mf.geometry.instanceCount=n;else c.me.geometry.instanceCount=n;dr+=n}this.vis++}}
     this.drawn=dr}
   /* uzak gölge haritasına yalnız görüş alanına gölgesi düşebilecek parçalar girer */
   shadowSet(i,f,r){for(const c of this.ch.values()){if(!c.sh)continue;const X=c.x+CH/2,Z=c.z+CH/2,d=Math.hypot(X-f.x,Z-f.z);let on=d<(i?r+CH*.6:r*1.2+CH*.75);if(on&&i&&d>1500){this.sph.center.set(X,c.top*.5,Z);this.sph.radius=1150;on=this.fru.intersectsSphere(this.sph)}c.sh.visible=on;if(on){const fr=i===1?(d<1600?.62:.40):1.2;c.sh.matrixWorld.elements[5]=fr;c.sh.geometry.instanceCount=Math.max(1,Math.ceil(c.n*Math.min(1,fr)))}}}
