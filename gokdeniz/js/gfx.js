@@ -5,7 +5,7 @@ import {clamp} from './map.js';
 /* k: görüntü ölçeği, c: bulut ölçeği, r: şehir yarıçapı */
 export const LEVELS={
   dusuk:{name:'Düşük',k:.88,c:.3,cs:20,cl:3,vf:0,ao:0,ms:0,sh:1024,tap:4,r:9500,tree:.35,grid:80,ssr:0,mb:0,det:0,zem:[1024,1024,1024],koru:2600,car:110,mid:0,cep:170,fs:6,ta:0},
-  orta:{name:'Orta',k:.9,c:.36,cs:28,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:12000,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,mid:1,cep:320,fs:4,ta:1},
+  orta:{name:'Orta',k:.82,c:.36,cs:28,cl:4,vf:8,ao:6,ms:0,sh:1024,tap:6,r:12000,tree:.65,grid:128,ssr:14,mb:6,det:1,zem:[2048,2048,2048],koru:5000,car:260,mid:1,cep:320,fs:4,ta:1},
   yuksek:{name:'Yüksek',k:1,c:.36,cs:40,cl:4,vf:12,ao:8,ms:0,sh:2048,tap:9,r:15000,tree:1,grid:128,ssr:22,mb:8,det:1,zem:[2048,2048,2048],koru:7500,car:420,mid:1,cep:480,fs:3,ta:1},
   ultra:{name:'Ultra',k:1,c:.5,cs:60,cl:5,vf:18,ao:12,ms:0,sh:2048,tap:14,r:19000,tree:1.4,grid:192,ssr:36,mb:12,det:1,zem:[4096,2048,2048],koru:11000,car:700,mid:1,cep:700,fs:2,ta:1}};
 export class Gfx{

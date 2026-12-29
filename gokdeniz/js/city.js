@@ -90,11 +90,11 @@ ${PAL}${KIR}void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/
       if(st>=5){a*=mix(1.,.80+.25*step(.12,fract(y*4.5)),k);}
       if(t==5u){a=mix(a,base*vec3(1.2,1.1,1.)*.9,.6);ao*=mix(1.,.8,smoothstep(.25,0.,min(uv.x,bw-uv.x))*k);}
       /* yakın plan sıva: denizlik altı akıntı izi, çatlak, dökülüp altından tuğla görünen yer, taneli yüzey */
-      {float yk=smoothstep(.16,.02,px)*(1.-op),dk=smoothstep(.45,.08,px)*(1.-op);if(dk>0.){float ey=c.y-s.y-uv.y,ax=texture(uNoise,vec2(vQ.x*2.3+sd*.7,y*.045)).r,yn=t==0u?0.:smoothstep(s.x+.10,s.x-.05,abs(uv.x-c.x))*smoothstep(-.02,.05,ey)*smoothstep(1.7,.05,ey);a*=1.-dk*yn*smoothstep(.36,.72,ax)*.46;
+      {float yk=smoothstep(.07,.015,px)*(1.-op),dk=smoothstep(.24,.06,px)*(1.-op);if(dk>0.){float ey=c.y-s.y-uv.y,ax=texture(uNoise,vec2(vQ.x*2.3+sd*.7,y*.045)).r,yn=t==0u?0.:smoothstep(s.x+.10,s.x-.05,abs(uv.x-c.x))*smoothstep(-.02,.05,ey)*smoothstep(1.7,.05,ey);a*=1.-dk*yn*smoothstep(.36,.72,ax)*.46;
         vec4 b1=texture(uNoise,vec2(vQ.x,y)/3.7+sd*.13),b2=texture(uNoise,vec2(vQ.x,y)/.83);float es=fract(sd*.713);a*=1.-dk*.10*smoothstep(.45,.75,b1.a)*smoothstep(6.,.5,y+4.*es);a=mix(a,mix(base*1.05,vec3(.42,.41,.39),.25),dk*smoothstep(.80,.815,b1.r)*step(.55,es)*.45);
         float cz=abs(b1.r-.5+(b2.r-.5)*.08);a*=1.-yk*.55*smoothstep(.0055,.0012,cz)*step(.35,es);
         float dok=smoothstep(.72,.735,b1.g*.35+b1.a*.62+.06*b2.r)*step(.72,es);if(dok>0.&&st!=6){vec2 q=vec2(vQ.x/.24+.5*mod(floor(y/.085),2.),y/.085);float dz=max(smoothstep(.42,.48,abs(fract(q.x)-.5)),smoothstep(.36,.46,abs(fract(q.y)-.5)));vec3 tu=mix(vec3(.235,.115,.075),vec3(.30,.165,.11),hash2(ivec2(floor(q))+900,4));a=mix(a,mix(tu,vec3(.27,.25,.22),dz*smoothstep(.05,.015,px)),dok*dk*.9);ao*=1.-.25*dok*dk;}
-        vec2 e=vec2(.006,0);vec2 bq=vec2(vQ.x,y)/.83;vec2 gd=vec2(texture(uNoise,bq+e).g-b2.g,texture(uNoise,bq+e.yx).g-b2.g)*yk*.42;N=normalize(N-T*gd.x-vec3(0,gd.y,0));a*=mix(1.,.84+.32*b2.g,yk);}}
+        if(yk>0.){vec2 e=vec2(.006,0);vec2 bq=vec2(vQ.x,y)/.83;vec2 gd=vec2(texture(uNoise,bq+e).g-b2.g,texture(uNoise,bq+e.yx).g-b2.g)*yk*.42;N=normalize(N-T*gd.x-vec3(0,gd.y,0));a*=mix(1.,.84+.32*b2.g,yk);}}}
       gl=op*in2;ao*=mix(1.,.45,op*(1.-in2)*k);
       vec2 w=(u2-c)/s;float cur=hash2(ivec2(int(bay)+9,int(fl)+90),int(sd)+3);
       vec3 gc=vec3(.035,.045,.055);
@@ -105,9 +105,9 @@ ${PAL}${KIR}void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/
         float inl=mix(.055,.0,h.z/bs.z*.5);
          if(t==9u&&st!=4){ /* vitrin: raflar, sıra sıra mal, tavan lambası */
            int ii=int(bay)*3+int(sd);wl=mix(vec3(.62,.58,.50),vec3(.70,.70,.68),hs);rc=th==tt.y?(rd.y<0.?vec3(.32,.29,.25)*(.8+.4*step(0.,(fract(h.x/.6)-.5)*(fract(h.z/.6)-.5))):vec3(.75)):wl;
-           vec2 rf=vec2(th==tt.z?h.x:h.z,h.y);if(th!=tt.y&&h.y<2.25){float ra=fract(rf.y/.45),e=smoothstep(.07,.03,ra);vec2 g=vec2(rf.x/.17,rf.y/.45);float q=hash2(ivec2(floor(g))+60,ii);vec3 mc=.5+.5*cos(6.28*(q*.8+fract(hs*7.)+vec3(0.,.30,.62)));float bo=step(ra,.30+.52*fract(q*17.))*step(.09,ra)*step(abs(fract(g.x)-.5),.40);rc=mix(vec3(.12,.10,.085),mix(mc,vec3(.62,.58,.52),.42),bo);rc=mix(rc,vec3(.55,.50,.44),e);}
+           vec2 rf=vec2(th==tt.z?h.x:h.z,h.y);if(th!=tt.y&&h.y<2.25){float ra=fract(rf.y/.45),e=smoothstep(.07,.03,ra);vec2 g=vec2(rf.x/.17,rf.y/.45);float q=hash2(ivec2(floor(g))+60,ii);float mk=fract(q*13.7);vec3 mc=mk<.22?vec3(.72,.68,.58):mk<.38?vec3(.46,.10,.07):mk<.52?vec3(.30,.20,.11):mk<.64?vec3(.62,.47,.16):mk<.76?vec3(.13,.19,.29):mk<.88?vec3(.17,.26,.13):vec3(.12);mc*=.75+.5*fract(q*41.);float bo=step(ra,.30+.52*fract(q*17.))*step(.09,ra)*step(abs(fract(g.x)-.5),.40);rc=mix(vec3(.12,.10,.085),mix(mc,vec3(.62,.58,.52),.42),bo);rc=mix(rc,vec3(.55,.50,.44),e);}
            if(th==tt.y&&rd.y>0.)rc+=5.*step(abs(h.x/bs.x-.5),.10);inl=.10;
-           /* öndeki alçak teşhir tezgâhı */float zt=.55/max(rd.z,.02),yt=ro.y+rd.y*zt;if(yt<.95&&zt<th){float xx=ro.x+rd.x*zt,q=hash2(ivec2(int(floor(xx/.24))+60,3),ii);rc=yt>.62?mix(.5+.5*cos(6.28*(q+vec3(.05,.28,.55))),vec3(.6),.2)*step(yt,.70+.25*fract(q*9.)):vec3(.34,.29,.24);inl=.13;}
+           /* öndeki alçak teşhir tezgâhı */float zt=.55/max(rd.z,.02),yt=ro.y+rd.y*zt;if(yt<.95&&zt<th){float xx=ro.x+rd.x*zt,q=hash2(ivec2(int(floor(xx/.24))+60,3),ii);rc=yt>.62?mix(vec3(.50,.16,.07),mix(vec3(.55,.42,.14),vec3(.22,.32,.10),fract(q*5.)),fract(q*3.))*step(yt,.70+.25*fract(q*9.)):vec3(.34,.29,.24);inl=.13;}
            em+=rc*mix(.045,.075*step(.42,hash2(ivec2(int(bay),9),int(sd))),uLamp)*gl;}
          gc=rc*inl*(.4+uSunC.g*.25);em+=(t==9u?0.:1.)*warm*rc*on*1.0*(1.3-h.z/bs.z*.6)*gl;gc=mix(gc,vec3(.52,.50,.46)*.35,step(cur,.38)*step(.25,abs(w.x+(cur-.2)*.8)));}
       else
