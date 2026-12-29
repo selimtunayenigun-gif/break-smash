@@ -153,3 +153,7 @@ html[data-v=motor] .note{bottom:auto;top:calc(56px + var(--st))}.mto .my+.mi2{op
 @media (max-height:400px) and (orientation:landscape){.menu{width:320px;grid-template-columns:1fr 1fr;column-gap:14px}.mi{min-height:38px}.mi.cta{grid-column:1/-1}.home{grid-template-columns:320px 1fr}}
 .kaps{position:absolute;top:calc(100px + var(--st));left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2}.kaps .gir,.kaps .gir.mtb{position:static;white-space:nowrap}
 @media (max-width:760px) and (orientation:portrait){.kaps{top:calc(200px + var(--st))}}
+
+.ins{top:calc(122px + var(--st));background:rgba(10,20,25,.62);color:var(--pap);border-radius:8px}.ins small{color:#cfd6d3}.ins.on{background:var(--al,#d3222c)}
+.tb.b{width:66px;height:66px;background:rgba(10,20,25,.34);color:var(--pap)}.tb.b em{font:700 15px/1 inherit;font-family:inherit;font-style:normal;text-shadow:0 1px 3px rgba(6,14,18,.7)}.tb.b.on{background:rgba(240,168,48,.75);color:#14191c}
+@media (max-width:760px) and (orientation:portrait){.ins{top:calc(140px + var(--st))}}
