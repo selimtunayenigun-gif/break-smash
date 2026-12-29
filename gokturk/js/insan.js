@@ -69,6 +69,8 @@ export class Insan{
     /* top */const b=new Build(1);b.s('#f2f2ee',.4);b.dome(.13,.13,0,0,0,10,5);b.s('#22262a',.5);b.box(.1,.02,.1,0,.12,0);this.top=new T.Mesh(b.geo(),w.lm.items[0].m.material);this.top.frustumCulled=false;this.top.visible=false;this.g.solid.add(this.top)}
   sil(){this.L=[];this.mac=null;this.kac=null}
   /* korkutan olay: r içinde olanlar kaçar, çok yakındakiler yere kapanır */
+  /* çevredekiler durup sana döner, el çırpar */
+  seyret(x,z,r){for(const p of this.L){if(p.s!==0&&p.s!==4)continue;if(Math.hypot(p.x-x,p.z-z)<r){p.s=4;p.t=3.5;p.yw=Math.atan2(-(x-p.x),-(z-p.z))}}}
   olay(x,z,r,yakin=0){for(const p of this.L){const d=Math.hypot(p.x-x,p.z-z);if(d<r){p.s=d<yakin?3:1;p.t=d<yakin?7+Math.random()*4:6+Math.random()*7;p.yw=Math.atan2(-(p.x-x),-(p.z-z))+R()*.5;p.hz=4.6+Math.random()*1.8}}
     const M=this.mac;if(M&&!M.pan&&Math.hypot(M.s.x-x,M.s.z-z)<Math.max(M.s.rx,M.s.rz)+15){M.pan=1;M.t=0;for(const o of M.o)o.hz=5.5+Math.random()*2;for(let i=0;i<150;i++){const a=Math.random()*TAU,k=.62;M.o.push({x:Math.cos(a)*M.s.rx*k,z:Math.sin(a)*M.s.rz*k,yw:a,sd:Math.random()*8,ph:Math.random()*6,hz:4.5+Math.random()*2.4,tk:-1,g:i*.03})}const G=this.w.game;if(G.mode==='serbest'){G.polis.suc(45,x,z,M.s.name+' bombalandı');G.ui.toast('Maç durdu, tribünler boşalıyor')}return 1}return 0}
   /* çevredeki kaldırım parçaları; yer değişince yenilenir */
