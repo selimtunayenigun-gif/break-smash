@@ -170,3 +170,14 @@ html[data-v=motor] .note{bottom:auto;top:calc(100px + var(--st))}.mto .my+.mi2{o
 .eyl{max-height:calc(100vh - 110px - var(--sb) - var(--st));flex-wrap:wrap-reverse;align-content:flex-start}
 .touch .mto:not(.yy) .eyl{max-height:calc(100vh - 215px - var(--sb) - var(--st))}
 @media (max-height:480px){.touch .kaps{bottom:calc(40px + var(--sb))}}
+/* telefon: gaz kolu belli olsun, yazılar üst üste binmesin */
+.touch .thr{opacity:1;width:54px;height:150px}.touch .thr i{left:22px;width:10px;border-radius:5px;background:linear-gradient(0deg,var(--bal) calc(var(--t)*100%),rgba(10,20,25,.46) 0);box-shadow:0 0 0 1.5px rgba(246,241,231,.55)}.touch .thr.dn i{left:21px;width:12px}.touch .thr b{left:10px;width:34px;height:14px;border-radius:5px;box-shadow:0 1px 4px rgba(6,14,18,.55)}.thr em{display:none}.touch .thr em{display:block;position:absolute;left:0;right:0;top:100%;text-align:center;font-style:normal;font-weight:700;font-size:13px;text-shadow:0 1px 3px rgba(6,14,18,.8)}.touch .thr span{right:52px}
+.thr.cag b{animation:cag 1s infinite alternate}.tb.cag{color:var(--ink);background:var(--pap);animation:cag .7s infinite alternate}@keyframes cag{to{box-shadow:0 0 0 7px rgba(240,168,48,.6)}}
+.radio{width:max-content}.tb{background:rgba(10,20,25,.26)}
+@media (max-width:760px) and (orientation:portrait){.touch .goal{width:calc(100vw - 180px);top:calc(74px + var(--st))}.touch .radio{top:calc(158px + var(--st));max-width:92vw}.touch .thr{bottom:calc(236px + var(--sb));height:160px}.jh{left:14px;right:auto;width:120px;line-height:1.25}}
+@media (max-width:760px) and (orientation:portrait){.touch .thr{bottom:calc(190px + var(--sb));height:140px}}
+@media (max-height:480px) and (orientation:landscape){.touch .gir.ins{left:auto;right:calc(60px + var(--sr));top:calc(64px + var(--st));padding:6px 10px;font-size:14px}.touch .gir.ins small{font-size:11.5px}}
+@media (max-width:760px) and (orientation:portrait){.tb.x{right:84px;bottom:142px}.tb.m{right:146px;bottom:148px}.touch .gir.ins{top:calc(212px + var(--st));padding:6px 12px;font-size:14px}}
+@media (max-width:760px) and (orientation:portrait){.touch .radio{left:12px;right:auto;transform:none;max-width:calc(100vw - 84px)}.touch .ban{top:calc(212px + var(--st))}}
+@media (max-height:480px) and (orientation:landscape){.touch .radio{top:auto;bottom:calc(36px + var(--sb));max-width:min(300px,38vw);left:47%;pointer-events:none;font-size:13px;padding:6px 12px}.touch .fly:has(.kaps .gir:not([hidden])) .radio{bottom:auto;top:calc(104px + var(--st))}}
+@media (max-height:480px) and (orientation:landscape){.jh{left:16px;right:auto;width:120px;line-height:1.25}}

@@ -34,7 +34,7 @@ export class Craft{
     /* istenen açısal hız (gövde ekseninde): x burun yukarı, y burun sola, z sola yatış */
     let wx,wy,wz;const pr=Math.min(s.pitch,s.g*G/Math.max(V,30));
     if(this.assist){const air=clamp(this.agl/12),fl=1-this.ground,bk=this.bank,mb=1.28,bt=clamp(I.r,-1,1)*mb*Math.max(.12,fl*air);const p=clamp((bt-bk)*3.4,-s.roll,s.roll);
-      let th=this.pitch,om=clamp(G*Math.tan(clamp(bk,-1.33,1.33))/clamp(V,45,190)*(1.55+.75*clamp((V-55)/70))*clamp(s.g/7.6,.85,1.4),-s.g*G*.95/Math.max(V,40),s.g*G*.95/Math.max(V,40))*fl+I.y*.32*(this.ground?0:1);let td=I.p*pr*.92;if(td>0)td*=clamp((1.32-th)*3);else td*=clamp((1.32+th)*3);
+      let th=this.pitch,om=clamp(G*Math.tan(clamp(bk,-1.33,1.33))/clamp(V,45,190)*(1.55+.75*clamp((V-55)/70))*clamp(s.g/7.6,.85,1.4),-s.g*G*.95/Math.max(V,40),s.g*G*.95/Math.max(V,40))*fl+I.y*.32*(this.ground?0:1);let td=I.p*pr*.92;/* kolay uçuş: burun gökyüzüne dikilmez, kol bırakılınca yavaşça ufka döner */if(td>0)td*=clamp((.92-th)*3);else td*=clamp((1.2+th)*3);if(this.duz&&!this.ground&&Math.abs(I.p)<.06){const inis=this.gear>.5&&this.thr<.45,g=Math.asin(clamp(this.v.y/Math.max(V,20),-1,1)),hz=V>s.vs*1.18,h=inis?clamp(g,-.07,.05):this.agl<130?.05:clamp(g,0,.09);let e=g-h;if(!hz)e=Math.max(e,th-.04);if(e<0&&th>.34)e=0;td-=clamp(e*1.5,-.42,.42)}
       if(V<vs*1.3&&th>-.12&&!this.ground)td-=clamp((vs*1.3-V)/(vs*.3))*.45;
       X.set(-f.z,0,f.x);if(X.lengthSq()<1e-4)X.copy(r);X.normalize();Y.set(0,-om,0).addScaledVector(X,td);wx=Y.dot(r);wy=Y.dot(u);wz=-p-0*Y.dot(f);wx=clamp(wx,-pr*1.1,pr*1.25)}
     else{wx=I.p*pr*1.05;wy=-I.y*.5;wz=-I.r*s.roll*clamp(qb/3,.35,1)}
