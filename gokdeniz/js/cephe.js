@@ -71,7 +71,7 @@ void main(){vec3 P=vP,N=normalize(vN),V=uCam-P;float ds=length(V);V/=ds;if(!gl_F
   sil(k){const o=this.cells.get(k);for(const[m,h]of o.L){this.g.solid.remove(m);this.g.shA.remove(h);m.geometry.dispose()}this.n-=o.n;this.cells.delete(k)}
   tick(p,all){const R=this.R,cy=this.city,i0=Math.floor((p.x-R+HALF)/DC),i1=Math.floor((p.x+R+HALF)/DC),j0=Math.floor((p.z-R+HALF)/DC),j1=Math.floor((p.z+R+HALF)/DC);let best=null,made=0;const T0=[];
     if(p.y<R+500)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*1024+i;if(this.cells.has(k))continue;const d=Math.hypot((i+.5)*DC-HALF-p.x,(j+.5)*DC-HALF-p.z);if(d>R+90)continue;const ch=cy.ch.get((j>>3)*CN+(i>>3));if(!ch||!ch.me)continue;T0.push([d,k,ch,(j&7)*8+(i&7)])}
-    if(T0.length){T0.sort((a,b)=>a[0]-b[0]);const n=all?999:2;for(const[,k,ch,s]of T0){if(made++>=n)break;this.cells.set(k,this.uret(ch,s))}}
+    if(T0.length){T0.sort((a,b)=>a[0]-b[0]);const n=all?999:2,t0=performance.now();for(const[,k,ch,s]of T0){if(made++>=n||made>1&&!all&&performance.now()-t0>1.5)break;this.cells.set(k,this.uret(ch,s))}}
     for(const[k,o]of this.cells){const d=Math.hypot(o.cx-p.x,o.cz-p.z);if(d>R+260||cy.ch.get(o.c.cj*CN+o.c.ci)!==o.c){this.sil(k);continue}const v=d<R+95&&this.g.sees(o.cx,p.y>200?40:60,o.cz,150);for(const[m]of o.L)m.visible=v}}
   shadowSet(i,f,r){for(const o of this.cells.values()){const v=!i&&Math.hypot(o.cx-f.x,o.cz-f.z)<r*1.2+90;for(const[,h]of o.L)h.visible=v}}
 }

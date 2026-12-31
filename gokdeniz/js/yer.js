@@ -1,5 +1,6 @@
 // Gerçek İstanbul: 4 km'lik parçalar hâlinde akan bina, sokak, alan ve kıyı verisi (Overture/OpenStreetMap).
 // Sokaklar, parklar, sahalar ve otoparklar ekran kartında, kameranın çevresinde gezen üç katmanlı bir zemin haritasına boyanır.
+import {dilim} from './dilim.js';
 import {veri} from './dosya.js';
 import * as T from './lib/three.module.min.js';
 import {U,mat,rt,tri} from './glsl.js';
@@ -39,13 +40,15 @@ export class Yer{
     if(this.t.size>30)for(const[k,t]of this.t)if(Math.hypot(Math.max(t.x-x,0,x-t.x-TS),Math.max(t.z-z,0,z-t.z-TS))>R+7000){for(const f of this.onDrop)f(t);this.t.delete(k)}}
   async need(x,z,R,onp,ms=9000){const L=this.list(x,z,R).filter(([,k])=>!this.ok(k));let n=0;/* bağlantı takılırsa sonsuza dek bekleme: kalan parçalar uçarken gelir */await Promise.race([Promise.all(L.map(([,k])=>this.load(k).then(()=>onp?.(++n/L.length)))),new Promise(r=>setTimeout(r,ms))])}
   /* 4 m'lik doluluk ızgarası: 1 bina, 2 yol, üst bitler alan türü (ağaçlar buna bakar) */
-  occ(t){if(t.occ)return t.occ;const n=1024,o=t.occ=new Uint8Array(n*n);
-    for(const{c,p}of t.areas){const m=p.length/2;let z0=1e9,z1=-1e9;for(let i=0;i<m;i++){z0=Math.min(z0,p[i*2+1]);z1=Math.max(z1,p[i*2+1])}
+  occ(t){if(!t.occ){dilim(t.oj||=this.occK(t),1);t.oj=null}return t.occ}
+  /* dilim dilim kurulur; bitince t.occ olur */
+  *occK(t){let sy=0;const n=1024,o=new Uint8Array(n*n);
+    for(const{c,p}of t.areas){if(!(++sy&15))yield;const m=p.length/2;let z0=1e9,z1=-1e9;for(let i=0;i<m;i++){z0=Math.min(z0,p[i*2+1]);z1=Math.max(z1,p[i*2+1])}
       for(let j=Math.max(0,Math.floor(z0/4));j<=Math.min(n-1,Math.floor(z1/4));j++){const z=j*4+2,X=[];for(let i=0;i<m;i++){const a=i*2,b=(i+1)%m*2,az=p[a+1],bz=p[b+1];if(az>z!==bz>z)X.push(p[a]+(z-az)/(bz-az)*(p[b]-p[a]))}X.sort((a,b)=>a-b);for(let i=0;i+1<X.length;i+=2)for(let k=Math.max(0,Math.round(X[i]/4));k<Math.min(n,Math.round(X[i+1]/4));k++)o[j*n+k]=c<<2}}
-    for(const{c,p}of t.roads){if((c&15)>11||c&32)continue;const r=Math.ceil((half(c)+1)/4-.3),e=r>1?1:0;for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dz=p[i+3]-p[i+1],s=Math.max(1,Math.ceil(Math.hypot(dx,dz)/3.5));for(let k=0;k<=s;k++){const X=(p[i]+dx*k/s)/4|0,Z=(p[i+1]+dz*k/s)/4|0;for(let b=-e;b<=e;b++)for(let a=-e;a<=e;a++){const u=X+a,v=Z+b;if(u>=0&&v>=0&&u<n&&v<n)o[v*n+u]|=2}}}}
-    for(let i=0;i<t.n;i++){const x=(t.xl[i]|t.xh[i]<<8)*.5+(this.cx(t,i)),z=(t.zl[i]|t.zh[i]<<8)*.5+this.cz(t,i),a=t.rot[i]/256*Math.PI/2,c=Math.cos(a),s=Math.sin(a),w=Math.exp(t.w[i]*.0195)+1.5,d=Math.exp(t.d[i]*.0195)+1.5,rx=Math.abs(c)*w+Math.abs(s)*d,rz=Math.abs(s)*w+Math.abs(c)*d;
+    for(const{c,p}of t.roads){if(!(++sy&31))yield;if((c&15)>11||c&32)continue;const r=Math.ceil((half(c)+1)/4-.3),e=r>1?1:0;for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dz=p[i+3]-p[i+1],s=Math.max(1,Math.ceil(Math.hypot(dx,dz)/3.5));for(let k=0;k<=s;k++){const X=(p[i]+dx*k/s)/4|0,Z=(p[i+1]+dz*k/s)/4|0;for(let b=-e;b<=e;b++)for(let a=-e;a<=e;a++){const u=X+a,v=Z+b;if(u>=0&&v>=0&&u<n&&v<n)o[v*n+u]|=2}}}}
+    for(let i=0;i<t.n;i++){if(!(i&255))yield;const x=(t.xl[i]|t.xh[i]<<8)*.5+(this.cx(t,i)),z=(t.zl[i]|t.zh[i]<<8)*.5+this.cz(t,i),a=t.rot[i]/256*Math.PI/2,c=Math.cos(a),s=Math.sin(a),w=Math.exp(t.w[i]*.0195)+1.5,d=Math.exp(t.d[i]*.0195)+1.5,rx=Math.abs(c)*w+Math.abs(s)*d,rz=Math.abs(s)*w+Math.abs(c)*d;
       for(let v=Math.max(0,(z-rz)/4|0);v<=Math.min(n-1,(z+rz)/4|0);v++)for(let u=Math.max(0,(x-rx)/4|0);u<=Math.min(n-1,(x+rx)/4|0);u++){const X=u*4+2-x,Z=v*4+2-z;if(Math.abs(X*c+Z*s)<=w&&Math.abs(-X*s+Z*c)<=d)o[v*n+u]|=1}}
-    return o}
+    t.occ=o;t.oj=null}
   cx(t,i){return this.cell(t,i)%4*1024}
   cz(t,i){return(this.cell(t,i)>>2)*1024}
   cell(t,i){let q=t._c||0;while(i<t.off[q])q--;while(i>=t.off[q+1])q++;return t._c=q}
@@ -130,20 +133,21 @@ export class Zemin{
     yer.onDrop.push(t=>{if(t.pm){for(const m of t.pm){this.s.remove(m);m.geometry.dispose()}t.pm=null}})}
   size(S){S=[...S,S[0]>=2048?1536:896,S[0]>=2048?1024:640];for(let i=0;i<5;i++){const l=this.lv[i];if(l.rt&&l.rt.width===S[i])continue;l.rt?.dispose();l.yd?.dispose();const o={type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:8};l.rt=rt(S[i],S[i],o);l.yd=rt(S[i],S[i],o);this.is=null;this.u['uC'+i].value=l.rt.texture;l.on=0;this.u.uCL.value[i].w=0}}
   /* bir parçanın alan ve yol ağı (bir kez kurulur) */
-  mesh(t){if(t.pm)return t.pm;const M=[],mk=(g,m,o)=>{g.boundingSphere=new T.Sphere();const e=new T.Mesh(g,m);e.frustumCulled=false;e.matrixAutoUpdate=false;e.matrixWorld.identity();e.matrixWorld.elements[12]=t.x;e.matrixWorld.elements[14]=t.z;e.renderOrder=o;this.s.add(e);M.push(e);return e};
-    {const P=[],Q=[],Y=[],I=[];for(const{c,p}of t.areas){const n=p.length/2,v=[];let b=0,a=0;for(let i=0;i<n;i++){v.push(new T.Vector2(p[i*2],p[i*2+1]));const j=(i+1)%n,dx=p[j*2]-p[i*2],dz=p[j*2+1]-p[i*2+1],l=dx*dx+dz*dz;if(l>b){b=l;a=Math.atan2(dz,dx)}}
+  mesh(t){if(!t.pm){dilim(t.pj||=this.kur(t),1);t.pj=null}return t.pm}
+  *kur(t){let sy=0;const M=[],mk=(g,m,o)=>{g.boundingSphere=new T.Sphere();const e=new T.Mesh(g,m);e.frustumCulled=false;e.matrixAutoUpdate=false;e.matrixWorld.identity();e.matrixWorld.elements[12]=t.x;e.matrixWorld.elements[14]=t.z;e.renderOrder=o;e.visible=false;this.s.add(e);M.push(e);return e};
+    {const P=[],Q=[],Y=[],I=[];for(const{c,p}of t.areas){if(!(++sy&15))yield;const n=p.length/2,v=[];let b=0,a=0;for(let i=0;i<n;i++){v.push(new T.Vector2(p[i*2],p[i*2+1]));const j=(i+1)%n,dx=p[j*2]-p[i*2],dz=p[j*2+1]-p[i*2+1],l=dx*dx+dz*dz;if(l>b){b=l;a=Math.atan2(dz,dx)}}
         const C=Math.cos(a),S=Math.sin(a);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of v){const x=q.x*C+q.y*S,z=-q.x*S+q.y*C;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}const mx=(x0+x1)/2,mz=(z0+z1)/2,sw=c===3&&z1-z0>x1-x0,W=x1-x0,D=z1-z0,k=P.length/2;let F;try{F=T.ShapeUtils.triangulateShape(v,[])}catch{continue}
         for(const q of v){const x=q.x*C+q.y*S-mx,z=-q.x*S+q.y*C-mz;P.push(q.x,q.y);sw?Q.push(z,x,D,W):Q.push(x,z,W,D);Y.push(c)}for(const f of F)I.push(f[0]+k,f[1]+k,f[2]+k)}
       const g=new T.BufferGeometry();g.setAttribute('aP',new T.Float32BufferAttribute(P,2));g.setAttribute('aQ',new T.Float32BufferAttribute(Q,4));g.setAttribute('aT',new T.Float32BufferAttribute(Y,1));g.setIndex(new T.BufferAttribute(new Uint32Array(I),1));mk(g,this.mA,0)}
     {const R=t.roads.filter(r=>(r.c&15)<13&&!(r.c&32));let n=0,m=0;for(const r of R){n+=r.p.length;m+=(r.p.length/2-1)*6}
       const P=new Float32Array(n*2),N=new Float32Array(n*2),S=new Float32Array(n),D=new Uint8Array(n*4),I=new Uint32Array(m);let v=0,q=0;t.ds=0;
-      for(const r of R){const p=r.p,k=p.length/2,w=Math.min(255,Math.round(half(r.c)*8)),cl=r.c&31;if((cl&15)>5)t.ds=q+(k-1)*6;if((cl&15)>4)t.dm=q+(k-1)*6;let s=0,ax=0,az=0;
+      for(const r of R){if(!(++sy&63))yield;const p=r.p,k=p.length/2,w=Math.min(255,Math.round(half(r.c)*8)),cl=r.c&31;if((cl&15)>5)t.ds=q+(k-1)*6;if((cl&15)>4)t.dm=q+(k-1)*6;let s=0,ax=0,az=0;
         for(let i=0;i<k;i++){let bx=0,bz=0;if(i<k-1){bx=p[i*2+2]-p[i*2];bz=p[i*2+3]-p[i*2+1];const l=Math.hypot(bx,bz)||1;bx/=l;bz/=l}else{bx=ax;bz=az}if(!i){ax=bx;az=bz}
           let nx=-(az+bz),nz=ax+bx;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const f=1/Math.max(.55,-nx*bz+nz*bx);if(i)s+=Math.hypot(p[i*2]-p[i*2-2],p[i*2+1]-p[i*2-1]);
           for(let e=0;e<2;e++){P[v*2]=p[i*2];P[v*2+1]=p[i*2+1];N[v*2]=nx*f;N[v*2+1]=nz*f;S[v]=s;D[v*4]=cl;D[v*4+1]=e;D[v*4+2]=w;D[v*4+3]=i===0?0:i===k-1?2:1;v++}
           if(i<k-1){const b=v-2;I[q++]=b;I[q++]=b+1;I[q++]=b+2;I[q++]=b+2;I[q++]=b+1;I[q++]=b+3}ax=bx;az=bz}}
       const g=new T.BufferGeometry();g.setAttribute('aP',new T.BufferAttribute(P,2));g.setAttribute('aN',new T.BufferAttribute(N,2));g.setAttribute('aS',new T.BufferAttribute(S,1));g.setAttribute('aD',new T.BufferAttribute(D,4));g.setIndex(new T.BufferAttribute(I,1));t.ni=q;mk(g,this.mC,1);mk(g,this.mF,2)}
-    return t.pm=M}
+    t.pm=M}
   /* b/n: yalnız b'inci dilim boyanır, sonuncuda yeni harita bir kerede görünür; kare atlamaz */
   paint(i,x,z,b=0,n=0){const l=this.lv[i],R=this.g.R,S=l.rt.width,hd=n?l.yd:l.rt,son=!n||b===n-1;this.uL.value.set(x,z,l.h,2*l.h/S);for(const t of this.yer.t.values()){const v=t.x<x+l.h&&t.x+TS>x-l.h&&t.z<z+l.h&&t.z+TS>z-l.h;if(!v){if(t.pm)for(const m of t.pm)m.visible=false;continue}const M=this.mesh(t);M[0].visible=M[1].visible=i!==2;M[2].visible=true;M[2].geometry.setDrawRange(i===2?t.dm||0:0,Infinity)}
     const p=R.getRenderTarget(),y0=n?Math.floor(S*b/n):0,y1=n?Math.floor(S*(b+1)/n):S;hd.scissorTest=!!n;hd.scissor.set(0,y0,S,y1-y0);hd.texture.generateMipmaps=son;R.setRenderTarget(hd);R.setClearColor(0,0);R.clear(true,false,false);R.render(this.s,this.cam);R.setRenderTarget(p);for(const t of this.yer.t.values())if(t.pm)t.pm[2].geometry.setDrawRange(0,Infinity);if(!son)return;l.x=x;l.z=z;l.on=1;l.rev=n?this.is.rev:this.yer.rev;l.t=performance.now();if(n){l.yd=l.rt;l.rt=hd;this.u['uC'+i].value=hd.texture}this.u.uCL.value[i].set(x,z,l.h,1)}
@@ -151,5 +155,6 @@ export class Zemin{
   tick(C,vx=0,vz=0,alt=0,all){const v=Math.hypot(vx,vz)||1,now=performance.now();let b=-1,bs=0;if(all)this.is=null;const J=this.is;if(J){this.paint(J.i,J.x,J.z,J.b,J.n);if(++J.b>=J.n)this.is=null;return}
     for(let i=0;i<5;i++){const l=this.lv[i];if(i===3&&(alt>130||v>75&&alt>25)&&!all||i===4&&(alt>9||v>13&&l.on)&&!all)continue;const k=Math.min(1,v/(i===4?9:i===3?22:120))*l.h*(i===4?.35:i===3?.42:i?.18:.34)/v,x=C.x+vx*k,z=C.z+vz*k;if(all){this.paint(i,x,z);continue}if(!i&&l.on&&alt>1700)continue;
       const d=Math.max(Math.abs(x-l.x),Math.abs(z-l.z))/l.h,s=!l.on?99:d>(i>2?.22:.17)?d*4+1:l.rev!==this.yer.rev&&now-l.t>450?1:0;if(s>bs){bs=s;b=i;this._x=x;this._z=z}}
+    /* yeni inen parçanın ağı önce dilim dilim kurulur, katman sonra boyanır */if(b>=0&&!all){const h=this.lv[b].h+260;for(const t of this.yer.t.values())if(!t.pm&&t.x<this._x+h&&t.x+TS>this._x-h&&t.z<this._z+h&&t.z+TS>this._z-h){if(!dilim(t.pj||=this.kur(t)))return;t.pj=null}}
     if(b>=0){if(!this.lv[b].on)this.paint(b,this._x,this._z);else this.is={i:b,x:this._x,z:this._z,b:0,n:this.lv[b].rt.width>=1536?8:5,rev:this.yer.rev}}}
 }

@@ -1,15 +1,17 @@
 // İnsanlar: kaldırımda yürürler, alçak uçağa bakar el sallarlar, patlamada kaçarlar. Stadyumda maç oynanır; vurulursa maç durur, herkes kaçışır.
 import * as T from './lib/three.module.min.js';
 import {Build} from './build.js';
-import {limb} from './gemi.js';
+import {limb as govde} from './gemi.js';
 import {bas,el} from './yuz.js';
 import {mat} from './glsl.js';
 import {H,clamp} from './map.js';
+import {Dizi,gorur} from './dizi.js';
 import {sokakY as ground} from './gemi.js';
 import {GIYSI,sivil,Iskelet,DUR,yuru,kar} from './adam.js';
 const R=()=>Math.random()*2-1,TAU=6.2832;
 /* d=1 yakın: yüz, el, kıyafet ayrıntısı; d=0 uzak. bölüm: 0 gövde, 1-2 bacak, 3-4 kol, 5 uzun saç, 6 ceket eteği. col.a işareti: ten */
-function geo(d){const b=new Build(1),pt=[],L=d?2:1,P=(k,t)=>{const n=b.p.length/3;for(let i=pt.length;i<n;i++)if(t&&!(b.c[i*4]>250&&b.c[i*4+2]>250))b.c[i*4+3]=128;while(pt.length<n)pt.push(k)};
+/* d: 1 yakın, 0 uzak, −1 çok uzak ve gölge (≈400 üçgen) */
+function geo(d){const uf=d<0,limb=(b,R,n)=>govde(b,uf?R.map(r=>[r[0],r[1],r[2],r[3]*.82,r[4]*.82,...r.slice(5)]):R,uf?0:n);if(uf)d=0;const b=new Build(1),pt=[],L=d?2:1,P=(k,t)=>{const n=b.p.length/3;for(let i=pt.length;i<n;i++)if(t&&!(b.c[i*4]>250&&b.c[i*4+2]>250))b.c[i*4+3]=128;while(pt.length<n)pt.push(k)};
   for(const s of[-1,1]){b.s('#ffff00',.95);limb(b,[[s*.082,.97,0,.088,.108],[s*.092,.84,.0,.086,.098],[s*.098,.68,.0,.071,.080],[s*.10,.50,-.008,.056,.063],[s*.102,.35,.014,.055,.062],[s*.103,.18,.018,.046,.051],[s*.103,.08,.014,.047,.054]],L);const k=s<0?1:2;P(k);b.s('#1b1a19',.6);limb(b,d?[[s*.103,.115,.012,.042,.050],[s*.105,.065,-.022,.045,.092],[s*.108,.036,-.050,.047,.124],[s*.108,.018,-.052,.048,.130]]:[[s*.10,.11,.01,.045,.055],[s*.105,.05,-.05,.048,.125],[s*.105,.0,-.05,.050,.130]],L);if(d){b.s('#c9c6bd',.8);limb(b,[[s*.108,.022,-.052,.051,.134],[s*.108,.0,-.052,.050,.132]],1)}P(k)}
   b.s('#ffff00',.95);limb(b,[[0,.87,0,.146,.104],[0,.95,0,.152,.110],[0,1.03,0,.140,.100]],L);if(d){b.s('#17130f',.5);limb(b,[[0,.985,0,.150,.108],[0,1.015,0,.148,.106]],1)}P(0);b.s('#ffffff',.9);limb(b,[[0,.865,0,.166,.122],[0,.93,0,.164,.122],[0,1.05,0,.152,.110],[0,1.19,-.004,.163,.117],[0,1.32,-.004,.177,.116],[0,1.405,.004,.150,.092],[0,1.455,.008,.082,.068]],L);P(0);
   b.s('#c08a68',.6);if(d){limb(b,[[0,1.44,.008,.056,.056],[0,1.50,.002,.049,.053],[0,1.565,-.008,.046,.051]],1);b.at(0,1.655,-.008,0,h=>bas(h,{ten:'#c08a68',sac:'#ff00ff',kas:'#1d1511',sakal:0,q:.62,duz:1}),.97,.97,.97);P(0,1);
@@ -66,7 +68,7 @@ export class Insan{
     this.m=mat(VS,FSY,{u:this.U,side:T.DoubleSide});
     this.sm=mat(VS,'void main(){O=vec4(1);}',{u:this.U,colorWrite:false,side:T.DoubleSide});{const t=this.kd=new T.DataTexture(new Float32Array(39*4*YK*2),39,YK*2,T.RGBAFormat,T.FloatType);t.needsUpdate=true;this.U.uKm={value:t};this.ym=mat(VY,FSY,{u:this.U,side:T.DoubleSide});this.ys=mat(VY,'void main(){O=vec4(1);}',{u:this.U,colorWrite:false,side:T.DoubleSide});
       this.yk=[0,1].map(k=>{const s=sivil(k),ig=new T.InstancedBufferGeometry();ig.index=s.index;for(const a in s.attributes)ig.setAttribute(a,s.attributes[a]);ig.setAttribute('iC',new T.InstancedBufferAttribute(new Float32Array(YK*2),2).setUsage(T.DynamicDrawUsage));ig.instanceCount=0;const m=new T.Mesh(ig,this.ym),h=new T.Mesh(ig,this.ys);for(const q of[m,h]){q.frustumCulled=false;q.matrixAutoUpdate=false;q.visible=false}h.layers.set(1);this.g.solid.add(m);this.g.shA.add(h);return{ig,m,h,k:0,C:ig.attributes.iC.array}})}
-    this.kat=[[0,this.max]].map(([d,mx])=>{const s=geo(d),ig=new T.InstancedBufferGeometry();ig.index=s.index;for(const a in s.attributes)ig.setAttribute(a,s.attributes[a]);for(const a of['iA','iB'])ig.setAttribute(a,new T.InstancedBufferAttribute(new Float32Array(mx*4),4).setUsage(T.DynamicDrawUsage));ig.instanceCount=0;const m=new T.Mesh(ig,this.m),h=new T.Mesh(ig,this.sm);for(const q of[m,h]){q.frustumCulled=false;q.matrixAutoUpdate=false;q.visible=false}h.layers.set(1);this.g.solid.add(m);this.g.shA.add(h);return{ig,m,h,mx,k:0,A:ig.attributes.iA.array,B:ig.attributes.iB.array}});
+    /* kayıt dizisi; çizilenler: yakında tam gövde, uzakta sade gövde */{const y=()=>new Float32Array(this.max*4);this.kat=[{mx:this.max,k:0,A:y(),B:y()}];this.dz=[0,-1].map(d=>new Dizi(this.g,geo(d),this.max,this.m,this.sm))}
     /* top */const b=new Build(1);b.s('#f2f2ee',.4);b.dome(.13,.13,0,0,0,10,5);b.s('#22262a',.5);b.box(.1,.02,.1,0,.12,0);this.top=new T.Mesh(b.geo(),w.lm.items[0].m.material);this.top.frustumCulled=false;this.top.visible=false;this.g.solid.add(this.top)}
   sil(){this.L=[];this.mac=null;this.kac=null}
   /* korkutan olay: r içinde olanlar kaçar, çok yakındakiler yere kapanır */
@@ -93,7 +95,7 @@ export class Insan{
         else{am=0;po=p.s;if(p.t<0){p.s=0;p.t=30;p.hz=1.3;p.yw=Math.atan2(-p.dx,-p.dz)}}
         const y=p.c?p.c.wy-.10:ground(p.x,p.z);p.y=y+.16;if(Math.hypot(p.x-C.x,p.y-C.y,p.z-C.z)<this.R)yaz(p.x,p.y,p.z,p.yw,am,p.ph,p.sd,po,p,am>.1?p.s===5?1.2:p.s===0||p.s===1?p.hz:0:0)}}
     this.macTick(dt,C,yaz);{let n=0;for(const K of this.yk){const k=K.k;n+=k;K.ig.instanceCount=k;K.m.visible=K.h.visible=k>0;if(k){const t=K.ig.attributes.iC;t.clearUpdateRanges();t.addUpdateRange(0,k*2);t.needsUpdate=true}}if(n)this.kd.needsUpdate=true}
-for(const K of this.kat){const k=K.k;K.ig.instanceCount=k;K.m.visible=K.h.visible=k>0;if(k)for(const a of['iA','iB']){const t=K.ig.attributes[a];t.clearUpdateRanges();t.addUpdateRange(0,k*4);t.needsUpdate=true}}}
+{const{k,A,B}=K0,F=this.fru,D=this.dz,Sr=(this.g.near||60)*1.2+40,L2=(this.sade?32:60)**2,U2=(this.sade?170:1e4)**2;for(const d of D)d.bos();for(let e=0;e<k*4;e+=4){const dx=A[e]-C.x,dy=A[e+1]-C.y,dz=A[e+2]-C.z,d2=dx*dx+dy*dy+dz*dz;if(d2>U2)continue;if(d2<64||gorur(F,A[e],A[e+1]+.9,A[e+2],1.6))D[d2<L2?0:1].koy(0,A,B,e);if(d2<Sr*Sr)D[d2<L2&&!this.sade?0:1].koy(1,A,B,e)}for(const d of D)d.bit()}}
   /* yakın yayanın iskeleti: adım evresi gidilen yola bağlı, duruşlar yumuşak geçer */
   yakin(Y,kd,x,y,z,yw,sd,po,q,v,dt){const g=Math.min(1,v/1.3),k=clamp((v-2.2)/2),cy=2*(.34+.16*k)*Math.max(.2,g)/(.62-.22*k);q.u=((q.u??sd)+dt*v/cy)%1;let o;const t=this.zt+sd*9;
     if(v>.15)o=yuru(q.u,v,t);else{o=BEK[po===4?3:(sd*17|0)%4].slice();const n=Math.sin(t*1.4)*.004,w=Math.sin(t*.43)*.018;o[0]+=w;o[1]+=n;o[6]+=Math.sin(t*.31)*.35*(1-Math.min(1,Math.abs(o[5])*3));o[16]+=n;o[19]+=n}

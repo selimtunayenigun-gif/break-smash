@@ -119,7 +119,7 @@ void main(){vec2 u=vUv;
   sees(x,y,z,r){this.sp.center.set(x,y,z);this.sp.radius=r;return this.fr.intersectsSphere(this.sp)}
   /* gölge: 0 yakın (uçak ve çevresi), 1 uzak (şehir) */
   shadows(focus){const on=U.uSunC.value.y>.002;U.uShOn.value=on?1:0;if(!on)return;const R=this.R,S=U.uSun.value;
-    for(let i=0;i<this.sm.length;i++){if(i===1&&this.shF%this.q.fs)continue;if(i===2&&this.shF>3&&(this.shF+1)%2)continue;const r=i===2?820:i?3600:this.near||190,c=this.lc[i],n=this.q.sh,f=focus.clone();if(i===1)f.y=60;else if(i===2){const w=this.fw=this.fw||new T.Vector3();w.set(0,0,-1).transformDirection(this.cam.matrixWorld);f.copy(this.cam.position).addScaledVector(w.setY(0).normalize(),560);f.y=60}
+    /* ağır iki kademe hiç aynı kareye düşmez: iş karelere eşit dağılır, düzenli takılma olmaz */const hf=this.hafif,P=hf?8:4,F=this.shF,kes=F<4||this.cut;for(let i=0;i<this.sm.length;i++){if(i===1&&!kes&&F%P)continue;if(i===2&&!kes&&F%P!==P/2)continue;const r=i===2?820:i?(hf?2400:3600):this.near||190,c=this.lc[i],n=this.q.sh,f=focus.clone();if(i===1)f.y=60;else if(i===2){const w=this.fw=this.fw||new T.Vector3();w.set(0,0,-1).transformDirection(this.cam.matrixWorld);f.copy(this.cam.position).addScaledVector(w.setY(0).normalize(),560);f.y=60}
       c.up.set(0,1,0);if(Math.abs(S.y)>.98)c.up.set(1,0,0);c.position.copy(f).addScaledVector(S,i?9000:2500);c.lookAt(f);c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();
       /* harita ızgarasına oturt: gölge kenarı uçarken titremesin */
       const e=c.matrixWorld.elements,t=2*r/n,X=f.x*e[0]+f.y*e[1]+f.z*e[2],Y=f.x*e[4]+f.y*e[5]+f.z*e[6],ox=X-Math.round(X/t)*t,oy=Y-Math.round(Y/t)*t;
