@@ -181,3 +181,6 @@ html[data-v=motor] .note{bottom:auto;top:calc(100px + var(--st))}.mto .my+.mi2{o
 @media (max-width:760px) and (orientation:portrait){.touch .radio{left:12px;right:auto;transform:none;max-width:calc(100vw - 84px)}.touch .ban{top:calc(212px + var(--st))}}
 @media (max-height:480px) and (orientation:landscape){.touch .radio{top:auto;bottom:calc(36px + var(--sb));max-width:min(300px,38vw);left:47%;pointer-events:none;font-size:13px;padding:6px 12px}.touch .fly:has(.kaps .gir:not([hidden])) .radio{bottom:auto;top:calc(104px + var(--st))}}
 @media (max-height:480px) and (orientation:landscape){.jh{left:16px;right:auto;width:120px;line-height:1.25}}
+/* telefonda motosiklet hızı: gövdenin üstünde değil, sol altta */
+@media (max-width:620px){.mto .mh{left:18px;right:auto;transform:none;text-align:left;bottom:calc(30px + var(--sb))}}
+@media (max-width:760px) and (orientation:portrait){.touch .goal{left:140px;right:64px;width:auto;transform:none}}
