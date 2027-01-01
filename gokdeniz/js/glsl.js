@@ -5,11 +5,11 @@ export const U={
   uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Vector3(3,3,3)},uCam:{value:new T.Vector3()},uTime:{value:0},uNight:{value:0},uLamp:{value:0},uWet:{value:0},
   uSky:{value:null},uAir:{value:new T.Vector4(2e-5,1300,0,120)},uSh0:{value:null},uSh1:{value:null},uSh2:{value:null},uShM2:{value:new T.Matrix4()},uMid:{value:0},uShM0:{value:new T.Matrix4()},uShM1:{value:new T.Matrix4()},uShOn:{value:1},
   uWeather:{value:null},uCloud:{value:new T.Vector4(.45,1400,3000,0)},uWind:{value:new T.Vector2()},uGround:{value:null},uHeight:{value:null},uSat:{value:null},uShore:{value:null},uNoise:{value:null},uN3:{value:null},
-  uRes:{value:new T.Vector2(1,1)},uNF:{value:new T.Vector2(1.5,90000)},uFlash:{value:new T.Vector4(0,0,0,0)},uDim:{value:1},uSc:{value:Array.from({length:10},()=>new T.Vector4())},uScN:{value:0},uRz:{value:new T.Vector4(0,0,0,0)},uOda:{value:0},uFr:{value:0}};
+  uRes:{value:new T.Vector2(1,1)},uNF:{value:new T.Vector2(1.5,90000)},uFlash:{value:new T.Vector4(0,0,0,0)},uFlC:{value:new T.Vector3(1,.55,.2)},uDim:{value:1},uSc:{value:Array.from({length:10},()=>new T.Vector4())},uScN:{value:0},uRz:{value:new T.Vector4(0,0,0,0)},uOda:{value:0},uFr:{value:0}};
 export const HEAD=`
 precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2DShadow;
 #define PI 3.14159265
-uniform vec3 uSun,uSunC,uCam;uniform float uTime,uNight,uLamp,uWet,uShOn,uDim;uniform sampler2D uSky,uWeather,uNoise;uniform vec4 uAir,uCloud,uFlash;uniform vec2 uWind,uRes,uNF;
+uniform vec3 uSun,uSunC,uCam,uFlC;uniform float uTime,uNight,uLamp,uWet,uShOn,uDim;uniform sampler2D uSky,uWeather,uNoise;uniform vec4 uAir,uCloud,uFlash;uniform vec2 uWind,uRes,uNF;
 uniform sampler2DShadow uSh0,uSh1,uSh2;uniform mat4 uShM0,uShM1,uShM2;uniform float uMid;
 uniform vec4 uSc[10];uniform int uScN;uniform vec4 uRz;uniform float uOda,uFr;
 float sat(float x){return clamp(x,0.,1.);}vec3 sat(vec3 x){return clamp(x,0.,1.);}
@@ -74,7 +74,7 @@ vec3 lit(vec3 P,vec3 N,vec3 V,vec3 alb,float r,float m,float ao,float sh){
   R.y=max(R.y,-.2);
 #endif
   c+=dif*ambient(N)*ao+CEV(P,R,r)*fres(r,nv,f0)*mix(ao,1.,.3);
-  if(uFlash.w>0.){vec3 l=uFlash.xyz-P;float d=dot(l,l);c+=dif*vec3(1.,.55,.2)*uFlash.w*max(dot(N,l/sqrt(d+1.)),0.)/(1.+d*.0009);}
+  if(uFlash.w>0.){vec3 l=uFlash.xyz-P;float d=dot(l,l);c+=dif*uFlC*uFlash.w*max(dot(N,l/sqrt(d+1.)),0.)/(1.+d*.0009);}
   return c;}
 vec2 airOD(vec3 a,vec3 r,float d){float b=1./uAir.y,t=r.y*d*b,I=uAir.x*exp(-max(a.y,0.)*b)*d*(abs(t)<1e-3?1.:(1.-exp(-t))/t);
   b=1./uAir.w;t=r.y*d*b;t=clamp(t,-30.,30.);float F=uAir.z*exp(-max(a.y,0.)*b)*d*(abs(t)<1e-3?1.:(1.-exp(-t))/t);return vec2(I,F);}

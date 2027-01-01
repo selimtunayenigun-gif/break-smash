@@ -13,7 +13,7 @@ export class Hud{
   ln(pts,w=1.6,col=P){const c=this.x;for(const[k,l]of[[INK,w+2],[col,w]]){c.strokeStyle=k;c.lineWidth=l;c.beginPath();for(const s of pts){c.moveTo(s[0],s[1]);for(let i=2;i<s.length;i+=2)c.lineTo(s[i],s[i+1])}c.stroke()}}
   arc(x,y,r,a=0,b=Math.PI*2,w=1.6,col=P){const c=this.x;for(const[k,l]of[[INK,w+2],[col,w]]){c.strokeStyle=k;c.lineWidth=l;c.beginPath();c.arc(x,y,r,a,b);c.stroke()}}
   clear(){this.x.clearRect(0,0,this.w,this.h)}
-  draw(dt,G){const c=this.x,me=G.me,w=this.w,h=this.h;this.clear();if(!me||G.dead&&G.state==='düştü')return;const cam=this.cam=G.g.cam;this.fw=(this.fw||new T.Vector3()).set(0,0,-1).transformDirection(cam.matrixWorld);const tch=G.input.touch,S=clamp(Math.min(w/1100,h/620),.72,1.25);c.lineCap='round';c.lineJoin='round';this.mk=Math.max(0,this.mk-dt*5);this.kl=Math.max(0,this.kl-dt*2);
+  draw(dt,G){const c=this.x,me=G.me,w=this.w,h=this.h;this.clear();if(!me||G.kc?.cam||G.dead&&G.state==='düştü')return;const cam=this.cam=G.g.cam;this.fw=(this.fw||new T.Vector3()).set(0,0,-1).transformDirection(cam.matrixWorld);const tch=G.input.touch,S=clamp(Math.min(w/1100,h/620),.72,1.25);c.lineCap='round';c.lineJoin='round';this.mk=Math.max(0,this.mk-dt*5);this.kl=Math.max(0,this.kl-dt*2);
     const pk=G.cam==='kokpit',cx=w/2,cy=h/2;
     /* nişangâh ve uçuş yolu */
     const a=this.pr(V.copy(me.f).multiplyScalar(900).add(me.p).clone()),v=this.pr(W.copy(me.v).normalize().multiplyScalar(900).add(me.p).clone());
@@ -43,7 +43,7 @@ export class Hud{
     /* gövde */
     const hx=tch?w*.5:28*S+82*S*2+16*S,hy=tch?h-20*S:h-34*S,hw=150*S,x0=tch?hx-hw/2:hx,f=clamp(me.hp/me.hpMax);c.fillStyle=INK;c.fillRect(x0-1,hy-1,hw+2,8*S);c.fillStyle=f<.3?RED:f<.6?AMB:P;c.fillRect(x0,hy,hw*f,6*S);this.t('Gövde %'+Math.ceil(f*100),x0,hy-7*S,11.5*S,'left',P,500);
     /* cephane */
-    const rx=tch?w-24:w-30*S,ry=tch?70:h-66*S;if(!tch){this.t(G.gun.name,rx,ry,13*S,'right',G.jam?RED:P,600);this.t(G.mmax?`${G.mt.name}  ${G.mn}`:'Füzesiz',rx,ry+20*S,13*S,'right',G.mn?P:'#c9b8ae',600);this.t(`Fişek  ${G.flares}`,rx,ry+40*S,13*S,'right',G.flares?P:'#c9b8ae',600)}
+    const rx=tch?w-24:w-30*S,ry=tch?70:h-66*S;if(!tch&&!me.s.cargo){this.t(G.gun.name,rx,ry,13*S,'right',G.jam?RED:P,600);this.t(G.mmax?`${G.mt.name}  ${G.mn}`:'Füzesiz',rx,ry+20*S,13*S,'right',G.mn?P:'#c9b8ae',600);this.t(`Fişek  ${G.flares}`,rx,ry+40*S,13*S,'right',G.flares?P:'#c9b8ae',600)}
     this.mini(G,S,tch);this.yildiz(G,S,tch,cx);
     /* nerede uçtuğun */
     this.nt=(this.nt||0)-dt;if(this.nt<0){this.nt=.5;this.nm=G.yer.name(me.p.x,me.p.z)}const mr=this.mr;if(this.nm)this.t(this.nm,tch?14+(this.safe||0):mr[0]-mr[2],tch?mr[1]+mr[2]+15:mr[1]-mr[2]-10*S,(tch?14:13)*S,'left',P,600);

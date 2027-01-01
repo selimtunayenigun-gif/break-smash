@@ -184,3 +184,10 @@ html[data-v=motor] .note{bottom:auto;top:calc(100px + var(--st))}.mto .my+.mi2{o
 /* telefonda motosiklet hızı: gövdenin üstünde değil, sol altta */
 @media (max-width:620px){.mto .mh{left:18px;right:auto;transform:none;text-align:left;bottom:calc(30px + var(--sb))}}
 @media (max-width:760px) and (orientation:portrait){.touch .goal{left:140px;right:64px;width:auto;transform:none}}
+
+/* üsten uçak çalma göstergesi */
+.kcg{position:absolute;left:50%;top:calc(104px + var(--st));transform:translateX(-50%);width:min(420px,70vw);text-align:center;pointer-events:none}.kcg[hidden]{display:none}.kcg b{display:block;font-size:18px;font-weight:680}.kcg span{display:block;color:var(--dim);font-size:14px}.kcg i{display:block;height:5px;margin:8px auto 0;width:180px;background:#0b141a80;border-radius:3px;overflow:hidden}.kcg em{display:block;height:100%;width:0;background:#f0b43c}.kcg.al em{background:#e0322a}.kcg.al b{color:#ff8a7d}
+@media (max-width:760px) and (orientation:portrait){.kcg{top:calc(166px + var(--st))}}
+@media (max-height:520px){.kcg{top:calc(92px + var(--st))}}
+.goal.yld{top:calc(98px + var(--st))}.touch .goal.yld{top:calc(84px + var(--st))}
+@media (max-width:760px) and (orientation:portrait){.touch .goal.yld{top:calc(112px + var(--st))}}

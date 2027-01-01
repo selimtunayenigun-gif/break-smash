@@ -12,6 +12,9 @@ export const AIRPORTS=[
   {id:'istanbul',name:'İstanbul Havalimanı',x:-22450,z:-24250,a:Math.PI/2-.015,l:2950,w:4250,h:82,runs:[run(-24596,-27081,-24536,-22985,30),run(-24807,-27080,-24747,-22980,23),run(-26299,-27055,-26244,-23306,30),run(-26090,-27060,-26033,-23311,23),run(-22150,-26066,-22106,-23029,30),run(-21226,-22071,-18445,-22118,23)]},
   {id:'sabiha',name:'Sabiha Gökçen',x:24950,z:17800,a:Math.atan2(-.655,1.345),l:2200,w:760,h:88,runs:[run(22936,18033,25625,16723,23),run(23723,18898,26897,17354,30)]},
   {id:'samandira',name:'Samandıra Hava Üssü',x:16456,z:6914,a:Math.PI/2,l:900,w:230,h:128,runs:[{x:16456,z:6914,a:Math.PI/2,l:880,w:22}]}];
+/* pistin üstü: yan pay ve uç payı kadar geniş dikdörtgen */
+const PIST=AIRPORTS.flatMap(a=>a.runs.map(r=>[r.x,r.z,Math.cos(r.a),Math.sin(r.a),r.l,r.w]));
+export const pistte=(x,z,yan=0,uc=0)=>{for(const r of PIST){const dx=x-r[0],dz=z-r[1];if(Math.abs(dx*r[2]+dz*r[3])<r[4]+uc&&Math.abs(-dx*r[3]+dz*r[2])<r[5]+yan)return 1}return 0};
 export const FLATS=AIRPORTS.map(a=>({...a,f:500}));
 
 async function bin(name,w,h,wide,onp){

@@ -6,7 +6,7 @@ import {U,mat} from './glsl.js';
 import {SPEC} from './flight.js';
 import {PAINTS} from './planes.js';
 const A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3(),UP=new T.Vector3(0,1,0),R=()=>Math.random()*2-1;
-const ESIK=[0,3,26,72,150,270],JET=['Polis','#12213f','#eef1f3','#c8102e',1,.32,.2,0];
+export const ESIK=[0,3,26,72,150,270],JET=['Polis','#12213f','#eef1f3','#c8102e',1,.32,.2,0];
 /* polis helikopteri: burun -z */
 function heliGeo(){const b=new Build(1),L='#16356e',W='#eef1f3';
   const ks=(L2,col,r=.3)=>{b.s(col,r,.15);b.sheet(18,L2.length-1,(u,v)=>{const i=Math.min(L2.length-2,Math.floor(v*(L2.length-1)+1e-6)),t=v*(L2.length-1)-i,q=L2[i].map((e,k)=>e+(L2[i+1][k]-e)*t),a=u*6.2832;return[Math.sin(a)*q[2],q[1]+Math.cos(a)*q[3],q[0]]},{wrap:1})};
@@ -18,11 +18,11 @@ function heliGeo(){const b=new Build(1),L='#16356e',W='#eef1f3';
   b.s('#ff2015',.3,0,0,1).box(.5,.16,.3,.4,-1.16,-.9);b.s('#2a62ff',.3,0,0,1).box(.5,.16,.3,-.4,-1.16,-.9);b.s('#1c2023',.4,.5).cyl(.24,.24,.34,12,0,-1.35,-2.1);return b.geo()}
 function rotorGeo(){const b=new Build(1);b.s('#15181a',.6,.2);for(let i=0;i<4;i++)b.at(0,0,0,i*Math.PI/2,q=>q.box(.30,.05,5.2,0,0,2.75));b.cyl(.28,.24,.22,10,0,-.08,0);return b.geo()}
 /* arama ışığı ve dönen tepe lambası */
-const isikM=()=>mat('out vec3 vL;out vec3 vP;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}','in vec3 vL,vP;uniform float uK;void main(){float t=sat(-vL.y);float r=length(vL.xz)/max(t,.02);O=vec4(vec3(.75,.88,1.)*uK*(1.-t)*(1.-t)*.055*smoothstep(1.,.4,r)*uLamp,0.);}',{transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,u:{uK:{value:1}}});
+export const isikM=()=>mat('out vec3 vL;out vec3 vP;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}','in vec3 vL,vP;uniform float uK;void main(){float t=sat(-vL.y);float r=length(vL.xz)/max(t,.02);O=vec4(vec3(.75,.88,1.)*uK*(1.-t)*(1.-t)*.055*smoothstep(1.,.4,r)*uLamp,0.);}',{transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,u:{uK:{value:1}}});
 export class Polis{
   constructor(G){this.G=G;this.hg=heliGeo();this.rg=rotorGeo();this.cg=new T.ConeGeometry(1,1,20,1,true);this.cg.translate(0,-.5,0);this.im=isikM();this.sifir()}
   sifir(){this.y=0;this.puan=0;this.isi=0;this.gor=0;this.t=0;this.son=null;this.ara=0;this.dt=0;this.cag=0;this.devT=8;this.dev=null;this.sirT=0;this.kon=0;this.yak=0;this.sam=0;this.L=[]}
-  get ac(){const G=this.G;return G.mode==='serbest'&&G.state==='uçuş'}
+  get ac(){const G=this.G;return(G.mode==='serbest'||G.kacakP)&&G.state==='uçuş'}
   boya(){const G=this.G,i=G.save.d.paint[G.pid]??0;return i}
   ad(){const G=this.G,p=PAINTS[this.boya()];return`${SPEC[G.pid].name}${p&&this.boya()?', boyası '+p[0].toLocaleLowerCase('tr'):''}`}
   yer(p){return this.G.yer.name(p.x,p.z)||'İstanbul'}
@@ -35,7 +35,7 @@ export class Polis{
   cagir(){const G=this.G,me=G.me,y=this.y,L=G.foes.filter(f=>f.polis&&!f.dead&&!f.git),h=L.filter(f=>f.k==='heli').length,j=L.length-h,H=[0,1,2,2,2,2][y],J=[0,0,0,1,2,3][y],P=this.gor||!this.son?me.p:this.son,yer=d=>{const a=Math.random()*6.283;return[clamp(P.x+Math.sin(a)*d,-27e3,27e3),clamp(P.z+Math.cos(a)*d,-27e3,27e3)]};
     if(h<H){const q=yer(1500+Math.random()*500);G.foes.push(this.heli(q[0],q[1],me.p.y*.8));this.cag=5;return}if(j<J){const q=yer(4200);this.jet(q[0],q[1],Math.max(700,me.p.y+200),y-3);this.cag=7;return}this.cag=3}
   /* bir birlik uçağı görüyor mu: uzaklık, alçaklık, bulut, bina ve tepe */
-  goruyor(f){const G=this.G,me=G.me,d=f.p.distanceTo(me.p);let r=f.k==='heli'?1900:3400;const cl=U.uCloud.value;if(me.agl<60)r*=.62;r*=1-.35*(1-(me.s.stealth||1));if(me.p.y>cl.y&&me.p.y<cl.z)r*=.45;if(d>r)return 0;if(d<220)return 1;const n=7,o=G.tmpHit;for(let i=1;i<n;i++){A.copy(f.p).lerp(me.p,i/n);if(A.y<ground(A.x,A.z))return 0;if(A.y<300){o.d=1e9;if(G.city.hit(A.x,A.y,A.z,1,o))return 0}}return 1}
+  goruyor(f){const G=this.G,me=G.me,d=f.p.distanceTo(me.p);let r=f.k==='heli'?1900:3400;/* kaçış görevinde takip zamanla gevşer */if(G.st?.t==='kacis')r*=clamp(1.2-G.stT/160,.3,1);const cl=U.uCloud.value;if(me.agl<60)r*=.62;r*=1-.35*(1-(me.s.stealth||1));if(me.p.y>cl.y&&me.p.y<cl.z)r*=.45;if(d>r)return 0;if(d<220)return 1;const n=7,o=G.tmpHit;for(let i=1;i<n;i++){A.copy(f.p).lerp(me.p,i/n);if(A.y<ground(A.x,A.z))return 0;if(A.y<300){o.d=1e9;if(G.city.hit(A.x,A.y,A.z,1,o))return 0}}return 1}
   bitir(){const G=this.G,d=G.save.d;this.y=0;this.puan=0;this.gor=0;this.t=0;for(const f of G.foes)if(f.polis)f.git=1;d.aranan={u:G.pid,b:this.boya(),x:Math.round(this.son?.x||0),z:Math.round(this.son?.z||0),y:this.enY||1};this.enY=0;G.save.put();G.snd.ok();G.ui.banner?.('İzini kaybettirdin');G.ui.radio('Telsiz',`Hedef kayıp. Son görüldüğü yer ${this.son?this.yer(this.son):'bilinmiyor'}. Uçak kayıtlarda: ${this.ad()}.`);this.son=null;this.tanK=25}
   tick(dt){const G=this.G,me=G.me;if(!this.ac){return}
     if(G.insan)G.insan.w.cars.pol=this.y?6+this.y*4:1;this.puan=Math.max(this.y?ESIK[this.y]:0,this.puan-dt*(this.y?0:.05));const a=G.save.d.aranan,ayni=a&&a.u===G.pid&&a.b===this.boya();this.tanK=(this.tanK||0)-dt;

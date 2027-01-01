@@ -9,12 +9,13 @@ export const SPEC={
   hurkus:{name:'HÜRKUŞ',kind:'Eğitim uçağı',info:'Yerli turboprop. Yumuşak, affedici; ilk uçuşların için.',vs:36,dry:112,max:138,t:6.5,g:6,roll:2.3,pitch:1.15,k:7,hp:100,price:0,snd:'prop',r:1.6,ms:2},
   hurjet:{name:'HÜRJET',kind:'Hafif taarruz jeti',info:'İlk yerli jet eğitim uçağı. Çevik ve hızlı.',vs:56,dry:205,max:285,t:11,g:8,roll:3.5,pitch:1.35,k:8,hp:120,price:6000,snd:'jet',r:2,ms:4},
   a400m:{name:'A400M',kind:'Nakliye uçağı',info:'Dört motorlu dev. Kargo görevlerinde ödülü yüzde 50 artırır.',vs:50,dry:145,max:178,t:5,g:3.2,roll:.95,pitch:.55,k:2.6,hp:320,price:9000,snd:'prop',r:5,ms:0,cargo:1.5},
+  b747:{name:'Boeing 747 Kargo',kind:'Ağır kargo uçağı',info:'Yolcu yok, göbeği araba dolu, sırtında uçak taşır. Büyük piste ihtiyacı var.',vs:58,dry:205,max:232,t:4.6,g:2.8,roll:.62,pitch:.40,k:2.2,hp:520,price:24000,snd:'jet2',r:8,ms:0,cargo:1.5,agir:1},
   akinci:{name:'AKINCI',kind:'Taarruzi İHA',info:'Ağır mühimmat taşır, havada uzun kalır. Hedef üstüne akıllı mühimmat bırakır.',vs:34,dry:92,max:118,t:4.6,g:3.6,roll:1.25,pitch:.7,k:3.4,hp:150,price:11000,snd:'prop',r:2,ms:8},
   f16:{name:'F-16',kind:'Çok amaçlı savaş uçağı',info:'Gökyüzünün emektarı. Yuvarlanma hızı en yüksek jet.',vs:60,dry:235,max:335,t:13,g:9,roll:4.4,pitch:1.45,k:9,hp:140,price:15000,snd:'jet',r:2.1,ms:6},
   anka3:{name:'ANKA-3',kind:'Uçan kanat İHA',info:'Kuyruksuz ve sessiz. Düşman füzeleri zor kilitlenir.',vs:48,dry:190,max:240,t:9.5,g:6,roll:2.6,pitch:1.1,k:6,hp:120,price:19000,snd:'jet',r:1.8,ms:4,stealth:.5},
   kizilelma:{name:'KIZILELMA',kind:'İnsansız savaş uçağı',info:'İçinde pilot yok, G sınırı insana göre değil: en sert dönüşler onda.',vs:55,dry:238,max:330,t:14,g:11,roll:4,pitch:1.7,k:9,hp:150,price:28000,snd:'jet',r:2.1,ms:6,stealth:.7},
   kaan:{name:'KAAN',kind:'Milli muharip uçak',info:'Çift motor, düşük görünürlük, en yüksek hız.',vs:60,dry:275,max:400,t:17,g:9.5,roll:3.8,pitch:1.55,k:8.5,hp:180,price:42000,snd:'jet2',r:2.6,ms:8,stealth:.6}};
-export const ORDER=['hurkus','hurjet','a400m','akinci','f16','anka3','kizilelma','kaan'];
+export const ORDER=['hurkus','hurjet','a400m','b747','akinci','f16','anka3','kizilelma','kaan'];
 export const runwayPose=(ap,i=0,back=0)=>{if(GEMILER.some(g=>g.id===ap))return gemiPist(ap);const a=AIRPORTS.find(q=>q.id===ap),r=a.runs[Math.min(i,a.runs.length-1)],s=back?-1:1,dx=Math.cos(r.a)*s,dz=Math.sin(r.a)*s;return{x:r.x-dx*(r.l-90),z:r.z-dz*(r.l-90),yaw:Math.atan2(-dx,-dz),dx,dz,r,a}};
 export function onRunway(x,z){const g=gemide(x,z);if(g)return g.s.pist;for(const a of AIRPORTS)for(const r of a.runs){const dx=x-r.x,dz=z-r.z,c=Math.cos(r.a),s=Math.sin(r.a);if(Math.abs(dx*c+dz*s)<r.l+60&&Math.abs(-dx*s+dz*c)<r.w+34)return a}return null}
 /* pist, apron ya da güverte: park edilebilecek üs */

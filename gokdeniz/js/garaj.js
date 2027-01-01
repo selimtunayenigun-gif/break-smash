@@ -7,7 +7,7 @@ import {Polis} from './polis.js';
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e},$=(s,r)=>r.querySelector(s),nf=n=>Math.round(n).toLocaleString('tr-TR');
 const TABS=[['ucak','Uçak'],['boya','Boya'],['silah','Silah'],['fuze','Füze'],['gelis','Geliştir'],['gorun','Görünüm']],DES=['Düz','Kamuflaj','Dijital','Şimşek','Şerit','Geçiş','İki ton'];
 /* 0–1 arası beş ölçü ve 100–999 sınıf puanı */
-export function olcu(id,up,gun,msl){const s=SPEC[id],m=1+.05*(up.motor||0),k=1+.04*(up.kanat||0),a=1+.12*(up.silah||0),g=GUNS[gun],f=MSL[msl],gu=id==='a400m'?0:g.n*g.dmg*g.rate*a/400,n=msl==='yok'?0:Math.round(s.ms*f.n+(up.silah||0)*.8)*f.dmg/1700;return{'Hız':clamp(s.max*Math.sqrt(m)/448),'İvme':clamp(s.t*m/21.3),'Çeviklik':clamp((s.roll/4.4+s.pitch/1.7)/2*k/1.16),'Zırh':clamp(s.hp*(1+.16*(up.zirh||0))/420),'Ateş gücü':clamp(gu*.6+Math.min(1,n)*.4)}}
+export function olcu(id,up,gun,msl){const s=SPEC[id],m=1+.05*(up.motor||0),k=1+.04*(up.kanat||0),a=1+.12*(up.silah||0),g=GUNS[gun],f=MSL[msl],gu=s.cargo?0:g.n*g.dmg*g.rate*a/400,n=msl==='yok'?0:Math.round(s.ms*f.n+(up.silah||0)*.8)*f.dmg/1700;return{'Hız':clamp(s.max*Math.sqrt(m)/448),'İvme':clamp(s.t*m/21.3),'Çeviklik':clamp((s.roll/4.4+s.pitch/1.7)/2*k/1.16),'Zırh':clamp(s.hp*(1+.16*(up.zirh||0))/420),'Ateş gücü':clamp(gu*.6+Math.min(1,n)*.4)}}
 export const puan=o=>Math.round(100+899*clamp(o['Hız']*.28+o['İvme']*.17+o['Çeviklik']*.25+o['Zırh']*.12+o['Ateş gücü']*.18));
 const SN=[[850,'X','#d3222c'],[720,'S','#c9438f'],[600,'A','#e0702b'],[470,'B','#d99e1c'],[340,'C','#2f9e8f'],[0,'D','#5b7480']],sinif=p=>SN.find(q=>p>=q[0]);
 /* uçağın küçük resmi: aynı üç boyutlu gövdeden, çapraz üst bakış */

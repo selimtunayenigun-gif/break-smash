@@ -4,19 +4,23 @@ import {dilim} from './dilim.js';
 import {veri} from './dosya.js';
 import * as T from './lib/three.module.min.js';
 import {U,mat,rt,tri} from './glsl.js';
-import {HALF,clamp,hash,shore} from './map.js';
+import {HALF,clamp,hash,shore,pistte} from './map.js';
 import {yolEkle} from './cikis.js';
 export const TS=4096,TN=14;
 const url=n=>new URL(`../d/${n}`,import.meta.url);
 /* sınıflar: 0 otoyol 1 ekspres 2 ana 3 ikincil 4 üçüncül 5 sokak 6 servis 7 yaya 8 patika 9 toprak 10 ray 11 otopark içi 12 taksi yolu 13 enerji hattı; 16 tek yön, 32 köprü, 64 bağlantı */
 const W2=[9.6,8.4,6.8,5.8,4.6,3.2,2.2,3.2,1.1,1.6,1.9,2.4,11.5,0],W1=[7.4,6.4,5.2,4.4,3.5,2.8,2,3,1,1.6,1.9,2.2,11.5,0];
 export const half=c=>{const k=c&15;return c&64&&k<4?3.7:(c&16?W1:W2)[k]||1};
+/* şehir yolları pistin içinden geçmez: piste giren parça kesilir (taksi yolu, köprü ve ray kalır) */
+function pistsiz(t,L){const O=[];for(const r of L){const k=r.c&15,q=r.p;if(k>9||r.c&32||q.length<4){O.push(r);continue}let kes=0,P=[q[0],q[1]];const X=[];const bit=()=>{if(P.length>3)X.push(P);P=[]};if(pistte(t.x+q[0],t.z+q[1],14,70)){P=[];kes=1}
+    for(let i=2;i<q.length;i+=2){const ax=q[i-2],az=q[i-1],dx=q[i]-ax,dz=q[i+1]-az,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/12));for(let j=1;j<=n;j++){const x=ax+dx*j/n,z=az+dz*j/n;if(pistte(t.x+x,t.z+z,14,70)){kes=1;bit()}else if(j===n||!P.length)P.push(x,z)}}bit();
+    if(!kes)O.push(r);else for(const p of X)O.push({c:r.c,p:new Float32Array(p)})}return O}
 /* tek dosya: başlık (16 x u32), binalar, camiler, yollar, alanlar, rıhtım, iskele, direkler */
 function parse(raw,k){const h=new Uint32Array(raw.buffer,raw.byteOffset,16),D=new DataView(raw.buffer,raw.byteOffset),n=h[0];let p=64;const cnt=new Uint16Array(raw.buffer,raw.byteOffset+p,16),off=new Uint32Array(17);for(let i=0;i<16;i++)off[i+1]=off[i]+cnt[i];let q=p+32;const col=()=>{const a=raw.subarray(q,q+n);q+=n;return a};
   const t={k,x:(k%TN)*TS-HALF,z:(k/TN|0)*TS-HALF,n,off,xl:col(),xh:col(),zl:col(),zh:col(),rot:col(),w:col(),d:col(),lev:col(),st:col(),mos:[],pts:[]};p+=h[8];
   for(let i=0;i<h[1];i++)t.mos.push([D.getUint16(p+i*6,1)*.5,D.getUint16(p+i*6+2,1)*.5,raw[p+i*6+4]/255*Math.PI*2,raw[p+i*6+5]*.5]);p+=h[9];
   const lines=(n,len)=>{const L=[];let r=p+n;for(let i=0;i<n;i++){const vi=()=>{let v=0,s=0,b;do{b=raw[r++];v|=(b&127)<<s;s+=7}while(b&128);return v&1?-(v+1>>1):v>>1};const m=vi(),P=new Float32Array(m*2);let x=0,z=0;for(let j=0;j<m;j++){x+=vi();z+=vi();P[j*2]=x*.5;P[j*2+1]=z*.5}L.push({c:raw[p+i],p:P})}p+=len;return L};
-  t.roads=lines(h[2],h[10]);t.areas=lines(h[3],h[11]);t.quay=lines(h[4],h[12]);t.pierA=lines(h[5],h[13]);t.pierL=lines(h[6],h[14]);
+  t.roads=pistsiz(t,lines(h[2],h[10]));t.areas=lines(h[3],h[11]);t.quay=lines(h[4],h[12]);t.pierA=lines(h[5],h[13]);t.pierL=lines(h[6],h[14]);
   for(let i=0;i<h[7];i++){const o=p+i*7;t.pts.push([raw[o],D.getUint16(o+1,1)*.5,D.getUint16(o+3,1)*.5,raw[o+5]/4,raw[o+6]])}return t}
 export class Yer{
   constructor(){this.t=new Map();this.q=new Map();this.bad=new Map();this.rev=0;this.ad={p:[],i:[],m:[],y:[]};this.onDrop=[];this.bytes=0}
@@ -59,8 +63,8 @@ const VSL=`uniform vec4 uL;`;
 /* boş zemin: uydu rengi + bina aralarında avlu, bahçe, beton */
 const BASE=`in vec2 vUv;uniform vec4 uL;
 void main(){vec2 p=uL.xy+(vUv*2.-1.)*uL.z;vec3 S=satc(p),Q=satl(p,3.5);vec4 G=grd(p),n1=texture(uNoise,p/37.),n2=texture(uNoise,p/190.),n3=texture(uNoise,p/9.);float ur=sat(G.b*2.6-.06)*smoothstep(-2.,-9.,shr(p)),vg=G.g;
-  float q=dot(Q,vec3(.3,.6,.1));vec3 con=mix(vec3(.108,.105,.100),vec3(.190,.183,.170),n1.r*.6+n3.a*.4)*(.8+.4*n3.g),grn=mix(vec3(.040,.062,.020),vec3(.095,.105,.040),n1.a*.7+n3.r*.3),soil=mix(vec3(.15,.115,.078),vec3(.21,.17,.12),n1.r);
-  float g=smoothstep(.36,.54,n1.a*.45+n2.a*.35+vg*1.05-.06),e=smoothstep(.62,.75,n2.r*.6+n1.b*.4)*(1.-g);vec3 y=mix(mix(con,soil,e*.7),grn,g);y=mix(y,Q*(.8+.4*n1.r)*vec3(.92,.98,.96),.27);
+  float q=dot(Q,vec3(.3,.6,.1));vec3 con=mix(vec3(.150,.147,.141),vec3(.205,.200,.190),n1.r*.6+n3.a*.4)*(.90+.2*n3.g),grn=mix(vec3(.040,.062,.020),vec3(.095,.105,.040),n1.a*.7+n3.r*.3),soil=mix(vec3(.15,.115,.078),vec3(.21,.17,.12),n1.r);
+  float g=smoothstep(.36,.54,n1.a*.45+n2.a*.35+vg*1.05-.06),e=smoothstep(.62,.75,n2.r*.6+n1.b*.4)*(1.-g);vec3 y=mix(mix(con,soil,e*.30),grn,g);y=mix(y,Q*(.8+.4*n1.r)*vec3(.92,.98,.96),.27);
   vec3 c=S*(.80+.26*n1.r+.18*n3.g);float k=ur*(uL.z<1000.?1.:uL.z<3000.?.85:.12);O=vec4(sqrt(mix(c,y,k)),0.);}`;
 const AVS=VSL+`in vec2 aP;in vec4 aQ;in float aT;out vec4 vQ;flat out float vT;void main(){vec2 P=modelMatrix[3].xz+aP;vQ=aQ;vT=aT;gl_Position=vec4((P-uL.xy)/uL.z,0.,1.);}`;
 /* alanlar: park, saha, mezarlık, otopark, meydan, okul, havuz, pist, apron, kumsal */
@@ -83,6 +87,8 @@ void main(){int t=int(vT+.5);vec2 p=uL.xy+gl_FragCoord.xy*uL.w-uL.z,q=vQ.xy,s=vQ
   else if(t==10){a=vec3(.035,.24,.30)*(.9+.2*n.a);}
   else if(t==11){a=vec3(.27,.085,.055)*(.85+.3*n.g);}
   else if(t==12){float h=hash2(ivec2(floor(p/3.))+90000,5);a=h<.4?vec3(.26,.09,.06):h<.7?vec3(.08,.20,.10):vec3(.10,.16,.28);a=mix(a,vec3(.22,.19,.14),.35);}
+  else if(t==17){a=mix(vec3(.060,.105,.026),vec3(.105,.140,.045),n.a*.6+n2.r*.4)*(.8+.4*n.g);}
+  else if(t==16){/* arnavut kaldırımı */float r=floor(p.y/.15);vec2 g=vec2(p.x/.17+.5*mod(r,2.),p.y/.15),f=abs(fract(g)-.5);float h=hash2(ivec2(floor(g))+70000,6),k=smoothstep(.16,.05,px);a=mix(vec3(.150,.145,.138),mix(vec3(.105,.104,.106),vec3(.205,.196,.180),h)*mix(1.,.30,smoothstep(.36,.49,max(f.x,f.y))),k)*(.85+.3*n.a);}
   else if(t==13){vec2 g=abs(fract(p/7.5)-.5)*7.5;a=vec3(.25,.245,.235)*(.85+.2*n.g+.15*n2.r);a*=1.-.35*ln(3.75-max(g.x,g.y),.05);}
   else if(t==14){a=S*(.8+.4*n.r);}
   else if(t==15){a=vec3(.42,.36,.25)*(.85+.3*n.g);}
@@ -123,6 +129,8 @@ const FFS=RHD+`void main(){int c=int(vC.x+.5);float hw=vC.z,px=uL.w,x=vQ.x,ax=ab
   if((c==4||c==5)&&hw>2.5)a*=1.-.22*smoothstep(1.3,.6,abs(hw-1.02-ax))*n2.g;/* park şeridinde yağ lekesi; arabalar props.js'te üç boyutlu */
   if(c==12){a=mix(vec3(.13),vec3(.175),n2.r)*(.85+.3*n.g);a=mix(a,vec3(.60,.42,.06),max(ln(x,.16),ln(hw-1.4-ax,.14)));}
   O=vec4(sqrt(a),al);}`;
+/* elle döşenen yerler: evin önündeki taş avlu ve yeşil adalar */
+const EKALAN=[{x:3890,z:-3001,c:16,p:[3876.3,-2987.4,3876.3,-3014.2,3886.4,-3022,3894.5,-3030,3900.6,-3011.4,3913.5,-2999.6,3896,-2981,3886,-2991.5]},{x:3890,z:-3001,c:17,p:[3878.2,-2988.4,3879.4,-3002.2,3884,-3001.6,3890.5,-2998,3893.5,-2992,3894.2,-2985.5,3886.6,-2992]},{x:3890,z:-3001,c:17,p:[3897.3,-2992,3896.5,-2999.5,3901,-3005,3910.4,-2999.6,3903,-2991.4]}];
 const LH=[512,2048,8192,84,21];/* sonuncusu: alçaktayken sokak ayrıntısı */
 export class Zemin{
   constructor(g,yer){this.g=g;this.yer=yer;this.uL={value:new T.Vector4()};const u={uL:this.uL},C={depthTest:false,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor},keep={blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor},add={blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor};
@@ -134,7 +142,7 @@ export class Zemin{
   size(S){S=[...S,S[0]>=2048?1536:896,S[0]>=2048?1024:640];for(let i=0;i<5;i++){const l=this.lv[i];if(l.rt&&l.rt.width===S[i])continue;l.rt?.dispose();l.yd?.dispose();const o={type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:8};l.rt=rt(S[i],S[i],o);l.yd=rt(S[i],S[i],o);this.is=null;this.u['uC'+i].value=l.rt.texture;l.on=0;this.u.uCL.value[i].w=0}}
   /* bir parçanın alan ve yol ağı (bir kez kurulur) */
   mesh(t){if(!t.pm){dilim(t.pj||=this.kur(t),1);t.pj=null}return t.pm}
-  *kur(t){let sy=0;const M=[],mk=(g,m,o)=>{g.boundingSphere=new T.Sphere();const e=new T.Mesh(g,m);e.frustumCulled=false;e.matrixAutoUpdate=false;e.matrixWorld.identity();e.matrixWorld.elements[12]=t.x;e.matrixWorld.elements[14]=t.z;e.renderOrder=o;e.visible=false;this.s.add(e);M.push(e);return e};
+  *kur(t){let sy=0;for(const e of EKALAN)if(!e.k&&e.x>=t.x&&e.x<t.x+TS&&e.z>=t.z&&e.z<t.z+TS||e.k===t){e.k=t;if(!t.areas.some(q=>q.ek===e))t.areas.push({ek:e,c:e.c,p:e.p.map((v,i)=>v-(i&1?t.z:t.x))})}const M=[],mk=(g,m,o)=>{g.boundingSphere=new T.Sphere();const e=new T.Mesh(g,m);e.frustumCulled=false;e.matrixAutoUpdate=false;e.matrixWorld.identity();e.matrixWorld.elements[12]=t.x;e.matrixWorld.elements[14]=t.z;e.renderOrder=o;e.visible=false;this.s.add(e);M.push(e);return e};
     {const P=[],Q=[],Y=[],I=[];for(const{c,p}of t.areas){if(!(++sy&15))yield;const n=p.length/2,v=[];let b=0,a=0;for(let i=0;i<n;i++){v.push(new T.Vector2(p[i*2],p[i*2+1]));const j=(i+1)%n,dx=p[j*2]-p[i*2],dz=p[j*2+1]-p[i*2+1],l=dx*dx+dz*dz;if(l>b){b=l;a=Math.atan2(dz,dx)}}
         const C=Math.cos(a),S=Math.sin(a);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of v){const x=q.x*C+q.y*S,z=-q.x*S+q.y*C;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}const mx=(x0+x1)/2,mz=(z0+z1)/2,sw=c===3&&z1-z0>x1-x0,W=x1-x0,D=z1-z0,k=P.length/2;let F;try{F=T.ShapeUtils.triangulateShape(v,[])}catch{continue}
         for(const q of v){const x=q.x*C+q.y*S-mx,z=-q.x*S+q.y*C-mz;P.push(q.x,q.y);sw?Q.push(z,x,D,W):Q.push(x,z,W,D);Y.push(c)}for(const f of F)I.push(f[0]+k,f[1]+k,f[2]+k)}

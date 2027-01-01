@@ -7,7 +7,7 @@ import {clamp} from './map.js';
 const DAR={w:.50,y:-.205,z:-.60,far:-1.02,drop:.085,mx:[-.215,0,.215],mw:.17,mh:.165,my:-.325,ek:[0,1,2],arch:{w:.505,h:.67,z0:-.93,z1:-.69,r:.021},hud:1,mir:1};
 const TIP={hurkus:DAR,hurjet:{...DAR,arch:{w:.515,h:.68,z0:-.98,z1:-.70,r:.024}},f16:{...DAR,arch:null,mir:0,mx:[-.19,.19],mw:.18,mh:.18,ek:[0,2],orta:1,hud:1.15},
   kaan:{...DAR,arch:{w:.54,h:.70,z0:-1.02,z1:-.72,r:.030},mx:[-.262,0,.262],mw:.255,mh:.175,mir:0,tek:1},
-  a400m:{w:1.22,y:-.27,z:-.86,far:-1.36,drop:.10,mx:[-.60,-.30,0,.30,.60],mw:.235,mh:.20,my:-.45,ek:[1,0,2,0,1],genis:1,hud:0}};
+  a400m:{w:1.22,y:-.27,z:-.86,far:-1.36,drop:.10,mx:[-.60,-.30,0,.30,.60],mw:.235,mh:.20,my:-.45,ek:[1,0,2,0,1],genis:1,hud:0}};TIP.b747=TIP.a400m;
 /* pano, siperlik, yan konsollar, çerçeve */
 function govde(o){const b=new Build();b.C=[0,0,0,0];const koyu=()=>b.s('#22262a',.92,0,0),pan=()=>b.s('#343a3e',.72,.05,0),w=o.w;
   koyu().sheet(22,8,(u,v)=>{const x=(u-.5)*2,k=Math.abs(x);return[x*w*(1-.10*v),o.y-o.drop*v-.055*k*k*k+(o.genis?0:.018*Math.exp(-x*x*18)),o.z+(o.far-o.z)*v+.03*k*k]});
