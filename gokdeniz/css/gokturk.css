@@ -191,3 +191,6 @@ html[data-v=motor] .note{bottom:auto;top:calc(100px + var(--st))}.mto .my+.mi2{o
 @media (max-height:520px){.kcg{top:calc(92px + var(--st))}}
 .goal.yld{top:calc(98px + var(--st))}.touch .goal.yld{top:calc(84px + var(--st))}
 @media (max-width:760px) and (orientation:portrait){.touch .goal.yld{top:calc(112px + var(--st))}}
+
+/* araba yüklenirken uçuş kumandası çekilir */.tc.yuk>.jz,.tc.yuk>.thr,.tc.yuk>.bts{visibility:hidden}
+@media (max-width:760px) and (orientation:portrait){.touch .fly:has(.goal.yld) .radio,.fly.touch:has(.goal.yld) .radio,.touch:has(.goal.yld) .radio{top:calc(200px + var(--st))}}

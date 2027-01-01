@@ -6,10 +6,12 @@ import {DUR} from './adam.js';
 import {OTUR} from './yaya.js';
 import {Plane,PAINTS,flag} from './planes.js';
 import {clamp,H} from './map.js';
+import {DIKILI} from './agac.js';
 import {yali,avlu,rampa,G,F,Y1} from './yali.js';
 export const EV={x:3868,z:-3001,ad:'Evim'};
 const TAU=Math.PI*2,BEYAZ='#cfc8b8',nf=n=>Math.round(n).toLocaleString('tr-TR'),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e};
 const W=(x,z)=>[EV.x+z,EV.z-x],L=(X,Z)=>[EV.z-Z,X-EV.x];
+/* avlu ve bahçe ağaçları oyunun kendi ağaçlarından */for(const[x,z,c,h,w,y]of[[-9.5,21.5,0,10,1.1],[-4.5,35.5,1,10.6,1.15],[16.5,23,5,8.4,1],[-10.9,1.2,1,8.2,1,G],[12.1,-4.4,6,6.4,.95,G]])DIKILI.push([...W(x,z),c,h,w,y]);
 const plat=(x,z)=>Math.abs(x)<14&&z>-14&&z<8.6,isk=(x,z)=>Math.abs(x)<1.35&&z<=-13.9&&z>-31,ic=(x,z)=>Math.abs(x)<6&&z>-3.1&&z<6.05;
 export const ESYA={direk:['Bayrak direği','Bahçede dalgalanan ay yıldız',600],mangal:['Mangal','Köfteler senden',400],teleskop:['Teleskop','Boğazın karşısını yakından gör',900],havuz:['Süs havuzu','Gece içeriden aydınlanır',1500],ucak:['Bahçe uçağı','Kaide üstünde küçük bir F-16',3000]};
 /* satın alınan bahçe eşyaları */

@@ -7,6 +7,8 @@ import {veg,shore,cover,hash,rng,clamp,smooth,ground,AIRPORTS} from './map.js';
 import {half} from './yer.js';
 /* pist, apron ve terminal çevresinde ağaç olmaz */
 const STAD=[[-2437,-5369,120],[1423,7482,108],[-2148,1728,112],[-21350,-2162,150],[-3997,2466,102],[-17735,-7530,108]];
+/* elle dikilen ağaçlar: [x, z, tür, boy, en, yer yüksekliği] */
+export const DIKILI=[];
 export const pist=(x,z)=>{for(const s of STAD)if(Math.abs(x-s[0])<s[2]&&Math.abs(z-s[1])<s[2]&&Math.hypot(x-s[0],z-s[1])<s[2])return 1;for(const a of AIRPORTS){if(Math.abs(x-a.x)>6500||Math.abs(z-a.z)>6500)continue;const ic=(q,l,w)=>{const c=Math.cos(q.a),s=Math.sin(q.a),dx=x-q.x,dz=z-q.z;return Math.abs(dx*c+dz*s)<l&&Math.abs(-dx*s+dz*c)<w||Math.abs(-dx*s-dz*c)<l&&Math.abs(dx*c-dz*s)<w};if(a.id!=='istanbul'&&ic(a,a.l,a.w))return 1;for(const r of a.runs)if(ic(r,r.l+260,r.w+170))return 1}return 0};
 const TC=256,KC=1024,KG=60,COL=8,ROW=4;
 /* ---- yaprak dokusu: geniş yaprak, küçük yaprak, çam iğnesi, servi pulu ---- */
@@ -107,6 +109,7 @@ vec4 at(float r,float l){return textureLod(uAtl,(vec2(vI.x,r)+clamp(vK,.012,.988
       if(cv>.07||v>.62){const c=r<(pb?.62:.07)?3:r<(pb?.7:bog?.24:.10)?2:r<.72?0:1;push(x,z,pick(c,q),c===2?11+q*6:9+q*8,c>1?1:1.05+q*.3);continue}
       const c=r<(pb?.55:.08)?3:r<(bog?.22:.12)?2:r<.55?0:1;push(x,z,pick(c,q),6.5+q*7.5,.85+q*.35)}
     for(const k of new Set([yr.at(x0+1,z0+1),yr.at(x0+TC-1,z0+1),yr.at(x0+1,z0+TC-1),yr.at(x0+TC-1,z0+TC-1)])){const t=yr.get(k);if(!t)continue;if(!t.tr)dilim(this.hazir(t),1);const l=t.tr.get(i*1e4+j);if(l)for(let n=0;n<l.length;n+=2)push(l[n],l[n+1],pick(R()*2|0,R()),6+R()*6,.9+R()*.3)}
+    for(const[x,z,c,h,w,y]of DIKILI)if(x>=x0&&x<x0+TC&&z>=z0&&z<z0+TC){const Y=(y??ground(x,z))-.25;y0+=Y;A.push(x-x0,Y,z-z0,h);B.push(c,(x*37&255),clamp(w*127.5,0,255),40)}
     const n=A.length/4,o={i,j,x:x0,z:z0,n,tmp,y:n?y0/n:0};if(!n)return o;o.A=new Float32Array(A);o.B=new Uint8Array(B);const g=new T.InstancedBufferGeometry();g.setAttribute('position',this.qd);g.setIndex(this.qi);g.setAttribute('iA',new T.InstancedBufferAttribute(o.A,4));g.setAttribute('iB',new T.InstancedBufferAttribute(o.B,4,true));g.instanceCount=n;
     o.m=new T.Mesh(g,this.m);o.s=new T.Mesh(g,this.ms);for(const q of[o.m,o.s]){q.frustumCulled=false;q.matrixAutoUpdate=false;q.matrixWorld.identity();q.matrixWorld.elements[12]=x0;q.matrixWorld.elements[14]=z0;q.visible=false}o.s.layers.enable(1);o.s.layers.enable(3);o.s.layers.enable(2);this.g.solid.add(o.m);this.g.shA.add(o.s);return o}
   /* sokak ağaçları: uydunun yeşil gördüğü caddelerde iki yanda, 9-13 m arayla */
