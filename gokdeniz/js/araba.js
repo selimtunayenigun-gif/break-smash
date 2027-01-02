@@ -9,7 +9,8 @@ const GV={sedan:[[-2.24,.78,.36,.76,.955,.010],[-2.12,.845,.25,.80,1.005,.012],[
   suv:[[-2.06,.80,.46,.88,1.075,.010],[-1.95,.865,.36,.92,1.10,.012],[-1.55,.915,.32,.94,1.10,.014],[-.7,.93,.31,.91,1.075,.014],[.3,.93,.31,.88,1.05,.014],[.95,.925,.31,.85,1.03,.024],[1.5,.91,.315,.82,.975,.032],[1.92,.875,.33,.78,.905,.026],[2.08,.81,.40,.72,.82,.010]]};
 /* kabin: z, tavan yüksekliği */
 const KB={sedan:[[-1.72,1.03],[-1.02,1.375],[-.70,1.435],[-.20,1.455],[.12,1.435],[.30,1.395],[1.08,.93]],suv:[[-1.90,1.12],[-1.62,1.60],[-1.35,1.655],[-.4,1.685],[.12,1.665],[.32,1.615],[1.02,1.045]]};
-export function araba(b,tip='sedan'){const A=GV[tip],K=KB[tip],suv=tip==='suv',zw=suv?1.26:1.36,dy=suv?.035:0,z0=A[0][0],z1=A[A.length-1][0],u0=K[0][0],u1=K[K.length-1][0];
+/* o.teker 0: tekerleksiz; o.kapi: yalnız sürücü kapısı; o.oyuk: kapının ardındaki karanlık boşluk */
+export function araba(b,tip='sedan',op={}){const A=GV[tip],K=KB[tip],suv=tip==='suv',zw=suv?1.26:1.36,dy=suv?.035:0,z0=A[0][0],z1=A[A.length-1][0],u0=K[0][0],u1=K[K.length-1][0];
   const kam=z=>{let y=0;for(const w of[-zw,zw]){const d=Math.abs(z-w);if(d<AR)y=Math.max(y,TW+dy+Math.sqrt(AR*AR-d*d))}return y};
   /* gövde kesiti: 9 köşe, alttan ortaya */
   const kes=z=>{const[,w,al,om,us,bo]=ara(A,z),k=kam(z),f=k?.012:0,e=w-.085,P=[[w-.075,al],[w-.012,al+.085],[w-.040,al+.20],[w-.022,om-.12],[w,om-.018],[w-.010,om+.006],[e,us-.020],[e-.030,us],[e*.60,us+bo*.72],[e*.57,us+bo*.72+.007],[0,us+bo]];
@@ -25,6 +26,9 @@ export function araba(b,tip='sedan'){const A=GV[tip],K=KB[tip],suv=tip==='suv',z
     {const q=(i)=>new T.Vector3(...P[i]),a=0,e=q(1).sub(q(0)).cross(q(nu+2).sub(q(0)));ters=e.dot(n0)<0}
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i;F.push(ters?[a,a+nu+1,a+nu+2,a+1]:[a,a+1,a+nu+2,a+nu+1])}b.mesh(P,F,1)};
   const boya=()=>b.s('#fff',.34,.25),siyah=()=>b.s('#0b0c0d',.62),parlak=()=>b.s('#07090b',.06,.45),krom=()=>b.s('#c8cdd0',.18,.9);
+  if(op.kapi||op.oyuk){const za=-.03,zb=.90,yb=z=>kub(z)[0][1],yt=z=>kub(z)[1][1],cam=(a,c,a2,c2,o)=>yama(kub,1,(u,v)=>{const z=L(L(a,c,u),L(a2,c2,u),v),y=L(yb(z)+.02,(suv?1.625:1.395)-.07,v);return[z,Math.min(.965,Math.max(.02,(y-yb(z))/Math.max(.02,yt(z)-yb(z))))]},9,3,o),sac=(o,f=0)=>yama(kes,1,(u,v)=>[L(za,zb,f?1-u:u),L(.7,6.9,v)],6,12,o);
+    if(op.oyuk){b.s('#0c0b0b',.95);sac(.024);cam(za,.86,za,.34,.028);return}
+    boya();sac(.034);siyah();cam(za,.88,za,.33,.030);parlak();cam(.0,.84,.0,.31,.037);krom();{const p=nk(kes,.12,5.35,1);b.box(.022,.024,.185,p[0]+.046,p[1],.12)}/* iç döşeme */b.s('#241d18',.85);{const n=b.i.length;sac(.020);for(let i=n;i<b.i.length;i+=3){const t=b.i[i];b.i[i]=b.i[i+1];b.i[i+1]=t}for(let i=Math.min(...b.i.slice(n))*3;i<b.n.length;i++)b.n[i]*=-1}return}
   if(suv){siyah();kabuk(kes,ZZ,0,2);boya();kabuk(kes,ZZ,2,10)}else{boya();kabuk(kes,ZZ,0,10)}
   /* ön ve arka yüz */
   boya();for(const[z,s]of[[z0,0],[z1,1]]){const P=kes(z),n=P.length;b.nm();const v=[...P.map(p=>[p[0],p[1],z]),...P.slice(0,n-1).reverse().map(p=>[-p[0],p[1],z])],N=[0,0,s?1:-1],c=b.v([0,(P[0][1]+P[n-1][1])/2,z],N),I=v.map(q=>b.v(q,N));I.push(b.v(v[0],N));for(let i=0;i<I.length-1;i++)s?b.t(c,I[i],I[i+1]):b.t(c,I[i+1],I[i])}
@@ -62,7 +66,7 @@ export function araba(b,tip='sedan'){const A=GV[tip],K=KB[tip],suv=tip==='suv',z
   boya();if(suv)b.box(1.10,.028,.20,0,1.628,-1.66,.94,1);else b.box(1.30,.022,.10,0,c0[7][1]+.012,z0+.075,.96,.6);siyah();b.box(.028,.055,.10,0,(suv?1.70:1.468),-.92,.5,.35);
   if(suv){b.s('#8f959a',.3,.7);for(const x of[-1,1]){b.box(.030,.022,1.75,x*.60,1.735,-.55);for(const z of[-1.35,-.55,.25])b.box(.026,.06,.07,x*.60,1.685,z)}}
   /* karanlık davlumbaz ve taban */b.s('#050606',.95);for(const w of[-zw,zw])b.box(1.30,.60,.86,0,.17,w);b.box(1.64,.10,3.7,0,.20+dy,0);
-  for(const w of[-zw,zw])for(const x of[-1,1])teker(b,x*.805,w,TW+dy,.225)}
+  if(op.teker!==0)for(const w of[-zw,zw])for(const x of[-1,1])teker(b,x*.805,w,TW+dy,.225)}
 /* lastik yanağı, jant kenarı, beş çift kol, disk */
 export function teker(b,x,z,r=.34,w=.22){b.st.push(b.M.clone());b.M.multiply(new T.Matrix4().makeTranslation(x,r,z)).multiply(new T.Matrix4().makeRotationZ(x>0?-Math.PI/2:Math.PI/2));b.s('#0b0b0c',.92).lathe([[r*.66,w*.47],[r*.80,w*.53],[r*.95,w*.44],[r,w*.28],[r,-w*.5]],18);b.s('#b4babe',.22,.85).lathe([[r*.60,w*.36],[r*.64,w*.50],[r*.68,w*.48]],18);b.s('#17191b',.7,.3).lathe([[0,w*.12],[r*.60,w*.12],[r*.60,w*.36]],14);b.s('#6d7276',.35,.8).lathe([[0,w*.20],[r*.38,w*.20],[r*.38,w*.13]],12);
   b.s('#b4babe',.24,.85);b.nm();for(let i=0;i<5;i++)for(const d of[-.13,.13]){const a=i/5*Math.PI*2+d,c=Math.cos(a),s=Math.sin(a),q=(R,h,y)=>[c*R-s*h,y,s*R+c*h];b.quad(q(r*.10,.017,w*.42),q(r*.62,.014,w*.40),q(r*.62,-.014,w*.40),q(r*.10,-.017,w*.42))}b.lathe([[r*.15,w*.38],[r*.13,w*.45],[0,w*.46]],10);b.pop()}
