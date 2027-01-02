@@ -31,7 +31,7 @@ export class Ev{
   git(){const A=this.a,[x,z]=W(0,-5.4),[mx,mz]=W(9.8,3.4);A.ui.close();return A.motor.basla(x,z,EV.ad,{yaw:Math.PI/2},{yaya:1,moto:{x:mx,z:mz,yaw:-Math.PI/2}})}
   /* yakındaki işler */
   eyl(p){const[x,z]=L(p.x,p.z);if(!plat(x,z)&&!isk(x,z))return[];const A=this.a,Y=A.motor.ya,O=[],h=A.save.d.hour,ye=(a,b,r,t,s,f)=>{if(Math.hypot(x-a,z-b)<r&&!Y.oz)O.push({t,s,f})},gc=h>=17.5||h<6;
-    ye(-3.4,3.9,2.0,'Uyu',gc?'Sabaha kadar':'Akşama kadar',()=>this.uyu());ye(4.7,1.4,1.7,'Uçuş defterini aç','',()=>this.defter());ye(4.9,3.9,1.2,'Eve eşya al','Bahçeyi güzelleştir',()=>this.dukkan());ye(-3.2,.2,1.9,'Koltuğa otur','',()=>this.otur(-3.65,.80,0,F));ye(6.2,-8.2,2.2,'Çay iç','',()=>this.cay());ye(0,-29.4,2.2,'İskeleye otur','Boğazı seyret',()=>this.iskele());const K=this.ky;if(K)ye(K[0],K[1],1.7,'Kediyi sev','',()=>this.sev());
+    ye(-3.4,3.9,2.0,'Uyu',gc?'Sabaha kadar':'Akşama kadar',()=>this.uyu());ye(4.7,1.4,1.7,'Bilgisayarı aç','Ürün al, uçakla taşı, sat',()=>A.tic.kutu());ye(4.7,1.4,1.7,'Uçuş defterini aç','',()=>this.defter());ye(4.9,3.9,1.2,'Eve eşya al','Bahçeyi güzelleştir',()=>this.dukkan());ye(-3.2,.2,1.9,'Koltuğa otur','',()=>this.otur(-3.65,.80,0,F));ye(6.2,-8.2,2.2,'Çay iç','',()=>this.cay());ye(0,-29.4,2.2,'İskeleye otur','Boğazı seyret',()=>this.iskele());const K=this.ky;if(K)ye(K[0],K[1],1.7,'Kediyi sev','',()=>this.sev());
     if(this.var.mangal)ye(10,-6.6,2,'Mangal yak','',()=>this.mangal());if(this.var.teleskop)ye(11,-11.4,1.7,'Teleskopla bak','',()=>this.tel());return O}
   yaw(a){return Math.PI/2+a}
   varis(x,z,a,f){const[X,Z]=W(x,z);this.a.motor.ya.git(X,Z,this.yaw(a),f)}

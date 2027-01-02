@@ -1,6 +1,6 @@
 // Uçuş fiziği: kaldırma, sürükleme, tutunma kaybı, art yakıcı, amortisörlü iniş takımı. İki sürüş biçimi: Kolay (yardımlı) ve Gerçekçi.
 import * as T from './lib/three.module.min.js';
-import {clamp,lerp,H,shore,AIRPORTS} from './map.js';
+import {clamp,lerp,H,shore,AIRPORTS,HALF} from './map.js';
 import {zemin as ground,yer,guverte,gemide,egim,gemiPist,GEMILER} from './gemi.js';
 import {wheelY} from './planes.js';
 const G=9.81,X=new T.Vector3(),Y=new T.Vector3(),Zv=new T.Vector3(),UP=new T.Vector3(0,1,0);
@@ -14,9 +14,21 @@ export const SPEC={
   f16:{name:'F-16',kind:'Çok amaçlı savaş uçağı',info:'Gökyüzünün emektarı. Yuvarlanma hızı en yüksek jet.',vs:60,dry:235,max:335,t:13,g:9,roll:4.4,pitch:1.45,k:9,hp:140,price:15000,snd:'jet',r:2.1,ms:6},
   anka3:{name:'ANKA-3',kind:'Uçan kanat İHA',info:'Kuyruksuz ve sessiz. Düşman füzeleri zor kilitlenir.',vs:48,dry:190,max:240,t:9.5,g:6,roll:2.6,pitch:1.1,k:6,hp:120,price:19000,snd:'jet',r:1.8,ms:4,stealth:.5},
   kizilelma:{name:'KIZILELMA',kind:'İnsansız savaş uçağı',info:'İçinde pilot yok, G sınırı insana göre değil: en sert dönüşler onda.',vs:55,dry:238,max:330,t:14,g:11,roll:4,pitch:1.7,k:9,hp:150,price:28000,snd:'jet',r:2.1,ms:6,stealth:.7},
-  kaan:{name:'KAAN',kind:'Milli muharip uçak',info:'Çift motor, düşük görünürlük, en yüksek hız.',vs:60,dry:275,max:400,t:17,g:9.5,roll:3.8,pitch:1.55,k:8.5,hp:180,price:42000,snd:'jet2',r:2.6,ms:8,stealth:.6}};
-export const ORDER=['hurkus','hurjet','a400m','b747','akinci','f16','anka3','kizilelma','kaan'];
+  kaan:{name:'KAAN',kind:'Milli muharip uçak',info:'Çift motor, düşük görünürlük, en yüksek hız.',vs:60,dry:275,max:400,t:17,g:9.5,roll:3.8,pitch:1.55,k:8.5,hp:180,price:42000,snd:'jet2',r:2.6,ms:8,stealth:.6},
+  a10:{name:'A-10 Warthog',kind:'Yakın destek uçağı',info:'Burnundaki yedi namlulu top tank deler. Yavaş ama kurşun geçirmez.',vs:42,dry:150,max:196,t:6.2,g:6.5,roll:2.0,pitch:1.2,k:5.5,hp:340,price:17000,snd:'jet',r:2.4,ms:10},
+  f22:{name:'F-22 Raptor',kind:'Hava üstünlük uçağı',info:'Görünmez ve çok çevik. Lüleleri yukarı aşağı döner.',vs:58,dry:290,max:410,t:18,g:10,roll:4.1,pitch:1.7,k:8.5,hp:170,price:52000,snd:'jet2',r:2.5,ms:8,stealth:.7},
+  sr71:{name:'SR-71 Blackbird',kind:'Keşif uçağı',info:'Dünyanın en hızlı jeti. Ağır döner ama ona kimse yetişemez.',vs:66,dry:340,max:560,t:16,g:4.5,roll:1.7,pitch:.75,k:4.5,hp:160,price:60000,snd:'jet2',r:3,ms:2,stealth:.4,agir:1},
+  b2:{name:'B-2 Spirit',kind:'Hayalet bombardıman uçağı',info:'52 metrelik uçan kanat. Radar görmez, karnı bomba dolu.',vs:54,dry:225,max:262,t:6.4,g:4,roll:1.15,pitch:.62,k:3.4,hp:380,price:75000,snd:'jet2',r:6,ms:16,stealth:.85,agir:1,bomba:24}
+};
+/* gemi güvertesine sığmayan uçaklar */
+export const buyuk=id=>!!(SPEC[id]?.cargo||SPEC[id]?.agir);
+export const ORDER=['hurkus','hurjet','a400m','b747','akinci','f16','a10','anka3','kizilelma','kaan','f22','sr71','b2'];
 export const runwayPose=(ap,i=0,back=0)=>{if(GEMILER.some(g=>g.id===ap))return gemiPist(ap);const a=AIRPORTS.find(q=>q.id===ap),r=a.runs[Math.min(i,a.runs.length-1)],s=back?-1:1,dx=Math.cos(r.a)*s,dz=Math.sin(r.a)*s;return{x:r.x-dx*(r.l-90),z:r.z-dz*(r.l-90),yaw:Math.atan2(-dx,-dz),dx,dz,r,a}};
+/* son yaklaşma haritanın içinde kalıyor mu */
+export const yaklas=p=>Math.max(Math.abs(p.x-p.dx*2700),Math.abs(p.z-p.dz*2700))<HALF-300;
+/* (x,z) noktasından gelen uçağa en yakın, yaklaşması haritada kalan pist başı */
+export function enYakinBas(P,x,z){const L=P.filter(yaklas);let b=1e9,a=P[0];for(const p of L.length?L:P){const d=Math.hypot(p.x-p.dx*3000-x,p.z-p.dz*3000-z);if(d<b){b=d;a=p}}return a}
+export const baslar=ap=>{const a=AIRPORTS.find(q=>q.id===ap);return a?a.runs.flatMap((_,i)=>[runwayPose(ap,i,0),runwayPose(ap,i,1)]):[runwayPose(ap)]};
 export function onRunway(x,z){const g=gemide(x,z);if(g)return g.s.pist;for(const a of AIRPORTS)for(const r of a.runs){const dx=x-r.x,dz=z-r.z,c=Math.cos(r.a),s=Math.sin(r.a);if(Math.abs(dx*c+dz*s)<r.l+60&&Math.abs(-dx*s+dz*c)<r.w+34)return a}return null}
 /* pist, apron ya da güverte: park edilebilecek üs */
 /* görevdeki iniş yeri: gemide güverte, havalimanında pistin yanı, taksi yolu ve apron da sayılır */

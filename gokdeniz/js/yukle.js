@@ -33,6 +33,8 @@ const bacakGeo=()=>bir('bacak',b=>{b.s('#5d666b',.5,.5);for(const s of[-1,1])b.t
 /* iş yeleği renkleri */
 const YEL=[null,[.95,.30,.03],[.80,.85,.05],[.95,.30,.03]];
 let AD=null;
+/* dört kişilik ekip, sahneler arasında ortak: 0 pilot, 1–3 yelekli */
+export const adamlar=g=>AD||(AD=[0,1,2,3].map(i=>{const a=new Adam(g);if(YEL[i])a.yelek(YEL[i]);return a}));
 /* ---- yardımcılar: uçak eksenindeki noktayı dünyaya taşır, y yerden yükseklik ---- */
 export class Yuk{
   constructor(G,s){const me=G.me;this.G=G;this.s=s;this.yk=s.t==='yukle';this.L=[];this.t=0;this.n=s.n||3;this.i=this.yk?0:this.n-1;this.tam=0;this.cizik=0;this.p0=me.p.clone();this.yaw=me.yaw;this.y0=zemin(me.p.x,me.p.z);this.h=me.p.y-this.y0+KY;this.C=Math.cos(me.yaw);this.S=Math.sin(me.yaw);this.EG=Math.atan2(this.h,UZ);this.cp=V();this.cl=V();this.ck=0;
@@ -41,7 +43,7 @@ export class Yuk{
     this.kp=this.mesh(kapi(0));this.oy=this.mesh(oyuk(0),0);this.kpi=0;this.kapiAc(0);
     this.ko=[];for(const[x,z]of[[2.9,-49.5],[3.6,-53],[4.7,-56.5],[6.2,-60]])for(const s of[-1,1])this.ko.push({m:this.mesh(koniGeo()),x:x*s,y:0,z,vx:0,vy:0,vz:0,r:0,w:0,ax:0,d:0});
     this.ok=[0,1,2].map(()=>this.mesh(okGeo(),0));this.yr=this.mesh(yerGeo(),0);this.cu=[this.mesh(cubukGeo(),0),this.mesh(cubukGeo(),0)];this.ca=this.yk?null:this.mesh(cantaGeo());
-    AD||(AD=[0,1,2,3].map(i=>{const a=new Adam(G.g);if(YEL[i])a.yelek(YEL[i]);return a}));AD.forEach((a,i)=>{a.kask(i>0);a.goster(0)});
+    adamlar(G.g);AD.forEach((a,i)=>{a.kask(i>0);a.goster(0)});
     /* işaretçi ve iki bağlayıcı: x z bakış */this.is=[{x:-3.4,z:-50,a:PI},{x:-2.45,z:-9.6-2,a:PI},{x:2.45,z:-9.6-2,a:PI}].map(q=>({...q,u:0,v:0,hx:q.x,hz:q.z}));
     for(const q of this.is.slice(1))q.z=q.hz=YUVA[this.i];
     this.faz('ac')}

@@ -43,7 +43,7 @@ export class Hud{
     /* gövde */
     const hx=tch?w*.5:28*S+82*S*2+16*S,hy=tch?h-20*S:h-34*S,hw=150*S,x0=tch?hx-hw/2:hx,f=clamp(me.hp/me.hpMax);c.fillStyle=INK;c.fillRect(x0-1,hy-1,hw+2,8*S);c.fillStyle=f<.3?RED:f<.6?AMB:P;c.fillRect(x0,hy,hw*f,6*S);this.t('Gövde %'+Math.ceil(f*100),x0,hy-7*S,11.5*S,'left',P,500);
     /* cephane */
-    const rx=tch?w-24:w-30*S,ry=tch?70:h-66*S;if(!tch&&!me.s.cargo){this.t(G.gun.name,rx,ry,13*S,'right',G.jam?RED:P,600);this.t(G.mmax?`${G.mt.name}  ${G.mn}`:'Füzesiz',rx,ry+20*S,13*S,'right',G.mn?P:'#c9b8ae',600);this.t(`Fişek  ${G.flares}`,rx,ry+40*S,13*S,'right',G.flares?P:'#c9b8ae',600)}
+    const rx=tch?w-24:w-30*S,ry=tch?70:h-66*S;if(!tch&&!me.s.cargo){if(!me.s.bomba)this.t(G.gun.name,rx,ry,13*S,'right',G.jam?RED:P,600);this.t(G.mmax?`${G.mt.name}  ${G.mn}`:'Füzesiz',rx,ry+20*S,13*S,'right',G.mn?P:'#c9b8ae',600);this.t(`Fişek  ${G.flares}`,rx,ry+40*S,13*S,'right',G.flares?P:'#c9b8ae',600)}
     this.mini(G,S,tch);this.yildiz(G,S,tch,cx);
     /* nerede uçtuğun */
     this.nt=(this.nt||0)-dt;if(this.nt<0){this.nt=.5;this.nm=G.yer.name(me.p.x,me.p.z)}const mr=this.mr;if(this.nm)this.t(this.nm,tch?14+(this.safe||0):mr[0]-mr[2],tch?mr[1]+mr[2]+15:mr[1]-mr[2]-10*S,(tch?14:13)*S,'left',P,600);

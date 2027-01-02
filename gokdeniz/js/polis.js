@@ -65,7 +65,7 @@ export class Polis{
     else if(f.dev)W.set(p.x+Math.sin(f.a*.35)*500,0,p.z+Math.cos(f.a*.35)*500);
     else if(this.gor)W.copy(me.p).addScaledVector(me.v,1.4).add(B.set(Math.sin(f.yan+f.a*.5)*230,70,Math.cos(f.yan+f.a*.5)*230));
     else{const s=this.son||me.p;W.set(s.x+Math.sin(f.yan+f.a)*this.ara*.7,0,s.z+Math.cos(f.yan+f.a)*this.ara*.7)}
-    const g=Math.max(ground(p.x,p.z),ground(p.x+f.v.x*4,p.z+f.v.z*4)),en=g+(f.dev||!this.gor?190:75);W.y=Math.max(W.y,en);W.y=Math.min(W.y,1700);const mx=f.dev?38:Math.max(f.hiz,Math.min(165,me.V*(d>600?1.15:.98)+6));B.copy(W).sub(p);const l=B.length();B.multiplyScalar(Math.min(mx,l*.5)/Math.max(l,1));f.v.lerp(B,1-Math.exp(-dt*.9));if(p.y<en-10)f.v.y=Math.max(f.v.y,16);
+    const g=Math.max(ground(p.x,p.z),ground(p.x+f.v.x*4,p.z+f.v.z*4)),en=g+(f.dev||!this.gor?190:75);W.y=Math.max(W.y,en);W.y=Math.min(W.y,1700);/* kaçış görevinde helikopter zamanla geride kalır, yavaş uçakla da atlatılır */const mx=f.dev?38:Math.max(f.hiz,Math.min(165,me.V*(d>600?1.15:.98)+6))*(G.st?.t==='kacis'?clamp(1.25-G.stT/130,.55,1):1);B.copy(W).sub(p);const l=B.length();B.multiplyScalar(Math.min(mx,l*.5)/Math.max(l,1));f.v.lerp(B,1-Math.exp(-dt*.9));if(p.y<en-10)f.v.y=Math.max(f.v.y,16);
     /* yapılara girme */
     if(p.y<330){const o=G.tmpHit;o.d=1e9;C.copy(p).addScaledVector(f.v,1.2);if(G.city.hit(C.x,C.y,C.z,14,o))f.v.y=Math.max(f.v.y,24)}
     p.addScaledVector(f.v,dt);const h=Math.hypot(f.v.x,f.v.z);if(!f.git&&!f.dev&&this.gor&&d<900)C.copy(me.p).sub(p);else C.copy(f.v);const yw=Math.atan2(-C.x,-C.z);f.yw=f.yw===undefined?yw:f.yw+Math.atan2(Math.sin(yw-f.yw),Math.cos(yw-f.yw))*Math.min(1,dt*2);f.f.set(-Math.sin(f.yw),0,-Math.cos(f.yw));

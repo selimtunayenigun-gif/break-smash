@@ -194,3 +194,9 @@ html[data-v=motor] .note{bottom:auto;top:calc(100px + var(--st))}.mto .my+.mi2{o
 
 /* araba yüklenirken uçuş kumandası çekilir */.tc.yuk>.jz,.tc.yuk>.thr,.tc.yuk>.bts{visibility:hidden}.tc.yuk.sur>.jz{visibility:visible}.tc.yuk.sur .tb.b{visibility:visible;right:4px;bottom:8px;width:80px;height:80px}
 @media (max-width:760px) and (orientation:portrait){.touch .fly:has(.goal.yld) .radio,.fly.touch:has(.goal.yld) .radio,.touch:has(.goal.yld) .radio{top:calc(200px + var(--st))}}
+
+.tc.yuk.sur.kol .tb.b{visibility:hidden}
+.card.tic{width:min(620px,100%)}.tic header{display:flex;align-items:center;gap:14px;position:sticky;top:-26px;z-index:2;margin:-26px -28px 4px;padding:16px 28px 8px;background:#101d23}.tic header h2{margin:0;font-size:28px}.kpt{min-height:44px;min-width:84px}.tic .gy{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tic .gy button{flex:none}.tic header b{margin-left:auto;white-space:nowrap;color:var(--bal);font-variant-numeric:tabular-nums}.tic .seg{margin:4px 0 8px}.tic .gy small{display:block;font-size:12px;opacity:.75}.tic h3{margin:14px 0 4px;font-size:15px}.tic .evs i{font-style:normal;font-weight:500;color:var(--fir);font-size:13px;margin-left:6px}.adt{display:flex;gap:6px;flex:none}.adt .act{min-width:74px;min-height:44px}.tic .acts{position:sticky;bottom:-26px;margin:14px -28px -26px;padding:12px 28px 20px;background:#101d23}.tic .tcb>.sec{width:100%;margin:2px 0 10px}
+@media (max-width:480px){.card.tic{padding:20px 16px}.tic .acts{bottom:-20px;margin:12px -16px -20px;padding:12px 16px 16px}.tic .seg button{padding:9px 10px}.adt .act{min-width:62px;padding:9px 8px}}
+@media (max-width:480px){.tic header{top:-20px;margin:-20px -16px 4px;padding:12px 16px 6px}.tic header h2{font-size:24px}}
+@media (max-height:520px){.card.tic{padding-top:14px}.tic header{top:-14px;margin-top:-14px;padding:8px 28px 4px}.tic header h2{font-size:22px}.tic .acts{padding:8px 28px 12px}}

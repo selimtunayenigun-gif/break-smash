@@ -10,6 +10,7 @@ import {USLER} from './havalimani.js';
 import {Adam,yuru} from './adam.js';
 import {UcakIzi} from './carpis.js';
 import {Yuk} from './yukle.js';
+import {Koli} from './koli.js';
 import {ESIK} from './polis.js';
 import {U,mat} from './glsl.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),A=V(),B=V(),Q=new T.Quaternion(),UP=V(0,1,0),RENK=['#b3161d','#d8a513','#e9ebea','#123f7a','#15171a'],GE={};
@@ -32,7 +33,7 @@ function tasi(G){const k=G.kc,me=G.me,p=k?.sirt;if(!p)return;const gz=!(G.dead&&
 /* uçağın yerel noktasını dünyaya */
 const dun=(me,x,y,z,o)=>o.set(x,y,z).applyQuaternion(me.q).add(me.p);
 export function baslat(G,s){const k=K(G),me=G.me;
-  if(s.t==='yukle'||s.t==='bosalt'){k.y?.bitir();k.y=new Yuk(G,s);G.uzak=1;k.cam=1;G.g.cut=1;G.input.look=[0,0]}
+  if(s.t==='yukle'||s.t==='bosalt'){k.y?.bitir();k.y=new(s.koli?Koli:Yuk)(G,s);G.uzak=1;k.cam=1;G.g.cut=1;G.input.look=[0,0]}
   else if(s.t==='kacis'){const P=G.polis;G.kacakP=1;k.ky=0;if(!P.y)P.suc(ESIK[s.y]+1,me.p.x,me.p.z,s.ne||'çalınan uçak havada')}
   else if(s.t==='kap'){k.ar=s.cars.map((c,i)=>{const t=ek(G,arGeo(RENK[i%5],i===1?'suv':'sedan')),y=ground(c[0],c[1])+.13;t.p=V(c[0],y,c[1]);t.yaw=c[2]||0;t.v=c[3]||0;t.y0=c.slice();t.m.position.copy(t.p);t.m.rotation.y=t.yaw+Math.PI;t.bm=G.fx.beam(c[0],0,c[1],10,420,[1,.72,.25]);t.d=0;return t});G.things.push(...k.ar.map(t=>({step:1,beam:t.bm})));halat(G);G.n=0}
   else if(s.t==='gemi'){const t=k.gm=ek(G,mavnaGeo());t.m.position.set(s.at[0],0,s.at[1]);t.m.rotation.y=s.a||0;G.wp=V(s.at[0],8,s.at[1]);G.thing({step:1,beam:G.fx.beam(s.at[0],0,s.at[1],26,900,[.25,.85,.7])});if(!k.hl)halat(G)}

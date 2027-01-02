@@ -1,0 +1,55 @@
+// Ticaret: evdeki ya da garajlardaki bilgisayardan ürün alınır, uçakla fiyatın iyi olduğu havalimanına taşınıp satılır.
+import {SPEC,ORDER} from './flight.js';
+import {AIRPORTS,clamp} from './map.js';
+import {USLER} from './havalimani.js';
+import {koliCiz} from './koli.js';
+import {yaz} from './cikis.js';
+const nf=n=>Math.round(n).toLocaleString('tr-TR'),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e};
+/* ad, ortalama alış, o günkü piyasadaki koli sayısı */
+export const MAL={lokum:['Lokum',90,40],kahve:['Türk kahvesi',140,36],fistik:['Antep fıstığı',190,30],cini:['İznik çinisi',330,16],hali:['El dokuması halı',640,10],telefon:['Telefon',900,10],parca:['Uçak parçası',1450,6],saat:['Kaçak saat',2200,5,1]};
+/* uçağın taşıdığı koli */
+export const KAP={hurkus:6,hurjet:6,a400m:40,b747:80,akinci:10,f16:6,a10:10,anka3:8,kizilelma:6,kaan:8,f22:8,sr71:8,b2:30};
+/* garajlar: ev bedava gelir */
+export const GAR={ev:['Evimin garajı',0,24,'samandira'],samandira:['Samandıra garajı',4000,40,'samandira'],ataturk:['Atatürk garajı',7000,60,'ataturk'],sabiha:['Sabiha Gökçen garajı',7000,60,'sabiha'],istanbul:['İstanbul Havalimanı garajı',12000,100,'istanbul']};
+const AP=AIRPORTS.map(a=>a.id),adi=id=>AIRPORTS.find(a=>a.id===id).name;
+const zar=(...k)=>{let h=2166136261;for(const c of k.join('|'))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995);return((h^h>>>15)>>>0)/4294967296};
+/* garaj binasının havalimanı eksenindeki yeri */
+const GY={istanbul:[-166,-12],samandira:[166,12]};
+export const GARAJLAR=USLER.map(u=>{const c=Math.cos(u.ry),s=Math.sin(u.ry),W=(x,z)=>[u.x+x*c+z*s,u.z-x*s+z*c];const[gx,gz]=GY[u.id]||[-166,12],[x,z]=W(gx,gz),[kx,kz]=W(gx,gz+8.6);return{id:u.id,x,z,y:u.y,ry:u.ry,kx,kz}});
+function bina(b){const w=9,d=7,h=5.2;b.hit=1;b.s('#8f999d',.6,.35,3);b.box(.3,h,2*d,-w,0,0).box(.3,h,2*d,w,0,0).box(2*w,h,.3,0,0,-d);b.box(5.2,h,.3,-6.4,0,d).box(3.0,h,.3,7.5,0,d);b.hit=0;b.box(7.2,1.3,.3,1.2,h-1.3,d).box(.2,h,.3,-3.75,0,d);b.s('#3a444a',.7,.3);b.quad([-w-.4,h,d+.5],[w+.4,h,d+.5],[w+.4,h+1.5,0],[-w-.4,h+1.5,0]);b.quad([w+.4,h,-d-.5],[-w-.4,h,-d-.5],[-w-.4,h+1.5,0],[w+.4,h+1.5,0]);b.s('#8f999d',.6,.35,3);for(const s of[-1,1]){const f=[[s*w,h-.05,d],[s*w,h-.05,-d],[s*w,h+1.45,0],[s*w,h+1.45,0]];b.quad(...(s>0?f:f.reverse()))}
+  b.s('#8b8c88',.6,.05,18).box(2*w,.12,2*d+3,0,0,1);b.s('#c0492b',.5,.2).box(2*w+.1,.5,.36,0,h-.5,d+.02);/* sarılı kepenk */b.s('#b9c0c3',.45,.6);b.at(1.2,h-1.55,d-.3,0,q=>q.tube([[-3.6,0,0],[3.6,0,0]],.34,14));for(const x of[-2.4,4.8])b.box(.12,h-1.2,.14,x,0,d-.1);
+  /* tabela */b.s('#152027',.5).box(5.4,1.15,.16,1.2,h-.1,d+.28);b.at(1.2,0,0,0,q=>{q.s('#f3f1ea',.5,0,0,.6);yaz(q,'GARAJ',.66,h+.14,d+.39,1)});
+  /* içerisi: raflar, koliler, masa, ışık */b.s('#ffe9c4',.4,0,0,1);for(const z of[-3.5,1.5])b.box(5,.08,.24,0,h-.3,z);b.s('#2f5d8c',.5,.4);for(const x of[-8.2,-5.2,-2.2])b.box(.09,3.1,.09,x,.1,-5.1).box(.09,3.1,.09,x,.1,-6.3);b.s('#d98a24',.5,.3);for(const y of[.5,1.55,2.6])for(const z of[-5.1,-6.3])b.box(6.1,.10,.06,-5.2,y,z);b.s('#a58a60',.8,0,6);for(const y of[.58,1.63,2.68])b.box(6,.04,1.2,-5.2,y,-5.7);for(const y of[.62,1.67,2.72])for(let i=0;i<7;i++)if((i*5+y*10|0)%4)koliCiz(b,-7.8+i*.86,y,-5.7+(i%2?.12:-.1),(i%3-1)*.12,1.25);for(let i=0;i<9;i++)koliCiz(b,-7.6+(i%3)*.8,.12+(i/3|0)*.58,-1+(i%2)*.1,.1*(i%3-1),1.3);
+  b.s('#7a5233',.5,0,6).box(2.4,.06,.9,6.4,.85,-5.6);b.s('#3a4146',.6,.4);for(const x of[5.3,7.5])b.box(.06,.75,.8,x,.1,-5.6);b.s('#15181a',.4).box(.8,.5,.05,6.4,1.05,-5.8).box(.2,.16,.14,6.4,.91,-5.8);b.s('#7fd0ff',.2,0,0,.7).box(.74,.44,.01,6.4,1.08,-5.77);b.s('#22272a',.6).box(.5,.03,.18,6.4,.91,-5.45);
+  b.s('#e0a91f',.5,.2);/* transpalet */b.box(.9,.10,1.2,4.6,.16,1.2).tube([[4.6,.3,1.9],[4.6,1.2,2.3]],.03,6)}
+export class Ticaret{
+  constructor(app){this.a=app;for(const g of GARAJLAR)app.lm.add(g.x,g.z,g.ry,bina,{y:g.y,far:2600})}
+  get d(){const d=this.a.save.d;return d.tic||(d.tic={n:1,yer:'ev',gar:['ev'],stok:{},al:{},kar:0})}
+  stok(y){const d=this.d;return d.stok[y]||(d.stok[y]={})}
+  say(y){return Object.values(this.stok(y)).reduce((a,b)=>a+b,0)}
+  alis(m){return Math.round(MAL[m][1]*(.84+.32*zar('al',m,this.d.n)))}
+  satis(ap,m){const M=MAL[m];return Math.round(M[1]*(.86+.72*zar(ap,m,this.d.n>>1,7)+.10*zar(ap,m,this.d.n))*(M[3]?1.18:1))}
+  kalan(m){return MAL[m][2]-(this.d.al[m]||0)}
+  iyi(m,haric){let b=null;for(const a of AP)if(a!==haric){const f=this.satis(a,m);if(!b||f>b.f)b={a,f}}return b}
+  kutu(ap){const B=ap===undefined?'ev':ap,d=this.d;if(d.gar.includes(B))d.yer=B;this.ac('al')}
+  /* yakındaki garajın düğmesi: yürürken ya da motosikletle */
+  eyl(p){for(const g of GARAJLAR)if(Math.abs(p.x-g.kx)<40&&Math.hypot(p.x-g.kx,p.z-g.kz)<7){const v=this.d.gar.includes(g.id);return[{t:v?'Garajı aç':'Garajı satın al',s:v?`${this.say(g.id)} koli içeride`:`${nf(GAR[g.id][1])} akçe`,f:()=>v?this.kutu(g.id):this.ac('garaj')}]}return[]}
+  /* ---- bilgisayar ekranı ---- */
+  ac(sek){const A=this.a,U=A.ui,M=A.motor,m=U.mod;this.sek=sek||'al';if(M.on){M.dur=1;M.e.classList.add('dr')}else if(!U.pan.hidden)U.close();m.hidden=false;m.className='mod';m.innerHTML='';const c=this.c=el('div','card tic');m.append(c);this.ciz();A.snd.ui?.()}
+  kapa(){const A=this.a,M=A.motor;A.ui.mod.hidden=true;if(M.on){M.dur=0;M.e.classList.remove('dr')}else if(A.mode==='home')A.ui.home0();A.save.put()}
+  ciz(){const A=this.a,U=A.ui,d=this.d,D=A.save.d,c=this.c,sc=c.scrollTop;c.innerHTML='';const h=el('header','',`<h2>Ticaret</h2><b>${nf(D.money)} akçe</b>`);h.append(U.btn('act use kpt','Kapat',()=>this.kapa()));c.append(h);const sg=el('div','seg');sg.setAttribute('role','tablist');for(const[k,t]of[['al','Ürün al'],['tasi','Uçakla taşı'],['garaj','Garajlar']]){const b=U.btn(this.sek===k?'on':'',t,()=>{this.sek=k;this.c.scrollTop=0;this.ciz()});b.setAttribute('role','tab');b.setAttribute('aria-selected',this.sek===k);sg.append(b)}c.append(sg);const g=el('div','tcb');c.append(g);this['s_'+this.sek](g);const k=el('div','acts');if(this.sek==='al'&&this.say(d.yer))k.append(U.btn('go','Uçakla taşı',()=>{this.sek='tasi';this.c.scrollTop=0;this.ciz()}));if(k.children.length)c.append(k);c.scrollTop=sc;for(const e of c.querySelectorAll('.gy .on')){const p=e.parentElement;p.scrollLeft=e.offsetLeft-p.offsetLeft-p.clientWidth/2+e.offsetWidth/2}}
+  sec(g){const U=this.a.ui,d=this.d;if(d.gar.length<2)return;const s=el('div','seg gy');for(const y of d.gar)s.append(U.btn(d.yer===y?'on':'',GAR[y][0].replace(' garajı','').replace('Evimin','Ev').replace(' Havalimanı',''),()=>{d.yer=y;this.ciz()}));g.append(s)}
+  s_al(g){const A=this.a,U=A.ui,d=this.d,D=A.save.d,y=d.yer,G=GAR[y],S=this.stok(y),dolu=this.say(y);this.sec(g);g.append(el('p','fact',`<span>${G[0]}</span><b>${dolu} / ${G[2]} koli</b>`));
+    for(const m in MAL){const M=MAL[m],f=this.alis(m),b=this.iyi(m,G[3]),kl=this.kalan(m),r=el('div','evs',`<div><b>${M[0]}${S[m]?` <i>${S[m]} koli var</i>`:''}</b><small>${b.f>f?`${adi(b.a)} ${nf(b.f)} akçeye alıyor`:'Bugün kazandırmaz'}${M[3]?', polis peşine düşer':''}</small></div>`),k=el('div','adt');for(const n of[1,5]){const q=Math.min(n,kl,G[2]-dolu),ok=q>=n&&D.money>=f*n;const e=U.btn('act'+(ok?' buy':' poor'),n===1?nf(f):`5 koli`,()=>{if(q<n){U.note(G[2]-dolu<n?'Garajda yer yok':'Piyasada bu kadar kalmadı');return}if(D.money<f*n){U.note('Akçen yetmiyor');return}D.money-=f*n;S[m]=(S[m]||0)+n;d.al[m]=(d.al[m]||0)+n;A.snd.buy();A.save.put();this.ciz()});e.ariaLabel=`${M[0]}, ${n} koli al, ${nf(f*n)} akçe`;k.append(e)}r.append(k);g.append(r)}
+    g.append(el('p','hint','Fiyatlar her uçuştan sonra değişir.'))}
+  yuk(y,cap,ap){/* en çok kazandıran ürünler önce yüklenir */const S=this.stok(y),L=Object.keys(S).filter(m=>S[m]>0).sort((a,b)=>this.satis(ap,b)-this.satis(ap,a)),R={};let n=0;for(const m of L){const q=Math.min(S[m],cap-n);if(q>0){R[m]=q;n+=q}}return{R,n,t:Object.keys(R).reduce((a,m)=>a+R[m]*this.satis(ap,m),0),k:Object.keys(R).some(m=>MAL[m][3])}}
+  s_tasi(g){const A=this.a,U=A.ui,d=this.d,D=A.save.d,y=d.yer,src=GAR[y][3];this.sec(g);if(!this.say(y)){g.append(el('p','lead','Bu garaj boş. Önce ürün al.'));return}const P=ORDER.filter(i=>D.planes.includes(i));if(!P.includes(this.uc))this.uc=P.includes(D.plane)?D.plane:P[0];
+    g.append(el('h3','','Uçak'));const s=el('div','seg gy');for(const i of P)s.append(U.btn(this.uc===i?'on':'',`${SPEC[i].name}<small>${KAP[i]} koli</small>`,()=>{this.uc=i;this.ciz()}));g.append(s);g.append(el('h3','','Nereye?'));
+    const L=AP.filter(a=>a!==src).map(a=>({a,...this.yuk(y,KAP[this.uc],a)})).sort((a,b)=>b.t-a.t);L.forEach((q,i)=>{const b=U.btn('row slim',`<span class="rn"><b>${adi(q.a)}</b><small>${q.n} koli${i?'':', en iyi fiyat'}</small></span><span class="re"><b>${nf(q.t)}</b><small>akçe</small></span>`,()=>this.uc_(y,q));g.append(b)});if(L[0].k)g.append(el('p','hint','Yükte kaçak saat var, kalkınca polis peşine düşecek.'));g.append(el('p','hint',`${adi(src)} pistinden kalkarsın. Uçağı ne kadar sağlam getirirsen o kadar çok kazanırsın.`))}
+  uc_(y,q){const A=this.a,D=A.save.d,src=GAR[y][3];A.ui.mod.hidden=true;if(A.motor.on){A.motor.dur=0;A.motor.e.classList.remove('dr')}D.plane=this.uc;A.save.put();const n=Math.min(4,q.n),yar=Math.min(3,q.n-n),M={id:'tic',name:'Ticaret uçuşu',brief:'',run:[src,0],rew:0,h:D.hour,w:D.w,kacak:1,tic:{y,ap:q.a,R:q.R},st:[['inis',3],['can',.85]],steps:[{t:'yukle',koli:1,n,yar},{t:'do',k:'off',txt:'Kalkış yap',key:'Shift, sonra S',tk:'Sağdaki gazı yukarı it, sonra solda aşağı çek'},...(q.k?[{t:'kacis',y:1,ne:'kaçak saat taşıyan bir uçak kalktı'}]:[]),{t:'land',ap:q.a,txt:`${adi(q.a)} pistine in`},{t:'bosalt',koli:1,n,yar}]};return A.fly('gorev',M)}
+  /* teslim: mallar garajdan düşer, gövde sağlamlığına göre ödenir */
+  teslim(G){const d=this.d,T=G.M.tic,S=this.stok(T.y),c=.55+.45*clamp(G.me.hp/G.me.hpMax);let n=0,t=0;for(const m in T.R){const q=Math.min(T.R[m],S[m]||0);S[m]-=q;if(!S[m])delete S[m];n+=q;t+=q*this.satis(T.ap,m)}t=Math.round(t*c);d.n++;d.al={};d.kar+=t;return{n,t,c}}
+  s_garaj(g){const A=this.a,U=A.ui,d=this.d,D=A.save.d;for(const y in GAR){const G=GAR[y],v=d.gar.includes(y),S=this.stok(y),r=el('div','evs',`<div><b>${G[0]}</b><small>${v?(this.say(y)?Object.keys(S).filter(m=>S[m]).map(m=>`${S[m]} ${MAL[m][0].toLocaleLowerCase('tr')}`).join(', '):'Boş')+`, ${G[2]} kolilik yer`:`${G[2]} koli alır, oradan kalkarsın`}</small></div>`);r.append(v?U.btn('act use'+(d.yer===y?' on':''),d.yer===y?'Seçili':'Seç',()=>{d.yer=y;this.ciz()}):U.btn('act'+(D.money>=G[1]?' buy':' poor'),nf(G[1]),()=>{if(D.money<G[1]){U.note('Akçen yetmiyor');return}D.money-=G[1];d.gar.push(y);d.yer=y;A.snd.buy();A.save.put();this.ciz()}));g.append(r);
+      if(v&&y!=='ev'&&this.say(y)){const t=Object.keys(S).reduce((a,m)=>a+S[m]*this.satis(G[3],m),0);g.append(U.btn('sec','Hepsini burada sat: '+nf(t)+' akçe',()=>{D.money+=t;d.stok[y]={};A.snd.buy();A.save.put();this.ciz()}))}}
+    if(d.kar)g.append(el('p','fact',`<span>Ticaretten gelen</span><b>${nf(d.kar)} akçe</b>`))}
+}

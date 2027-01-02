@@ -6,6 +6,8 @@ export const GUNS={
   gatling:{name:'Döner top 25 mm',info:'Saniyede 26 mermi. Uzun basınca ısınır.',price:12000,n:1,rate:26,dmg:7,sp:.004,v:1000,c:[1,.85,.45],heat:.034},
   patlar:{name:'Patlayıcı 35 mm',info:'Yavaş ama her mermi patlar, yakındaki hedefi de vurur.',price:18000,n:2,rate:4.5,dmg:24,sp:.002,gap:1.6,v:820,c:[1,.35,.12],blast:16},
   lazer:{name:'Lazer silahı',info:'Işık hızında, sapmaz. Sürekli tutunca ısınır.',price:30000,n:1,rate:30,dmg:6.4,sp:0,beam:1,c:[.25,1,.72],heat:.021}};
+/* B-2’nin karnındaki bombalar: nişansız da düşer, hedef seçiliyse ona süzülür */
+export const BOMBA={name:'Akıllı bomba',info:'',price:0,n:1,lock:.5,range:6000,v:240,turn:1.1,dmg:240,cd:.22,gnd:2,blast:46};
 export const MSL={
   yok:{name:'Füzesiz',info:'Yalnız top.',price:0,n:0},
   bozdogan:{name:'Bozdoğan',info:'Görüş içi, kızılötesi güdümlü. Çok çevik.',price:2000,n:1,lock:1.1,range:3200,v:620,turn:2.6,dmg:95,cd:.7},

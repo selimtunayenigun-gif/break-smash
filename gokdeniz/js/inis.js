@@ -2,8 +2,8 @@
 import * as T from './lib/three.module.min.js';
 import {clamp,AIRPORTS} from './map.js';
 import {zemin as ground,GEMILER} from './gemi.js';
-import {runwayPose} from './flight.js';
-const V3=(x,y,z)=>new T.Vector3(x,y,z),don=a=>Math.atan2(Math.sin(a),Math.cos(a));
+import {runwayPose,buyuk,enYakinBas} from './flight.js';
+const G0=t=>t.G,V3=(x,y,z)=>new T.Vector3(x,y,z),don=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const US=[];for(const g of GEMILER)US.push({id:g.id,name:g.name,x:g.x,z:g.z,gemi:g,P:[runwayPose(g.id)]});
 for(const a of AIRPORTS){const P=[];a.runs.forEach((_,i)=>{for(const b of[0,1])P.push(runwayPose(a.id,i,b))});US.push({id:a.id,name:a.name,x:a.x,z:a.z,P})}
 export class Inis{
@@ -13,8 +13,8 @@ export class Inis{
   kon(a){const m=this.G.me,dx=m.p.x-a.x,dz=m.p.z-a.z;return{al:dx*a.dx+dz*a.dz,la:-dx*a.dz+dz*a.dx,dy:don(a.yaw-m.yaw)}}
   /* görevin iniş adımında hedef pist bellidir */
   gorev(){const s=this.G.st;return this.G.mode!=='serbest'&&s?.t==='land'?s:null}
-  yakin(){const m=this.G.me,s=this.gorev();if(s){const u=US.find(u=>u.id===s.ap);if(u){this.uz=Math.hypot(u.x-m.p.x,u.z-m.p.z);return u}}let b=1e9,r=null;for(const u of US){const d=Math.hypot(u.x-m.p.x,u.z-m.p.z);if(d<b){b=d;r=u}}this.uz=b;return r}
-  basla(){const G=this.G,m=G.me;if(this.oto){this.birak();return}if(!this.gor)return;const u=this.yakin();m.oto=1;let b=1e9,a=null;for(const p of u.P){const d=Math.hypot(p.x-p.dx*3000-m.p.x,p.z-p.dz*3000-m.p.z);if(d<b){b=d;a=p}}if(this.gorev()&&G.lr)a=G.lr;const k=this.kon(a);this.sil();this.oto={u,a,f:k.al<-1500&&Math.abs(k.la)<-k.al*.4&&Math.abs(k.dy)<1?1:0,yan:k.la<0?-1:1,t:0,el:0,n:0,as:m.assist};m.assist=1;G.wp=V3(a.x,ground(a.x,a.z)+4,a.z);G.wpn=null;G.ui.goal(u.name+' için inişteyiz',G.input.touch?'Kolu itersen kontrol sana geçer':'Yön tuşlarına basarsan kontrol sana geçer');G.snd.ok()}
+  yakin(){const m=this.G.me,s=this.gorev();if(s){const u=US.find(u=>u.id===s.ap);if(u){this.uz=Math.hypot(u.x-m.p.x,u.z-m.p.z);return u}}let b=1e9,r=null;const by=buyuk(G0(this).pid);for(const u of US){if(by&&u.gemi)continue;const d=Math.hypot(u.x-m.p.x,u.z-m.p.z);if(d<b){b=d;r=u}}this.uz=b;return r}
+  basla(){const G=this.G,m=G.me;if(this.oto){this.birak();return}if(!this.gor)return;const u=this.yakin();m.oto=1;let a=enYakinBas(u.P,m.p.x,m.p.z);if(this.gorev()&&G.lr)a=G.lr;const k=this.kon(a);this.sil();this.oto={u,a,f:k.al<-1500&&Math.abs(k.la)<-k.al*.4&&Math.abs(k.dy)<1?1:0,yan:k.la<0?-1:1,t:0,el:0,n:0,as:m.assist};m.assist=1;G.wp=V3(a.x,ground(a.x,a.z)+4,a.z);G.wpn=null;G.ui.goal(u.name+' için inişteyiz',G.input.touch?'Kolu itersen kontrol sana geçer':'Yön tuşlarına basarsan kontrol sana geçer');G.snd.ok()}
   birak(s){const o=this.oto,G=this.G;if(!o)return;this.oto=null;if(G.me){G.me.assist=o.as;G.me.oto=0}if(this.gorev()){const a=G.lr;G.wp=V3(a.x,ground(a.x,a.z)+3,a.z);G.goalText()}else if(G.mode==='serbest'){G.wp=null;G.ui.goal('','')}if(!s)G.ui.toast('Kontrol sende')}
   /* kumandayı uçağa verir; oyuncu kolu iterse hemen bırakır */
   pilot(dt){const o=this.oto,G=this.G,m=G.me,I=G.input;if(!o)return;o.t+=dt;o.el=I.ham>.5?o.el+dt:0;if(o.el>.15||G.polis.y||G.state!=='uçuş'){this.birak(G.state!=='uçuş');return}
