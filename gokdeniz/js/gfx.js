@@ -58,7 +58,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),mx=ivec2(uRes)-1;vec3 m1=vec3(0),m2=v
   vec3 A=tn(texture(tH,vec2(t12.x,t0.y)).rgb),B=tn(texture(tH,vec2(t0.x,t12.y)).rgb),C=tn(texture(tH,t12).rgb),D=tn(texture(tH,vec2(t3.x,t12.y)).rgb),E=tn(texture(tH,vec2(t12.x,t3.y)).rgb);float a=w12.x*w0.y,b=w0.x*w12.y,m=w12.x*w12.y,d=w3.x*w12.y,g=w12.x*w3.y;vec3 H=yc(max((A*a+B*b+C*m+D*d+E*g)/(a+b+m+d+g),0.));
   float v=length((h-u)*S);/* hareket büyüdükçe geçmişe daha az güven */float gm=mix(1.35,.95,sat(v/12.));vec3 lo=max(mn,m1-sg*gm),hi=min(xx,m1+sg*gm),ct=(lo+hi)*.5,ex=(hi-lo)*.5+1e-4,dl=H-ct,ad=abs(dl/ex);float ma=max(ad.x,max(ad.y,ad.z));if(ma>1.)H=ct+dl/ma;
   float k=mix(uK,.80,sat(v/40.));if(oz)k=min(k,.80);vec2 fr=abs(fract(P)-.5);O=vec4(tu(clamp(cy(mix(cc,H,k)),0.,.998)),1);if(any(isnan(O)))O=vec4(0,0,0,1);}`,{u:{tC:S(),tH:S(),tD:S(),tM:S(),uRe:S(new T.Matrix4()),uInv:S(new T.Matrix4()),uRR:S(new T.Matrix4()),uJ:S(new T.Vector2()),uK:S(0)}});
-    this.pEnd=pass(`uniform sampler2D tC,tB,tS,tR,tD,tM,tL,tLm;uniform mat4 uRe;uniform vec2 uSP;uniform vec4 uP,uP2;uniform vec3 uRay;uniform float uGr,uExp,uMB,uRain,uAsp,uHot;
+    this.pEnd=pass(`uniform sampler2D tC,tB,tS,tR,tD,tM,tL,tLm;uniform mat4 uRe;uniform vec2 uSP;uniform vec4 uP,uP2;uniform vec3 uRay;uniform float uIc,uGr,uExp,uMB,uRain,uAsp,uHot;
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.432951)+.238081;return sat(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b));}
 vec3 tn1(vec3 c){c=min(max(c,0.),vec3(400.));return sqrt(c/(1.+max(c.r,max(c.g,c.b))));}
 vec3 ghost(vec2 u,float s,float r,vec3 c){vec2 g=(vUv-.5)*vec2(uAsp,1.)+(u-.5)*vec2(uAsp,1.)*s;float d=length(g*vec2(.62,1.));return c*smoothstep(r,r*.82,d)*(.35+.65*smoothstep(r*.55,r,d));}
@@ -89,7 +89,7 @@ void main(){vec2 u=vUv;
   col+=texture(tS,u).rgb*vec3(.35,.62,1.25)*.075;
   col+=uRay*texture(tR,u).r;
   if(uHot>0.){vec3 s=uRay*uHot;vec3 g=ghost(uSP,.45,.055,vec3(.5,.9,.6))+ghost(uSP,.9,.10,vec3(.35,.5,1.))+ghost(uSP,-.35,.03,vec3(1.,.6,.3))+ghost(uSP,1.5,.17,vec3(.4,.3,.7))*.6;vec2 e=(vUv-uSP)*vec2(uAsp,1.);g+=vec3(.4,.7,1.4)*exp(-abs(e.y)*150.)*exp(-abs(e.x)*1.7)*1.3;col+=s*g*.05;}
-  {vec2 e=vec2(.75/64.,.75/32.);float l=(textureLod(tLm,u+e,1.).r+textureLod(tLm,u-e,1.).r+textureLod(tLm,u+vec2(e.x,-e.y),1.).r+textureLod(tLm,u+vec2(-e.x,e.y),1.).r)*.25,m=textureLod(tLm,vec2(.5),6.).r;col*=exp2(clamp((m-l)*.36,-.26,.95));}
+  {vec2 e=vec2(.75/64.,.75/32.);float l=(textureLod(tLm,u+e,1.).r+textureLod(tLm,u-e,1.).r+textureLod(tLm,u+vec2(e.x,-e.y),1.).r+textureLod(tLm,u+vec2(-e.x,e.y),1.).r)*.25,m=textureLod(tLm,vec2(.5),6.).r;/* kokpitte kapalı: koyu çerçevenin çevresindeki gök hale gibi parlamasın */col*=exp2(clamp((m-l)*.36,-.26,.95)*uIc);}
   col*=uExp;
   float vg=1.-r2*(.55+uP.z*1.6);col*=vg;
   col=aces(col*1.55);
@@ -98,7 +98,7 @@ void main(){vec2 u=vUv;
   if(uP.w>0.){float g=dot(col,vec3(.34,.54,.12));vec3 q=mix(vec3(g)*vec3(1.02,1.,.97),col,.10+.35*smoothstep(.25,.6,col.r-col.b));q=mix(q,q*q*(3.-2.*q),.5)*(.92-1.05*r2);col=mix(col,q,uP.w);}
   col=mix(col,vec3(.75,.04,.02),uP.y*smoothstep(.08,.5,r2)*.85);
   col=mix(col,vec3(.03,.035,.05),smoothstep(.06,.34,r2)*uP.z*.9);
-  col+=(ign(gl_FragCoord.xy+fract(uTime)*61.)-.5)*uGr;O=vec4(col*(1.-uP.x),1.);}`,{u:{tC:S(),tB:S(),tS:S(),tR:S(),tD:S(),tM:S(),tL:S(),tLm:S(),uRe:S(new T.Matrix4()),uSP:S(new T.Vector2()),uP:S(new T.Vector4()),uP2:S(new T.Vector4()),uRay:S(new T.Vector3()),uExp:S(1),uMB:S(0),uGr:S(.018),uRain:S(0),uAsp:S(1),uHot:S(0)},def:{MB:8,TA:0}});
+  col+=(ign(gl_FragCoord.xy+fract(uTime)*61.)-.5)*uGr;O=vec4(col*(1.-uP.x),1.);}`,{u:{tC:S(),tB:S(),tS:S(),tR:S(),tD:S(),tM:S(),tL:S(),tLm:S(),uIc:S(1),uRe:S(new T.Matrix4()),uSP:S(new T.Vector2()),uP:S(new T.Vector4()),uP2:S(new T.Vector4()),uRay:S(new T.Vector3()),uExp:S(1),uMB:S(0),uGr:S(.018),uRain:S(0),uAsp:S(1),uHot:S(0)},def:{MB:8,TA:0}});
     /* ekrana büyütme: Catmull-Rom süzgeci ve uyarlanır keskinlik; düşük çözünürlükte bile kenarlar net kalır */
     this.pUst=pass(`uniform sampler2D tC;uniform vec2 uS;void main(){vec2 p=vUv*uS,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,e=1./uS,t0=(c-1.)*e,t3=(c+2.)*e,t12=(c+w2/w12)*e;
   vec3 A=texture(tC,vec2(t12.x,t0.y)).rgb,B=texture(tC,vec2(t0.x,t12.y)).rgb,C=texture(tC,t12).rgb,D=texture(tC,vec2(t3.x,t12.y)).rgb,E=texture(tC,vec2(t12.x,t3.y)).rgb;float a=w12.x*w0.y,b=w0.x*w12.y,m=w12.x*w12.y,d=w3.x*w12.y,g=w12.x*w3.y;vec3 r=(A*a+B*b+C*m+D*d+E*g)/(a+b+m+d+g);
@@ -145,7 +145,7 @@ void main(){vec2 u=vUv;
     /* ışık huzmeleri */
     const sp=U.uSun.value.clone().multiplyScalar(5e4).add(U.uCam.value).project(c),front=U.uSun.value.dot(new T.Vector3(0,0,-1).transformDirection(c.matrixWorld))>0,vis=front&&!od?clamp(1.6-Math.max(Math.abs(sp.x),Math.abs(sp.y))):0;const e=this.pEnd.u;e.uSP.value.set(sp.x*.5+.5,sp.y*.5+.5);
     const p=this.pRay;p.u.tD.value=D;p.u.tL.value=L;p.u.uSP.value.copy(e.uSP.value);p.u.uK.value=vis;p.u.uAsp.value=c.aspect;if(this.ek!==false&&!od)run(R,p,this.G);
-    e.uRay.value.copy(U.uSunC.value).multiplyScalar(od?0:.16);e.tC.value=Bt;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.tLm.value=this.Lm.texture;e.uExp.value=ex;e.uAsp.value=c.aspect;
+    e.uIc.value=this.ic?0:1;e.uRay.value.copy(U.uSunC.value).multiplyScalar(od?0:.16);e.tC.value=Bt;e.tB.value=b[0].texture;e.tS.value=st[0].texture;e.tR.value=this.G.texture;e.tD.value=D;e.tM.value=A;e.tLm.value=this.Lm.texture;e.uExp.value=ex;e.uAsp.value=c.aspect;
     {const y=U.uSun.value.y;e.uP2.value.x=clamp((.34-y)/.26)*clamp((y+.10)/.10)}e.uHot.value=vis*(this.sunVis??1);e.uP.value.set(this.fade,this.hurt,this.gee,this.gri||0);e.uRain.value=this.lensRain||0;
     e.uRe.value.multiplyMatrices(this.pv,this.vi=(this.vi||new T.Matrix4()).copy(this.vp).invert());e.uMB.value=dt>0&&!this.cut?clamp(.012/dt,.2,1):0;this.cut=0;e.uGr.value=this.E?0:.018;run(R,this.pEnd,this.E||null);if(this.E){this.pUst.u.tC.value=this.E.texture;this.pUst.u.uS.value.set(this.w,this.h);run(R,this.pUst,null)}this.pv.copy(this.vp)}
 }

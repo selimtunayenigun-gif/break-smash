@@ -74,6 +74,6 @@ export class Polis{
     /* tepe lambası: kırmızı ve mavi */
     f.lt=(f.lt||0)-dt;if(!f.dev&&!f.git&&f.lt<0){f.lt=.16;f.ls=!f.ls;const s=f.ls?1:-1;G.fx.p(p.x+Math.cos(f.yw)*s*.7,p.y-1.25,p.z-Math.sin(f.yw)*s*.7,f.v.x,f.v.y,f.v.z,.16,2.6,3.4,4,f.ls?1:.10,.12,f.ls?.08:1)}
     const k=f.kon;if(k){k.visible=U.uLamp.value>.15;if(k.visible){C.copy(this.y&&this.gor&&!f.dev?me.p:B.set(p.x+Math.sin(f.a*2)*90,g,p.z+Math.cos(f.a*2)*90)).sub(p);const L=Math.min(600,C.length()*1.25);k.position.set(p.x,p.y-1.3,p.z);k.quaternion.setFromUnitVectors(B.set(0,-1,0),C.normalize());k.scale.set(L*.09,L,L*.09);k.updateMatrixWorld(true)}}
-    if(alive&&!f.dev&&!f.git&&this.gor){if(this.y>=2)G.shootAt({...KOP,p:f.p,r:3,get gcd(){return f.gcd},set gcd(v){f.gcd=v},get bn(){return f.bn||0},set bn(v){f.bn=v}},dt,850,this.y>3?.035:.055,2.6+this.y*.4,640,this.y>3?1:.7);else if((this.uy=(this.uy||0)-dt)<0){this.uy=14;G.ui.radio('Polis',['Uçağı en yakın piste indir!','Silahını bırak, beni takip et!','Son uyarı: piste in!'][Math.random()*3|0])}}}
+    if(alive&&!f.dev&&!f.git&&this.gor){if(this.y>=2)G.shootAt({...KOP,p:f.p,r:3,get gcd(){return f.gcd},set gcd(v){f.gcd=v},get bn(){return f.bn||0},set bn(v){f.bn=v}},dt,850,this.y>3?.035:.055,2.6+this.y*.4,640,this.y>3?1:.7);else if((this.uy=(this.uy||0)-dt)<0){this.uy=26;G.ui.radio('Polis',['Uçağı en yakın piste indir!','Silahını bırak, beni takip et!','Son uyarı: piste in!'][Math.random()*3|0])}}}
 }
 const KOP={boat:0,lvl:0};

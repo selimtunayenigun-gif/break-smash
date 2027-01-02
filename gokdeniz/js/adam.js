@@ -44,13 +44,13 @@ function geo(){const b=new Build(),I=[],W=[],K=[],P=tart(b,I,W,K);
   return[bit(b,I,W,K),n0]}
 const VS=`in vec4 col,mt;in vec2 bi;in float bw,tip;uniform mat4 uB[13];out vec3 vP,vN,vQ;flat out vec4 vC;flat out vec3 vM;
 void main(){mat4 M=uB[int(bi.x+.5)]*(1.-bw)+uB[int(bi.y+.5)]*bw;vec4 w=M*vec4(position,1.);vP=w.xyz;vN=mat3(M)*normal;vQ=position;vC=vec4(col.rgb*col.rgb,col.a);vM=vec3(mt.x/200.,mt.y/255.,tip);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
-const FS=`uniform vec4 uYel;in vec3 vP,vN,vQ;flat in vec4 vC;flat in vec3 vM;`+GIYSI+`
-void main(){vec3 P=vP,N=normalize(vN)*(gl_FrontFacing?1.:-1.),V=normalize(uCam-P),q=vQ,a=vC.rgb;int t=int(vM.z+.5);float R=vM.x,m=vM.y;if(uYel.a>.5&&(t==5||t==4||t==2)&&q.y>1.03&&q.y<1.50&&abs(q.x)<.185){a=uYel.rgb;m=0.;R=.8;t=2;float s=step(abs(q.y-1.12),.022)+step(abs(q.y-1.27),.022);if(s>.5){a=vec3(.72,.74,.72);R=.25;}}float ao=.80+.20*smoothstep(-.5,.5,N.y),d=distance(uCam,P),f=1.-smoothstep(6.,16.,d);
+const FS=`uniform vec4 uYel,uRk;uniform float uKo;in vec3 vP,vN,vQ;flat in vec4 vC;flat in vec3 vM;`+GIYSI+`
+void main(){vec3 P=vP,N=normalize(vN)*(gl_FrontFacing?1.:-1.),V=normalize(uCam-P),q=vQ,a=vC.rgb;int t=int(vM.z+.5);float R=vM.x,m=vM.y;/* kokpitte kendi yakan gözünün önüne girmez */if(uKo>1.5&&(t==4||t==2&&q.y>1.25))discard;if(uRk.a>.5){if(t==5&&q.y>.3)a=uRk.rgb;else if(t==4||t==2&&q.y>1.25)a=uRk.rgb*.55;}if(uYel.a>.5&&(t==5||t==4||t==2)&&q.y>1.03&&q.y<1.50&&abs(q.x)<.185){a=uYel.rgb;m=0.;R=.8;t=2;float s=step(abs(q.y-1.12),.022)+step(abs(q.y-1.27),.022);if(s>.5){a=vec3(.72,.74,.72);R=.25;}}float ao=.80+.20*smoothstep(-.5,.5,N.y),d=distance(uCam,P),f=1.-smoothstep(6.,16.,d);
   if(t==1||t==2||t==5){float h=kivrim(q,t);if(f>0.)N=kabart(P,N,h,(t==5?.009:.017)*f);a*=.72+.5*h;float g=texture(uNoise,q.xy*9.+q.z*7.).r;a*=.9+.2*g;if(t==5){R=clamp(R+.05+.25*g,.44,1.);a=mix(a,a*1.9+.01,smoothstep(.62,.8,h)*.35);}}
   else if(t==4){float g=texture(uNoise,q.xy*14.+q.z*11.).a;a*=.6+.8*g;if(f>0.)N=kabart(P,N,g,.012*f);}
   else if(t==3)ao*=q.y>1.5?1.-.25*smoothstep(1.60,1.53,q.y):1.;
   vec3 c=lit(P,N,V,a,R,m,ao,shadow(P,N)*cloudSh(P));if(t==3)c+=a*vec3(.9,.25,.12)*uSunC*max(0.,.25-abs(dot(N,uSun)))*.10;if(t==6){float e=pow(1.-max(dot(N,V),0.),4.);c+=skyL(reflect(-V,N),1.)*(.04+.6*e)*.6;}
-  O=vec4(air(c,P),1.);}`;
+  O=uKo>.5?vec4(c,0.):vec4(air(c,P),1.);}`;
 /* duruş dizisi: kalça x y z, öne eğim, göğüs dönüşü, baş eğimi, baş dönüşü | sol ayak x y z eğim | sağ ayak | sol el x y z | sağ el | diz açıklığı, dirsek açıklığı */
 const N=23;export const DUR=(o={})=>{const s=o.s||.11;return[...(o.h||[0,.915,0]),o.l??.03,o.t||0,o.b||0,o.y||0,...(o.fl||[-s,.095,.012,0]),...(o.fr||[s,.095,.012,0]),...(o.el||[-.245,.915,-.03]),...(o.er||[.245,.915,-.03]),o.kn||.1,o.dr||.35]};
 export const kar=(a,b,k,o=[])=>{for(let i=0;i<N;i++)o[i]=a[i]+(b[i]-a[i])*k;return o};
@@ -72,8 +72,9 @@ export class Iskelet{
       const w=V(...q(OMZ)).applyMatrix4(B[1]),k=V(o[e],o[e+1],o[e+2]);this.uzuv(9+i,11+i,w,k,V(s*o[22],-.35,1),q(OMZ),q(DIR),q(ELB),-1)}
     for(const M of B)M.premultiply(R)}
 }
+let KAL=null;
 export class Adam extends Iskelet{
-  constructor(g){super();this.g=g;const[ge,n0]=geo();const u={uB:{value:this.B},uYel:{value:new T.Vector4(0,0,0,0)}};this.uy=u.uYel.value;this.m=mat(VS,FS,{u,side:T.DoubleSide});this.sm=mat(VS,'void main(){O=vec4(1);}',{u,colorWrite:false,side:T.DoubleSide});this.ge=ge;this.n0=n0;this.nt=ge.index.count;const ek=(m,sc,sh)=>{const e=new T.Mesh(ge,m);e.frustumCulled=false;e.matrixAutoUpdate=false;e.visible=false;if(sh)e.layers.enable(1);sc.add(e);return e};this.e=ek(this.m,g.solid);this.s=ek(this.sm,g.shA,1);this.kask(0)}
+  constructor(g){super();this.g=g;const[g0,n0]=KAL||(KAL=geo()),ge=new T.BufferGeometry();for(const k in g0.attributes)ge.setAttribute(k,g0.attributes[k]);ge.setIndex(g0.index);const u={uB:{value:this.B},uYel:{value:new T.Vector4(0,0,0,0)},uRk:{value:new T.Vector4(0,0,0,0)},uKo:{value:0}};this.u=u;this.uy=u.uYel.value;this.m=mat(VS,FS,{u,side:T.DoubleSide});this.sm=mat(VS,'void main(){O=vec4(1);}',{u,colorWrite:false,side:T.DoubleSide});this.ge=ge;this.n0=n0;this.nt=ge.index.count;const ek=(m,sc,sh)=>{const e=new T.Mesh(ge,m);e.frustumCulled=false;e.matrixAutoUpdate=false;e.visible=false;if(sh)e.layers.enable(1);sc.add(e);return e};this.e=ek(this.m,g.solid);this.s=ek(this.sm,g.shA,1);this.kask(0)}
   goster(v){this.e.visible=this.s.visible=!!v}
   /* iş yeleği */
   yelek(r){r?this.uy.set(r[0],r[1],r[2],1):this.uy.set(0,0,0,0)}
